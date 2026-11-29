@@ -10964,3 +10964,20 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .pp-marker{fill:#d4af37;stroke:#0c0a09;stroke-width:1}
 .pp-hole{fill:#0c0a09}
 .pp-ring{fill:none;stroke:#f4e3b2;stroke-width:1.4;opacity:.9}
+
+/* ---- Finale (level 60) ---- */
+.finale-overlay{ position:fixed; inset:0; z-index:400; display:flex; align-items:center; justify-content:center;
+  background:radial-gradient(ellipse at 50% 30%, rgba(212,175,55,.22), rgba(0,0,0,.96) 70%); padding:20px; }
+.finale-card{ background:linear-gradient(160deg,#141414,#050505); border:1px solid var(--gold,#d4af37); border-radius:22px;
+  padding:34px 26px 26px; text-align:center; max-width:360px; width:100%;
+  box-shadow:0 0 60px rgba(212,175,55,.35), inset 0 0 40px rgba(212,175,55,.06); animation:finalePop .6s ease-out; }
+@keyframes finalePop{ from{ transform:scale(.7); opacity:0; } to{ transform:scale(1); opacity:1; } }
+.finale-crown{ font-size:64px; animation:crownFloat 3s ease-in-out infinite; }
+@keyframes crownFloat{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-8px); } }
+.finale-title{ font-size:30px; font-weight:800; color:var(--gold,#d4af37); margin:10px 0 6px; }
+.finale-sub{ font-size:14px; color:#cfc6a8; line-height:1.9; margin-bottom:18px; }
+.finale-stats{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+.finale-stats > div{ background:rgba(212,175,55,.07); border:1px solid rgba(212,175,55,.25); border-radius:12px; padding:10px 6px; }
+.finale-stats b{ display:block; color:var(--gold,#d4af37); font-size:16px; margin-bottom:2px; }
+.finale-stats span{ font-size:11px; color:#a99f83; }
+.finale-note{ font-size:10px; color:#777; margin-bottom:14px; }

@@ -166,10 +166,19 @@ for(let base = 0; base < 60; base += 10){
     t(`fork base=${base} choice=${choice}: next node still locked`, NCT(base + 10, base + 9, true) === 'locked');
     t(`fork base=${base} choice=${choice}: diamond done after choice`, NCT(base + 7, base + 9, true) === 'done');
   }
-  // before choosing, branch nodes reopen the chooser
+  // before choosing: the fork is reachable and tappable from the decision level (gated there)
   t(`fork base=${base}: diamond at decision level -> choice`, NCT(base + 7, base + 7, false) === 'choice');
-  t(`fork base=${base}: branch node without choice -> choice`, NCT(base + 8, base + 8, false) === 'choice');
+  t(`fork base=${base}: branch tappable from decision level -> choice`, NCT(base + 8, base + 7, false) === 'choice');
+  t(`fork base=${base}: outcome never tappable before choice`, NCT(base + 9, base + 8, false) === 'locked');
+  t(`fork base=${base}: branch too far ahead stays locked`, NCT(base + 8, base + 6, false) === 'locked');
 }
+// decision levels gate progression: no passing a fork without choosing
+const GL = new Function(extract('gatedLevel') + '\nreturn gatedLevel;')();
+t('gate: pending fork caps level at decision', GL(16, {}) === 7);
+t('gate: choosing releases the earned level', GL(16, {7: 2}) === 9);
+t('gate: later fork re-gates', GL(100, {7:0, 17:1, 27:2}) === 37);
+t('gate: all chosen -> true level', GL(100, {7:0, 17:1, 27:2, 37:3, 47:0}) === 51);
+t('gate: level 60 reachable', GL(200, {7:0, 17:1, 27:2, 37:3, 47:0, 57:1}) === 60);
 // linear chain still routes current node to tasks, past nodes to done
 t('linear current -> tasks', NCT(5, 5, false) === 'tasks');
 t('linear past -> done', NCT(3, 5, false) === 'done');

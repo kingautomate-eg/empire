@@ -209,15 +209,52 @@ function load(){
 }
 function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
 
-function level(){ return Math.min(60, 1 + Math.floor(S.rep / 2)); }
+function level(){ return gatedLevel(S.rep, S.mapChoices); }
+function gatedLevel(rep, choices){
+  let l = Math.min(60, 1 + Math.floor(rep / 2));
+  for(let d = 7; d <= 57 && d < l; d += 10){
+    if(choices[d] == null){ l = d; break; }
+  }
+  return l;
+}
 function levelGems(l){ return Math.round(1000 * Math.pow(1.12, l-1) / 50) * 50; }
 function checkLevelUp(){
+  const prev = S.lastLevel || 1;
   const l = level();
-  if(l > (S.lastLevel || 1)){
+  if(l > prev){
     const g = levelGems(l);
     S.gems += g; S.lastLevel = l; save();
     toast('مستوى ' + l + '! جائزة المستوى: +' + fmt(g) + ' جوهرة');
-  } else S.lastLevel = Math.max(S.lastLevel || 1, l);
+    // وصلت لقرار مصيري؟ الاختيار بيفتح لوحده — الطريق مش بيكمّل من غيره
+    for(let d = 7; d <= 57; d += 10){
+      if(prev < d && l >= d && S.mapChoices[d] == null){ openBranchChoice(d); break; }
+    }
+  } else S.lastLevel = Math.max(prev, l);
+  if(l >= 60 && !S.finaleShown){ S.finaleShown = true; save(); showFinale(); }
+}
+/* Finale — نهاية اللعبة عند المستوى 60 */
+function showFinale(){
+  const assets = Object.keys(S.owned).length;
+  const choices = Object.keys(S.mapChoices).length;
+  const rank = myRank();
+  const ov = document.createElement('div');
+  ov.className = 'finale-overlay';
+  ov.innerHTML = `
+    <div class="finale-card">
+      <div class="finale-crown">👑</div>
+      <div class="finale-title">مبروك يا إمبراطور</div>
+      <div class="finale-sub">وصلت للمستوى 60 وبنيت إمبراطوريتك من أول جنيه لحد العرش. دي نهاية الرحلة — وبداية أسطورتك.</div>
+      <div class="finale-stats">
+        <div><b>${money(S.wealthUsd)}</b><span>ثروتك</span></div>
+        <div><b><bdi>${assets}</bdi></b><span>أصل تملّكه</span></div>
+        <div><b><bdi>${choices}</bdi> / 6</b><span>قرارات مصيرية</span></div>
+        <div><b>#<bdi>${rank}</bdi></b><span>ترتيبك</span></div>
+      </div>
+      <div class="finale-note">AI concept · بيانات تجريبية</div>
+      <button class="gold-btn" id="finale-close" type="button">كمّل إدارة إمبراطوريتك</button>
+    </div>`;
+  document.body.appendChild(ov);
+  ov.querySelector('#finale-close').onclick = () => ov.remove();
 }
 function toUsd(v, cur){ return cur === 'egp' ? v / EGP_PER_USD : v; }
 function buyPrice(it){ if(it.price == null) return null; return toUsd(it.price, it.cur) * 1.2; }
@@ -601,11 +638,11 @@ const CH_XS = [55, 145, 255, 345];
 function chapterOf(l){ return Math.min(5, Math.floor((l - 1) / 10)); }
 // أين يقود الضغط على نود في خريطة التفرع: locked | choice | tasks | outcome | done
 function nodeClickTarget(lvl, cur, choiceMade){
-  if(lvl > cur) return 'locked';
   const idx = (lvl - 1) % 10 + 1;
-  if(idx === 7) return choiceMade ? 'done' : 'choice';               // المعين: القرار المصيري
-  if(idx === 8) return choiceMade ? (lvl === cur ? 'tasks' : 'done') : 'choice'; // نود الطريق
-  if(idx === 9) return lvl === cur ? 'outcome' : 'done';             // نود النتيجة
+  if(idx === 7) return lvl > cur ? 'locked' : (choiceMade ? 'done' : 'choice');
+  if(idx === 8) return choiceMade ? (lvl > cur ? 'locked' : (lvl === cur ? 'tasks' : 'done')) : (lvl > cur + 1 ? 'locked' : 'choice');
+  if(idx === 9) return choiceMade ? (lvl > cur ? 'locked' : (lvl === cur ? 'outcome' : 'done')) : 'locked';
+  if(lvl > cur) return 'locked';
   return lvl === cur ? 'tasks' : 'done';
 }
 function nodeState(l, cur){
@@ -1438,6 +1475,7 @@ function openConvert(){
       <div class="d-row"><span class="k">لفّة الحظ بتكلف</span><span class="v"><bdi>${SPIN_COST_GEMS}</bdi> جوهرة</span></div>
     </div>
     <div class="grid2">
+      <button class="dark-btn cv" data-g="100" type="button" ${S.gems<100?'disabled':''}>+$ 10,000<br><small>100 جوهرة</small></button>
       <button class="dark-btn cv" data-g="1000" type="button" ${S.gems<1000?'disabled':''}>+$ 100,000<br><small>1,000 جوهرة</small></button>
       <button class="dark-btn cv" data-g="5000" type="button" ${S.gems<5000?'disabled':''}>+$ 500,000<br><small>5,000 جوهرة</small></button>
     </div>
@@ -1779,6 +1817,10 @@ if(S.started){
   $('#app').classList.remove('hidden');
   const r = location.hash.replace('#/','');
   go(ROUTES.includes(r) ? r : 'home');
+  const parked = level();
+  if(parked % 10 === 7 && parked <= 57 && S.mapChoices[parked] == null){
+    setTimeout(() => openBranchChoice(parked), 800);
+  }
 }
 // passive income ticker
 setInterval(() => { tickIncome(); if(current === 'home' || current === 'empire') render(); }, 30000);
