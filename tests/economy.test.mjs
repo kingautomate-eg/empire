@@ -242,3 +242,12 @@ t('money dominates: level 30 money >> gems value', LV.levelMoney(30) > LV.levelG
 t('level money grows', LV.levelMoney(40) > LV.levelMoney(20) && LV.levelMoney(20) > LV.levelMoney(2));
 t('branch rewards show money + gems', src.includes('branchReward') && src.includes('+$ ${fmt(rw.money)} · +${rw.gems} جوهرة'));
 t('checkLevelUp pays money too', src.includes('S.wealthUsd += m;'));
+
+// 10. Branch consequences: stat-gated success, villain steal 10-25%, level setback
+{
+  t('branch requirement function exists', src.includes('function branchReq(dep, diaLvl)'));
+  t('six original villains', (src.match(/const VILLAINS = \[[^\]]+\]/) || [''])[0].split(',').length === 6);
+  t('steal band is 10-25%', src.includes('10 + Math.floor(Math.random() * 16)'));
+  t('fail costs rep (level setback)', /S\.rep = Math\.max\(0, S\.rep - 2\)/.test(src));
+  t('only calculated-luck branch rolls dice', (src.match(/Math\.random\(\) < 0\.5/g) || []).length === 2);
+}

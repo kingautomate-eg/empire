@@ -11026,3 +11026,8 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 /* map label legibility */
 .pp-name{ font-size:12.5px !important; }
 .pp-lead{ stroke-width:1.2px; }
+
+/* Branch requirement chips (v35) */
+.br-req{display:block;font-size:11px;opacity:.9;margin:2px 0}
+.br-req.ok{color:#9fe6a0}
+.br-req.no{color:#e88a8a}

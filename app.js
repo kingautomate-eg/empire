@@ -919,32 +919,75 @@ function branchReward(diaLvl, b){
   const mult = b.risk === 'عالية' ? 1.5 : b.risk === 'منخفضة' ? 0.6 : (b.dep === 'معلومات' ? 1.2 : 1);
   return { money: Math.round(levelMoney(diaLvl) * 5 * mult / 50) * 50, gems: b.gems };
 }
+/* تبعات القرار المصيري: كل طريق ليه شرط حقيقي من حالة لعبك (مهارة/قرارات، مش حظ).
+   الشرط مش متوفر = الأشرار بيسرقوا 10-25% من ثروتك وترجع مستوى ورا (سمعة -2).
+   «حظ محسوب» هو الوحيد اللي فيه قرعة 50% — ومعلن إنه حظ. */
+const VILLAINS = ['فتوة البساتين','نمس العطارين','قرضاي المواني','زعيم الحارة','ثعلب الصفقات','شبح المجلس'];
+function branchReq(dep, diaLvl){
+  const ch = chapterOf(diaLvl) + 1;
+  switch(dep){
+    case 'رأس مال':   return { ok: S.wealthUsd >= levelMoney(diaLvl) * 30, txt: 'ثروة ≥ <bdi>$ ' + fmt(levelMoney(diaLvl) * 30) + '</bdi>' };
+    case 'سمعة':      return { ok: (S.counters.taskClaims || 0) >= 4 * ch, txt: '<bdi>' + (4 * ch) + '</bdi> مكافآت يومية متصرفة' };
+    case 'معلومات':   return { ok: (S.counters.stockTrades || 0) >= 2 * ch, txt: '<bdi>' + (2 * ch) + '</bdi> صفقات أسهم (بحث السوق)' };
+    case 'تسليح':     return { ok: Object.keys(S.owned).length >= 4 * ch, txt: '<bdi>' + (4 * ch) + '</bdi> أصول مملوكة' };
+    case 'حظ محسوب':  return { ok: null, txt: 'قرعة: فرصة 50% (حظ)' };
+    default:          return { ok: true, txt: '' };
+  }
+}
 function openBranchChoice(diaLvl){
   const c = chapterOf(diaLvl), ch = CHAPTERS[c];
   if(S.mapChoices[diaLvl] != null){ toast('اخترت طريقك هنا خلاص'); return; }
   const cards = ch.branches.map((b, i) => {
     const rw = branchReward(diaLvl, b);
+    const req = branchReq(b.dep, diaLvl);
+    const reqLine = req.ok === null
+      ? '<span class="br-req">' + req.txt + '</span>'
+      : '<span class="br-req ' + (req.ok ? 'ok' : 'no') + '">' + (req.ok ? '✓ جاهز: ' : '✗ ناقصك: ') + req.txt + '</span>';
     return `
     <button class="br-card" data-br="${i}" type="button">
       <b>${b.name}</b>
       <span>مخاطرة: <i class="risk-${b.risk === 'عالية' ? 'hi' : b.risk === 'وسط' ? 'mid' : 'low'}">${b.risk}</i> · يعتمد على: ${b.dep}</span>
+      ${reqLine}
       <span class="br-reward">+$ ${fmt(rw.money)} · +${rw.gems} جوهرة</span>
     </button>`;
   }).join('');
   openModal(`
     <div class="modal-title">قرار مصيري — المستوى <bdi>${diaLvl}</bdi></div>
-    <div class="modal-sub">كل طريق معلن مخاطرته وعائده قبل ما تختار. طريق المعلومات أعلى عائد — بيكافئ اللي بيجمع معلومات. اختيارك نهائي للفصل ده.</div>
+    <div class="modal-sub">كل طريق معلن مخاطرته وعائده وشرط نجاحه قبل ما تختار. لو دخلت طريق وشرطه ناقص، الأشرار هيستغلوك: سرقة 10-25% من ثروتك وترجع مستوى ورا. اختيارك نهائي للفصل ده.</div>
     <div class="br-grid">${cards}</div>
     <div class="modal-btns"><button class="dark-btn" id="m-cancel" type="button">فكّر شوية</button></div>`);
   $('#m-cancel').onclick = closeModal;
   document.querySelectorAll('[data-br]').forEach(b => b.onclick = () => {
     const i = +b.dataset.br;
-    const rw = branchReward(diaLvl, ch.branches[i]);
+    const br = ch.branches[i];
+    const rw = branchReward(diaLvl, br);
     S.mapChoices[diaLvl] = i;
-    S.wealthUsd += rw.money;
-    S.gems += rw.gems;
-    save(); closeModal(); render();
-    toast('اخترت: ' + ch.branches[i].name + ' — +$ ' + fmt(rw.money) + ' و +' + rw.gems + ' جوهرة');
+    const req = branchReq(br.dep, diaLvl);
+    const ok = req.ok === null ? Math.random() < 0.5 : req.ok;
+    if(ok){
+      S.wealthUsd += rw.money;
+      S.gems += rw.gems;
+      save(); render();
+      openModal(`
+        <div class="modal-title">نجحت الصفقة ✓</div>
+        <div class="modal-sub"><b style="color:#f3d894">${br.name}</b><br>كنت جاهز بـ${br.dep} فالصفقة عدّت لصالحك.</div>
+        <div class="modal-sub" style="text-align:center;color:#9fe6a0">+$ ${fmt(rw.money)} · +${rw.gems} جوهرة</div>
+        <div class="modal-btns"><button class="gold-btn" id="br-done" type="button">كمّل</button></div>`);
+      $('#br-done').onclick = () => { closeModal(); render(); };
+    } else {
+      const pct = 10 + Math.floor(Math.random() * 16); // 10-25%
+      const stolen = Math.round(S.wealthUsd * pct / 100 / 50) * 50;
+      S.wealthUsd = Math.max(0, S.wealthUsd - stolen);
+      S.rep = Math.max(0, S.rep - 2);
+      save(); render();
+      openModal(`
+        <div class="modal-title">${VILLAINS[c]} ضربك ⚠️</div>
+        <div class="modal-sub"><b style="color:#f3d894">${br.name}</b><br>دخلت الصفقة و${br.dep} ناقصك — ${VILLAINS[c]} استغلك وسرق <bdi>${pct}%</bdi> من ثروتك، ورجعت مستوى ورا.</div>
+        <div class="modal-sub" style="text-align:center;color:#e88">-$ ${fmt(stolen)} · -2 سمعة</div>
+        <div class="modal-sub gold-dim" style="text-align:center">المرة الجاية جهّز الشرط الأول: ${req.txt}</div>
+        <div class="modal-btns"><button class="gold-btn" id="br-done" type="button">هتعوّض</button></div>`);
+      $('#br-done').onclick = () => { closeModal(); render(); };
+    }
   });
 }
 
