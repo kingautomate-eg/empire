@@ -1141,7 +1141,7 @@ function viewShop(){
         ${owned ? '<span class="owned-chip">مِلكك</span>' : (locked ? `<span class="lvl-chip">مستوى <bdi>${it.lvl}</bdi></span>` : '')}
       </div>
       <div class="product-body">
-        <div class="product-name">${it.name}</div>
+        <div class="product-name">${(it.kind==='club'||it.kind==='bank') ? `<img class="crest" src="img/crests/${it.id}.png" alt="" loading="lazy" onerror="this.remove()">` : ''}${it.name}</div>
         <div class="product-spec">${it.spec}</div>
         <div class="product-price">${priceLine(it)}</div>
         ${eqLine(it)}

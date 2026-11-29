@@ -665,3 +665,6 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .pp-dot{fill:#d4af37;stroke:#0d0b08;stroke-width:1.5;cursor:pointer}
 .pp-num{fill:#1a1206;font-size:8px;font-weight:700;pointer-events:none}
 .prop-pin{cursor:pointer}
+
+/* original crests/emblems (AI concept, no real logos) */
+.crest { width: 30px; height: 30px; object-fit: contain; margin-inline-end: 7px; vertical-align: -8px; filter: drop-shadow(0 1px 3px rgba(0,0,0,.6)); }
