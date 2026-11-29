@@ -80,8 +80,9 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
   width:104px;height:66px;border-radius:10px;position:relative;
   background:linear-gradient(135deg,#8a6a25,#e8c877 45%,#a07c2e 80%,#6e5420);
   box-shadow:0 6px 14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.35);
-  transform:rotate(-4deg);
+  transform:rotate(-4deg);overflow:hidden;
 }
+.mini-card-img{width:100%;height:100%;object-fit:cover;display:block}
 .mini-card-chip{position:absolute;top:12px;inset-inline-start:10px;width:16px;height:12px;border-radius:3px;background:linear-gradient(135deg,#f6e3ae,#b98e3e)}
 .mini-card-emblem{position:absolute;top:8px;inset-inline-end:10px;width:22px;height:22px;border-radius:50%;border:1.5px solid rgba(60,42,8,.8);display:flex;align-items:center;justify-content:center;font-family:Cinzel,serif;font-weight:900;font-size:12px;color:#3c2a08}
 .mini-card-num{position:absolute;bottom:8px;inset-inline-start:10px;font-size:9px;font-weight:700;color:#332407;letter-spacing:1px}
@@ -267,13 +268,15 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 /* ---------- Roulette ---------- */
 .luck-today{font-size:12px;color:var(--text-muted)}
 .luck-today b{color:#fff;font-size:16px}
-.wheel-wrap{position:relative;margin:14px auto 6px;width:min(86vw,420px)}
-#wheel{width:100%;display:block;filter:drop-shadow(0 14px 30px rgba(0,0,0,.7))}
-.wheel-needle{
-  position:absolute;top:-6px;left:50%;transform:translateX(-50%);z-index:3;
-  width:0;height:0;border:12px solid transparent;border-top:20px solid var(--gold-text);
-  filter:drop-shadow(0 2px 4px rgba(0,0,0,.7));
+.wheel-wrap{
+  position:relative;margin:14px auto 6px;width:min(94vw,480px);
+  border-radius:18px;overflow:hidden;
+  border:1px solid rgba(230,194,115,.22);
+  background:radial-gradient(ellipse 90% 85% at 50% 42%, #571218 0%, #31080d 55%, #15040a 100%);
+  box-shadow:0 18px 44px rgba(0,0,0,.65), inset 0 0 60px rgba(0,0,0,.45);
 }
+.wheel-img{width:100%;display:block;filter:drop-shadow(0 14px 26px rgba(0,0,0,.6))}
+#wheel{position:absolute;inset:0;width:100%;height:100%}
 .rarity-row{display:flex;gap:6px;margin-top:10px}
 .rarity-box{flex:1;background:rgba(255,255,255,.03);border:1px solid rgba(148,161,180,.14);border-radius:10px;padding:8px 4px;text-align:center}
 .rarity-box .p{color:var(--gold-text2);font-weight:700;font-size:15px}

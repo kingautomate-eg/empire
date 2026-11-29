@@ -485,8 +485,8 @@ function viewRoulette(){
       <div class="luck-today">حظّك اليوم<br><b><bdi>${luckToday()}%</bdi></b></div>
     </div>
     <div class="wheel-wrap">
-      <div class="wheel-needle"></div>
-      <canvas id="wheel" width="840" height="840"></canvas>
+      <img class="wheel-img" src="wheel.webp" alt="لفّة الحظ">
+      <canvas id="wheel" width="1464" height="701"></canvas>
     </div>
     <div class="rarity-row">
       <div class="rarity-box"><div class="p"><bdi>62%</bdi></div><div class="t">شائع</div></div>
@@ -506,68 +506,40 @@ function luckToday(){
   return 55 + ((d.getDate() * 7 + S.spinsToday * 13) % 30);
 }
 
-/* wheel pockets: 37 pockets built from categories */
-const POCKETS = (() => {
-  // distribution across 37 pockets (approximate the odds on the wheel face)
-  const plan = [ {c:1,n:15}, {c:2,n:8}, {c:3,n:5}, {c:4,n:4}, {c:5,n:2}, {c:6,n:1}, {c:7,n:1}, {c:8,n:1}, {c:9,n:1} ];
-  // 15+8+5+4+2+1+1+1+1 = 38 -> trim one from cat1
-  plan[0].n = 14;
-  const arr = [];
-  const labels = {1:['$250K','$500K','2K G','5K G'],2:['CAR'],3:['CLUB'],4:['SUPER'],5:['VILLA'],6:['CLUB+'],7:['YACHT'],8:['PALACE'],9:['ISLAND']};
-  let k = 0;
-  for(const p of plan) for(let i=0;i<p.n;i++){ arr.push({ cat:p.c, label: labels[p.c][i % labels[p.c].length] }); k++; }
-  // interleave for a wheel look
-  const out = []; const pool = arr.slice();
-  // simple deterministic shuffle
-  let seed = 42;
-  const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-  while(pool.length){ out.push(pool.splice(Math.floor(rnd()*pool.length),1)[0]); }
-  return out;
-})();
+/* 3D wheel: approved art (wheel.webp) + animated ball sprite overlay.
+   37 pockets on an ellipse; index 0 = gold JACKPOT at top, then clockwise.
+   Pocket center angle (deg, image coords, y-down = clockwise): 270 + i*360/37 */
+const WHEEL = { cx:732, cy:341, grooveRx:674, grooveRy:272, pocketRx:600, pocketRy:243 };
+const POCKET_CAT = [9,1,1,2,3,1,5,1,4,7,6,7,1,8,9,1,1,2,3,1,5,1,4,7,6,1,1,1,4,1,5,1,1,2,3,1,1];
+const ballImg = new Image(); ballImg.src = 'ball.webp';
+let lastPocket = 0, spinning = false, glowPocket = null;
+const pocketAngle = i => (270 + i * 360/37) * Math.PI/180;
 
-let wheelAngle = 0, spinning = false;
-function drawWheel(angle){
+function drawWheel(ballA, ballK, glow){
   const cv = document.getElementById('wheel'); if(!cv) return;
   const ctx = cv.getContext('2d');
-  const W = cv.width, R = W/2, cx = R, cy = R;
-  ctx.clearRect(0,0,W,W);
-  const n = POCKETS.length, arc = Math.PI*2/n;
-  // outer rim
-  ctx.beginPath(); ctx.arc(cx,cy,R-4,0,Math.PI*2);
-  ctx.fillStyle = '#3d2f10'; ctx.fill();
-  ctx.beginPath(); ctx.arc(cx,cy,R-14,0,Math.PI*2);
-  ctx.fillStyle = '#c8993c'; ctx.fill();
-  const rOut = R-22, rIn = R*0.42;
-  for(let i=0;i<n;i++){
-    const a0 = angle + i*arc, a1 = a0 + arc;
-    const p = POCKETS[i];
-    ctx.beginPath();
-    ctx.moveTo(cx + rIn*Math.cos(a0), cy + rIn*Math.sin(a0));
-    ctx.arc(cx,cy,rOut,a0,a1);
-    ctx.closePath();
-    ctx.fillStyle = p.cat===9 ? '#d4af37' : (i%2===0 ? '#151a22' : '#7a1f1f');
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(230,194,115,.5)'; ctx.lineWidth = 1.5; ctx.stroke();
-    // label
-    ctx.save();
-    ctx.translate(cx,cy); ctx.rotate(a0 + arc/2);
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = p.cat===9 ? '#3a2a05' : '#e8dcc0';
-    ctx.font = '700 20px "Noto Kufi Arabic", sans-serif';
-    ctx.save();
-    ctx.translate((rIn+rOut)/2, 0); ctx.rotate(Math.PI/2);
-    ctx.fillText(p.label, 0, 0, rOut-rIn-14);
-    ctx.restore(); ctx.restore();
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0,0,W,H);
+  if(glow !== null && glow !== undefined){
+    const ga = pocketAngle(glow);
+    const gx = WHEEL.cx + WHEEL.pocketRx*Math.cos(ga), gy = WHEEL.cy + WHEEL.pocketRy*Math.sin(ga);
+    const g = ctx.createRadialGradient(gx,gy,4,gx,gy,90);
+    g.addColorStop(0,'rgba(255,215,110,.85)'); g.addColorStop(1,'rgba(255,215,110,0)');
+    ctx.beginPath(); ctx.arc(gx,gy,90,0,Math.PI*2); ctx.fillStyle = g; ctx.fill();
   }
-  // hub
-  const grd = ctx.createRadialGradient(cx,cy,10,cx,cy,rIn);
-  grd.addColorStop(0,'#f3d894'); grd.addColorStop(1,'#8a6a25');
-  ctx.beginPath(); ctx.arc(cx,cy,rIn,0,Math.PI*2); ctx.fillStyle = grd; ctx.fill();
-  ctx.beginPath(); ctx.arc(cx,cy,rIn*0.32,0,Math.PI*2); ctx.fillStyle = '#2b1e05'; ctx.fill();
-  ctx.fillStyle = '#f3d894';
-  ctx.font = '900 44px Cinzel, serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-  ctx.fillText('E', cx, cy+2);
+  const rx = WHEEL.grooveRx + (WHEEL.pocketRx - WHEEL.grooveRx) * ballK;
+  const ry = WHEEL.grooveRy + (WHEEL.pocketRy - WHEEL.grooveRy) * ballK;
+  const bx = WHEEL.cx + rx*Math.cos(ballA), by = WHEEL.cy + ry*Math.sin(ballA);
+  const bs = 40;
+  if(ballImg.complete && ballImg.naturalWidth){
+    ctx.drawImage(ballImg, bx-bs/2, by-bs/2, bs, bs*ballImg.naturalHeight/ballImg.naturalWidth);
+  } else {
+    const g2 = ctx.createRadialGradient(bx-4,by-5,1,bx,by,14);
+    g2.addColorStop(0,'#fff'); g2.addColorStop(1,'#9a958a');
+    ctx.beginPath(); ctx.arc(bx,by,14,0,Math.PI*2); ctx.fillStyle = g2; ctx.fill();
+  }
 }
+function restBall(){ drawWheel(pocketAngle(lastPocket), 1, glowPocket); }
 
 function weightedCat(){
   let r = Math.random()*100;
@@ -578,31 +550,31 @@ function weightedCat(){
 function spin(){
   if(spinning) return;
   if(S.gems < SPIN_COST_GEMS){ toast('جواهرك مش كفاية — حوّل من رصيدك', true); return; }
-  spinning = true;
+  spinning = true; glowPocket = null;
   S.gems -= SPIN_COST_GEMS; S.spinsToday++;
   const cat = weightedCat();
   const prize = cat.prize();
   save(); renderHud();
   const btn = $('#btn-spin'); if(btn){ btn.disabled = true; btn.textContent = 'بتلف...'; }
 
-  // pick a target pocket of that category
-  const idxs = POCKETS.map((p,i)=>p.cat===cat.n?i:-1).filter(i=>i>=0);
+  // pick a pocket of that category on the real wheel face
+  const idxs = POCKET_CAT.map((c,i)=>c===cat.n?i:-1).filter(i=>i>=0);
   const target = idxs[Math.floor(Math.random()*idxs.length)];
-  const n = POCKETS.length, arc = Math.PI*2/n;
-  // needle is at -90deg (top). Land pocket center at top.
-  const targetAngle = -Math.PI/2 - (target + 0.5)*arc;
-  const turns = 6 + Math.random()*2;
-  const start = wheelAngle % (Math.PI*2);
-  let end = targetAngle + Math.PI*2*turns;
-  while(end < start + Math.PI*2*5) end += Math.PI*2;
-  const dur = 5200, t0 = performance.now();
+  const A = pocketAngle(target);
+  const turns = 5 + Math.random()*2;
+  const start = A + Math.PI*2*turns;
+  const dur = 6200, t0 = performance.now();
   function frame(t){
     const p = Math.min(1, (t - t0)/dur);
-    const e = 1 - Math.pow(1-p, 3.2); // easeOut
-    wheelAngle = start + (end - start)*e;
-    drawWheel(wheelAngle);
+    const e = 1 - Math.pow(1-p, 3.4);
+    const a = start + (A - start)*e;
+    // ball rides the groove, then drops into the pocket with a small bounce
+    const drop = Math.max(0, (p - 0.8)/0.2);
+    let k = Math.min(1, drop*drop*1.15);
+    if(drop > 0.7) k = 1 + Math.sin((drop-0.7)/0.3*Math.PI)*0.08 - (1-drop)*0.15;
+    drawWheel(a, Math.max(0.85, Math.min(1.05, k)), null);
     if(p < 1) requestAnimationFrame(frame);
-    else finishSpin(cat, prize);
+    else { lastPocket = target; glowPocket = target; finishSpin(cat, prize); }
   }
   requestAnimationFrame(frame);
 }
@@ -680,7 +652,7 @@ function bind(route){
     document.querySelectorAll('[data-sell]').forEach(b => b.onclick = () => openSell(b.dataset.sell));
   }
   if(route === 'roulette'){
-    drawWheel(wheelAngle);
+    restBall();
     const s = $('#btn-spin'); if(s) s.onclick = spin;
     const o = $('#btn-odds'); if(o) o.onclick = openOdds;
     const o2 = $('#btn-odds2'); if(o2) o2.onclick = openOdds;
