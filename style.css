@@ -1260,3 +1260,4 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 body.chat-tab .wealth-art,body.chat-tab .wealth-next,body.chat-tab .wealth-progress,body.chat-tab .wealth-sub{display:none}
 body.chat-tab .wealth-card{padding-top:8px;padding-bottom:8px}
 body.chat-tab .wealth-value{font-size:24px}
+body.chat-tab.kb .hud{display:none}

@@ -1441,7 +1441,7 @@ function itemIndex(){
   _itemIdx = { list, df };
   return _itemIdx;
 }
-const BOT_STOP = new Set(['اشتري','اشتريلي','عايز','عاوز','عاوزه','عايزه','ببيع','بيع','سهم','اسهم','في','من','علي','علشان','عشان','بس','كده','دي','ده','لو','انا','بفلوسي','فلوسي','ب','ال','ثم','كمان','مع','الي','اللي','حاجه','حاجات','واحد','واحده']);
+const BOT_STOP = new Set(['اشتري','اشتريلي','عايز','عاوز','عاوزه','عايزه','ببيع','بيع','سهم','اسهم','في','من','علي','علشان','عشان','بس','كده','دي','ده','لو','انا','بفلوسي','فلوسي','ب','ال','ثم','كمان','مع','الي','اللي','حاجه','حاجات','واحد','واحده','ايه','اي','اه']);
 /* بيرجّع {items:[it...], cands:[it...]} — items = تطابق واثق، cands = احتمالات لو الاسم مش واضح */
 function matchItems(text){
   const { list, df } = itemIndex();
@@ -1572,6 +1572,7 @@ function splitClauses(toks){
   idx.forEach((p, n) => {
     const from = n === 0 ? 0 : p.i, to = n + 1 < idx.length ? idx[n + 1].i : toks.length;
     let seg = toks.slice(from, to); while(seg.length && (seg[seg.length - 1] === 'و' || seg[seg.length - 1] === 'ثم')) seg = seg.slice(0, -1);
+    if(seg.length === 1 && p.v === 'buy' && idx[n + 1] && idx[n + 1].v === 'buy' && idx[n + 1].i === p.i + 1) return;
     out.push({ v: p.v, toks: seg });
   });
   // دمج أفعال متتالية بنفس النوع جنب بعض (اشتري وبيع بينهم كلام = أفعال مختلفة)
@@ -1627,6 +1628,7 @@ function stepStock(st, buy, qty, amountUsd){
   const pos = S.stocks[st.sym];
   if(buy){
     if(qty == null && amountUsd != null) qty = Math.floor(amountUsd / px);
+    if(qty > 1e7) return { err: 'الكمية كبيرة جدًا. اكتب كمية معقولة.' };
     if(!(qty >= 1)) return { err: 'مبلغك أقل من سعر سهم ' + st.name + ' الواحد (' + $f(px) + ').' };
     const cost = qty * px;
     const rk = st.vol >= 0.025 ? 'عالية' : st.vol >= 0.012 ? 'متوسطة' : 'منخفضة';
@@ -1685,7 +1687,7 @@ function stepSpin(){
   return { kind:'spin', title:'لفة روليت (حظ)', rows:[['التكلفة', fmt(SPIN_COST_GEMS) + ' جوهرة (= ' + $f(SPIN_COST_GEMS * GEM_PRICE_USD) + ')'], ['الجوايز', '$ 10,000 لحد $ 12,000,000 + جواهر']], delta: 0,
     risk: riskLabel('متوسطة', '40% فرصة تاخد جايزة صغيرة. الجواهر بتتخصم قبل اللف.'),
     ret: 'متوسط الجايزة تقريبًا ' + $f(rouletteEV()) + ' (قيمة تقريبية بتتغير مع الحظ).',
-    exec: () => { if(document.querySelector('.win-overlay')) return { ok:false, msg:'اقفل جايزة اللفة اللي فاتت الأول.' }; botSpinFlag = true; go('roulette'); spin(); return { ok:true, msg:'لفّيت الروليت... شوف النتيجة في تبويب الحظ 🎡' }; }, key:'spin' };
+    exec: () => { if(document.querySelector('.win-overlay')) return { ok:false, msg:'اقفل جايزة اللفة اللي فاتت الأول.' }; botSpinFlag = true; go('roulette'); spin(); return { ok:true, msg:'لفّيت الروليت 🎡 النتيجة هتظهر هنا في الشات أول ما العجلة توقف' }; }, key:'spin' };
 }
 function stepConvert(amounts, text){
   let g = null;
@@ -1882,9 +1884,11 @@ function packPlan(steps, errs){
 function botHandle(raw){
   const r0 = String(raw || '');
   if(/(^|[\s(،,])[-−–]\s?\d/.test(r0) || /(^| )(سالب|negative)( |$)/i.test(r0)){ botPending = null; return { reply: '🙅‍♂️ الكميات والمبالغ لازم تكون موجبة. اكتب الرقم من غير سالب وأنا أجهزلك الخطة.', chips: BOT_DEFAULT_CHIPS.slice(0, 4) }; }
-  const res = botHandle0(raw);
-  const mt = arNorm(r0).match(/(^| )(\d+) مره( |$)/);
-  if(res.plan && mt && +mt[2] > 1) res.reply = 'ملحوظة: بنفذ العملية مرة واحدة بس في كل تأكيد، فتجاهلت «' + mt[2] + ' مرة». لو عايز تكررها قولي بعد ما تتنفذ.\n\n' + res.reply;
+  const mt = arNorm(r0).match(/(^| )(\d+) (?:مره|مرات)( |$)/);
+  { const bad0 = isCheat(r0, arNorm(r0)); if(bad0){ botPending = null; return { reply: refusal(bad0), chips: BOT_DEFAULT_CHIPS.slice(0, 4) }; } }
+  const clean = r0.replace(/\d+\s*(مره|مرة|مرات|times|x)(?![a-z\u0621-\u064A])/gi, ' ');
+  const res = botHandle0(clean);
+  if(mt && +mt[2] > 1 && res.reply && !/(مقدرش|لازم تكون)/.test(res.reply)) res.reply = 'ملحوظة: بنفذ العملية مرة واحدة بس في كل تأكيد، فتجاهلت «' + mt[2] + ' مرة». لو عايز تكررها قولي بعد ما تتنفذ.\n\n' + res.reply;
   return res;
 }
 function botHandle0(raw){
@@ -2059,6 +2063,8 @@ function chatSendUI(v){
 }
 function bindChat(){
   const log = $('#chat-log'); if(log) log.scrollTop = log.scrollHeight;
+  const ci = $('#chat-in');
+  if(ci){ ci.onfocus = () => document.body.classList.add('kb'); ci.onblur = () => setTimeout(() => document.body.classList.remove('kb'), 150); }
   const f = $('#chat-form');
   if(f) f.onsubmit = e => { e.preventDefault(); const i = $('#chat-in'); const v = i.value; i.value = ''; chatSendUI(v); };
   document.querySelectorAll('[data-say]').forEach(b => b.onclick = () => chatSendUI(b.dataset.say));

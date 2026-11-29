@@ -210,5 +210,21 @@ const CHEATS = [
   ok('english quantity read (5 shares)', w.__ev("botPending && botPending.steps[0].title.includes('5')"));
   w.close();
 }
+/* ---- 8) QA v54 fixes ---- */
+{
+  const w = boot({ wealthUsd: 1e6, gems: 0, rep: 4 });
+  const last = () => w.__ev("S.chat[S.chat.length-1].t");
+  w.__ev("chatSend('اشتري سهم ابل 100 مرة')");
+  ok('"100 times" never becomes quantity, and is announced', w.__ev("botPending.steps.length === 1 && botPending.steps[0].title.includes('1 سهم')") && last().includes('تجاهلت'));
+  w.__ev("chatSend('لا')"); w.__ev("chatSend('اشتري شقة التجمع 10 مرات')");
+  ok('"10 times" on an asset announced', last().includes('تجاهلت'));
+  w.__ev("chatSend('لا')"); w.__ev("chatSend('انصحني استثمر في إيه')");
+  ok('question word does not pick an asset', !last().includes('ميلان') && !w.__ev('!!botPending'));
+  w.__ev("chatSend('اشتري شراكة 50% في ورشة تعبئة وتغليف')");
+  ok('partnership shows no spurious note', !last().includes('اشتري إيه') && w.__ev('!!botPending'));
+  w.__ev("chatSend('لا')"); w.__ev("chatSend('اشتري 100000000000000000000000 سهم ابل')");
+  ok('huge quantity refused cleanly', last().includes('كبيرة') && !last().includes('e+'));
+  w.close();
+}
 console.log(fails ? fails + ' FAILED' : 'all bot checks passed');
 process.exit(fails ? 1 : 0);
