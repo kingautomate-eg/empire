@@ -1178,3 +1178,17 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .market-banner.crisis{background:#2a1215;border-color:#8a3038;color:#e8a0a0}
 
 .lb-row.me{background:#1a2230;border-radius:10px}
+
+/* hidden attribute must win over badge display */
+.shop-badge[hidden]{display:none}
+
+/* v44 visual pass: buttons inside task/charity rows size to content */
+.task-row .gold-btn,.task-row .dark-btn,.task-row .chip-btn{width:auto;flex-shrink:0;white-space:nowrap;padding:8px 12px;font-size:12px}
+.task-row .task-info{min-width:0}
+.task-row .task-info b,.task-row .task-info span{display:block;overflow-wrap:break-word}
+
+/* v44 visual pass: 3-button modals (buy with partnership) wrap cleanly on mobile */
+.modal-btns{flex-wrap:wrap}
+.modal-btns:has(.chip-btn) .gold-btn{flex:1 1 100%;order:3}
+.modal-btns:has(.chip-btn) .chip-btn{flex:1 1 55%;width:auto;white-space:normal}
+.modal-btns:has(.chip-btn) .dark-btn{flex:1 1 30%;width:auto}
