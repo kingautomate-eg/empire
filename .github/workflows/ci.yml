@@ -12,6 +12,8 @@ jobs:
         run: node tests/economy.test.mjs
       - name: Headless playthrough bots (24 branch paths, level 1-60 + finale)
         run: node qa/playthrough.mjs
+      - name: Gauntlet (25 varied seeded playthroughs)
+        run: node qa/gauntlet.mjs
   smoke:
     runs-on: ubuntu-latest
     steps:

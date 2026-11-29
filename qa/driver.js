@@ -20,6 +20,11 @@
   }
   window.__playthrough = function(choices, opts){
     opts = opts || {};
+    // seeded RNG for strategy variation (gauntlet mode); defaults keep the old fixed behavior
+    let rngState = (opts.seed == null ? null : (opts.seed >>> 0) || 1);
+    const rnd = () => { if(rngState == null) return 0.99; rngState = (Math.imul(rngState, 1664525) + 1013904223) >>> 0; return rngState / 4294967296; };
+    const STOCK_SYMS = ['AAPL','TSLA','AMZN','MSFT','NVDA'];
+    const runSym = STOCK_SYMS[(opts.seed == null ? 0 : opts.seed) % STOCK_SYMS.length];
     const res = { choices: choices.join(','), ok: false, days: 0, errors: [], trace: [], routeErrors: [] };
     const t0 = window.__now();
     let day = 0, lastRep = -1, stale = 0;
@@ -41,6 +46,15 @@
         if(S.gems >= 100){
           try { openConvert(); const b = document.querySelector('.cv[data-g="100"]'); if(b) b.click(); else res.errors.push('no convert btn day '+day); }
           catch(e){ res.errors.push('convert day '+day+': '+e.message); }
+        }
+        // daily login reward (varied strategies claim it)
+        if(opts.seed != null && rnd() < 0.9){ try { claimDaily(); } catch(e){ res.errors.push('daily day '+day+': '+e.message); } }
+        // market event decision: click the primary action if the modal is up
+        if(opts.seed != null){
+          try {
+            const mk = document.querySelector('#mk-hedge:not([disabled]), #mk-invest:not([disabled]), #mk-pass');
+            if(mk) mk.click();
+          } catch(e){ res.errors.push('market day '+day+': '+e.message); }
         }
         // t5: one rigged UFC win through the real resolve path
         try {
@@ -65,18 +79,29 @@
           if(cand){
             try {
               openBuy(cand.id);
-              const cf = document.querySelector('#m-confirm');
+              // seeded strategies sometimes co-buy with a partner (50% share)
+              const usePartner = opts.seed != null && rnd() < 0.3 && !!document.querySelector('#m-partner');
+              const cf = usePartner ? document.querySelector('#m-partner') : document.querySelector('#m-confirm');
               if(!cf){ res.errors.push('no confirm btn for '+cand.id); break; }
               cf.click();
               if(!S.owned[cand.id]){ res.errors.push('buy did not complete: '+cand.id); break; }
+              if(usePartner && S.owned[cand.id].share !== 0.5){ res.errors.push('partner buy missing share: '+cand.id); break; }
               bought = true;
             } catch(e){ res.errors.push('buy '+cand.id+' day '+day+': '+e.message); break; }
           }
         }
-        // stocks: buy day 1, partial sell day 2 through the real functions
+        // charity: seeded strategies donate
+        if(opts.seed != null && rnd() < 0.5){
+          try { donateQuick(); const p = CHARITY_PROJECTS.find(x => !(S.charityDone||{})[x.id] && S.wealthUsd >= charityCost(x)); if(p) donateCharity(p.id); }
+          catch(e){ res.errors.push('charity day '+day+': '+e.message); }
+        }
+        // stocks: buy day 1, partial sell day 2 through the real functions (seeded: varied symbol/days)
         try {
-          if(day === 1){ const w0 = S.wealthUsd; if(buyStock('AAPL', 2) && Math.abs((w0 - S.wealthUsd) - 2 * stockPx('AAPL')) > 0.01) res.errors.push('stock buy wallet mismatch'); }
-          if(day === 2){ if(!sellStock('AAPL', 1) || !S.stocks.AAPL || S.stocks.AAPL.qty !== 1) res.errors.push('stock position wrong after partial sell'); }
+          const sym = runSym;
+          const d1 = 1, d2 = 2;
+          if(day === d1){ const w0 = S.wealthUsd; if(buyStock(sym, 2) && Math.abs((w0 - S.wealthUsd) - 2 * stockPx(sym)) > 0.01) res.errors.push('stock buy wallet mismatch'); }
+          if(day === d2){ if(!sellStock(sym, 1) || !S.stocks[sym] || S.stocks[sym].qty !== 1) res.errors.push('stock position wrong after partial sell'); }
+          if(opts.seed != null && day > 2 && rnd() < 0.4){ if(rnd() < 0.6) buyStock(sym, 1); else sellStock(sym, 1); }
         } catch(e){ res.errors.push('stocks day '+day+': '+e.message); }
         // branch decisions: pick this playthrough's choice at every open fork
         for(let c = 0; c < 6; c++){
