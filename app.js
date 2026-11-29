@@ -93,62 +93,62 @@ const SHOP = {
     { id:'l9', name:'وركستيشن ZBook Fury', spec:'RTX 5000 Ada · 128GB رام',   icon:'laptop', kind:'laptop', price:5000, cur:'usd', inc:{v:75,   u:'usd', per:'شهر', t:'بونص دخل'}, lvl:10, rep:3 },
   ]},
   clubs: { label: 'الأندية', items: [
-    { id:'c1',  name:'ريال مدريد',        spec:'إسبانيا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:6600000000, cur:'usd', inc:{v:132000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:45, rep:53 },
-    { id:'c2',  name:'مانشستر سيتي',      spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:5400000000, cur:'usd', inc:{v:124000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:42, rep:43 },
-    { id:'c3',  name:'مانشستر يونايتد',   spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:5100000000, cur:'usd', inc:{v:121000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:41, rep:41 },
-    { id:'c4',  name:'برشلونة',           spec:'إسبانيا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:4900000000, cur:'usd', inc:{v:120000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:40, rep:39 },
-    { id:'c5',  name:'ليفربول',           spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:4700000000, cur:'usd', inc:{v:119000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:39, rep:38 },
-    { id:'c6',  name:'بايرن ميونخ',       spec:'ألمانيا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:4300000000, cur:'usd', inc:{v:114000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:38, rep:34 },
-    { id:'c7',  name:'باريس سان جيرمان',  spec:'فرنسا · قيمة ترانسفرماركت (مرجع)',   icon:'club', kind:'club', price:4100000000, cur:'usd', inc:{v:113000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:37, rep:33 },
-    { id:'c8',  name:'أرسنال',            spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:3900000000, cur:'usd', inc:{v:111000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:36, rep:31 },
-    { id:'c9',  name:'تشيلسي',            spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:3400000000, cur:'usd', inc:{v:105000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:34, rep:27 },
-    { id:'c10', name:'توتنهام',           spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:2900000000, cur:'usd', inc:{v:96000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:32, rep:23 },
-    { id:'c11', name:'يوفنتوس',           spec:'إيطاليا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:2400000000, cur:'usd', inc:{v:87000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:30, rep:19 },
-    { id:'c12', name:'إنتر ميلان',        spec:'إيطاليا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:2200000000, cur:'usd', inc:{v:83000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:29, rep:18 },
-    { id:'c13', name:'إيه سي ميلان',      spec:'إيطاليا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:2000000000, cur:'usd', inc:{v:78000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:28, rep:16 },
-    { id:'c14', name:'بوروسيا دورتموند',  spec:'ألمانيا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:1900000000, cur:'usd', inc:{v:76000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:27, rep:15 },
-    { id:'c15', name:'أتلتيكو مدريد',     spec:'إسبانيا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:1800000000, cur:'usd', inc:{v:73000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:26, rep:14 },
-    { id:'c16', name:'نيوكاسل',           spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:1500000000, cur:'usd', inc:{v:65000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:24, rep:12 },
-    { id:'c17', name:'أستون فيلا',        spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:1200000000, cur:'usd', inc:{v:56000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:22, rep:10 },
-    { id:'c18', name:'وست هام',           spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:1100000000, cur:'usd', inc:{v:53000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:21, rep:9 },
-    { id:'c19', name:'نابولي',            spec:'إيطاليا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:1000000000, cur:'usd', inc:{v:49000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:20, rep:8 },
-    { id:'c20', name:'روما',              spec:'إيطاليا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:950000000,  cur:'usd', inc:{v:48000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:19, rep:8 },
-    { id:'c21', name:'لايبزيج',           spec:'ألمانيا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:900000000,  cur:'usd', inc:{v:46000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:18, rep:7 },
-    { id:'c22', name:'بورتو',             spec:'البرتغال · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:700000000, cur:'usd', inc:{v:38000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:16, rep:6 },
-    { id:'c23', name:'بنفيكا',            spec:'البرتغال · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:650000000, cur:'usd', inc:{v:36000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:15, rep:5 },
-    { id:'c24', name:'أياكس',             spec:'هولندا · قيمة ترانسفرماركت (مرجع)',  icon:'club', kind:'club', price:600000000,  cur:'usd', inc:{v:34000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:14, rep:5 },
-    { id:'c25', name:'سيلتك',             spec:'اسكتلندا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:500000000, cur:'usd', inc:{v:30000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:13, rep:4 },
-    { id:'c26', name:'الهلال',            spec:'السعودية · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:450000000, cur:'usd', inc:{v:28000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:12, rep:4 },
-    { id:'c27', name:'النصر',             spec:'السعودية · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:400000000, cur:'usd', inc:{v:25000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:11, rep:3 },
-    { id:'c28', name:'الاتحاد',           spec:'السعودية · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:350000000, cur:'usd', inc:{v:23000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:10, rep:3 },
-    { id:'c29', name:'الزمالك',           spec:'مصر · قيمة ترانسفرماركت (مرجع)',     icon:'club', kind:'club', price:300000000,  cur:'usd', inc:{v:20000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:9,  rep:2 },
-    { id:'c30', name:'الأهلي',            spec:'مصر · قيمة ترانسفرماركت (مرجع)',     icon:'club', kind:'club', price:280000000,  cur:'usd', inc:{v:19000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:8,  rep:2 },
-    { id:'c31', name:'بيراميدز',          spec:'مصر · قيمة ترانسفرماركت (مرجع)',     icon:'club', kind:'club', price:200000000,  cur:'usd', inc:{v:14000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:7,  rep:2 },
+    { id:'c1',  name:'ريال مدريد',        spec:'إسبانيا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:6600000000, cur:'usd', inc:{v:1320000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:45, rep:53 },
+    { id:'c2',  name:'مانشستر سيتي',      spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:5400000000, cur:'usd', inc:{v:1134000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:42, rep:43 },
+    { id:'c3',  name:'مانشستر يونايتد',   spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:5100000000, cur:'usd', inc:{v:1122000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:41, rep:41 },
+    { id:'c4',  name:'برشلونة',           spec:'إسبانيا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:4900000000, cur:'usd', inc:{v:1127000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:40, rep:39 },
+    { id:'c5',  name:'ليفربول',           spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:4700000000, cur:'usd', inc:{v:1128000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:39, rep:38 },
+    { id:'c6',  name:'بايرن ميونخ',       spec:'ألمانيا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:4300000000, cur:'usd', inc:{v:1075000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:38, rep:34 },
+    { id:'c7',  name:'باريس سان جيرمان',  spec:'فرنسا · قيمة ترانسفرماركت (مرجع)',   icon:'club', kind:'club', price:4100000000, cur:'usd', inc:{v:1066000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:37, rep:33 },
+    { id:'c8',  name:'أرسنال',            spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:3900000000, cur:'usd', inc:{v:1053000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:36, rep:31 },
+    { id:'c9',  name:'تشيلسي',            spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:3400000000, cur:'usd', inc:{v:1020000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:34, rep:27 },
+    { id:'c10', name:'توتنهام',           spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:2900000000, cur:'usd', inc:{v:901636000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:32, rep:23 },
+    { id:'c11', name:'يوفنتوس',           spec:'إيطاليا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:2400000000, cur:'usd', inc:{v:772364000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:30, rep:19 },
+    { id:'c12', name:'إنتر ميلان',        spec:'إيطاليا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:2200000000, cur:'usd', inc:{v:732000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:29, rep:18 },
+    { id:'c13', name:'إيه سي ميلان',      spec:'إيطاليا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:2000000000, cur:'usd', inc:{v:687273000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:28, rep:16 },
+    { id:'c14', name:'بوروسيا دورتموند',  spec:'ألمانيا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:1900000000, cur:'usd', inc:{v:673636000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:27, rep:15 },
+    { id:'c15', name:'أتلتيكو مدريد',     spec:'إسبانيا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:1800000000, cur:'usd', inc:{v:657818000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:26, rep:14 },
+    { id:'c16', name:'نيوكاسل',           spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:1500000000, cur:'usd', inc:{v:564545000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:24, rep:12 },
+    { id:'c17', name:'أستون فيلا',        spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:1200000000, cur:'usd', inc:{v:464727000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:22, rep:10 },
+    { id:'c18', name:'وست هام',           spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:1100000000, cur:'usd', inc:{v:438000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:21, rep:9 },
+    { id:'c19', name:'نابولي',            spec:'إيطاليا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:1000000000, cur:'usd', inc:{v:409091000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:20, rep:8 },
+    { id:'c20', name:'روما',              spec:'إيطاليا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:950000000,  cur:'usd', inc:{v:399000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:19, rep:8 },
+    { id:'c21', name:'لايبزيج',           spec:'ألمانيا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:900000000,  cur:'usd', inc:{v:432000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:18, rep:7 },
+    { id:'c22', name:'بورتو',             spec:'البرتغال · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:700000000, cur:'usd', inc:{v:351400000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:16, rep:6 },
+    { id:'c23', name:'بنفيكا',            spec:'البرتغال · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:650000000, cur:'usd', inc:{v:340600000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:15, rep:5 },
+    { id:'c24', name:'أياكس',             spec:'هولندا · قيمة ترانسفرماركت (مرجع)',  icon:'club', kind:'club', price:600000000,  cur:'usd', inc:{v:327600000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:14, rep:5 },
+    { id:'c25', name:'سيلتك',             spec:'اسكتلندا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:500000000, cur:'usd', inc:{v:284000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:13, rep:4 },
+    { id:'c26', name:'الهلال',            spec:'السعودية · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:450000000, cur:'usd', inc:{v:265500000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:12, rep:4 },
+    { id:'c27', name:'النصر',             spec:'السعودية · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:400000000, cur:'usd', inc:{v:244800000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:11, rep:3 },
+    { id:'c28', name:'الاتحاد',           spec:'السعودية · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:350000000, cur:'usd', inc:{v:221900000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:10, rep:3 },
+    { id:'c29', name:'الزمالك',           spec:'مصر · قيمة ترانسفرماركت (مرجع)',     icon:'club', kind:'club', price:300000000,  cur:'usd', inc:{v:196800000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:9,  rep:2 },
+    { id:'c30', name:'الأهلي',            spec:'مصر · قيمة ترانسفرماركت (مرجع)',     icon:'club', kind:'club', price:280000000,  cur:'usd', inc:{v:189840000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:8,  rep:2 },
+    { id:'c31', name:'بيراميدز',          spec:'مصر · قيمة ترانسفرماركت (مرجع)',     icon:'club', kind:'club', price:200000000,  cur:'usd', inc:{v:140000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:7,  rep:2 },
     { id:'c32', name:'العين',             spec:'الإمارات · القيمة غير متاحة على ترانسفرماركت', icon:'club', kind:'club', price:null, cur:'usd', inc:null, lvl:99, rep:0 },
   ]},
   banks: { label: 'البنوك', items: [
-    { id:'b1', name:'جي بي مورجان',        spec:'أمريكا · أرباح 2025: $ 57B (مرجع)',  icon:'bank', kind:'bank', price:910400000000, cur:'usd', inc:{v:18200000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:55, rep:90 },
-    { id:'b2', name:'بنك أوف أمريكا',      spec:'أمريكا · قيمة سوقية (مرجع)',          icon:'bank', kind:'bank', price:380000000000, cur:'usd', inc:{v:11200000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:50, rep:60 },
-    { id:'b3', name:'ICBC الصين',          spec:'الصين · قيمة سوقية (مرجع)',           icon:'bank', kind:'bank', price:330000000000, cur:'usd', inc:{v:10200000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:48, rep:55 },
-    { id:'b4', name:'إتش إس بي سي',        spec:'بريطانيا · قيمة سوقية (مرجع)',        icon:'bank', kind:'bank', price:240000000000, cur:'usd', inc:{v:8270000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:45, rep:45 },
-    { id:'b5', name:'بنك قطر الوطني QNB',  spec:'قطر · قيمة سوقية (مرجع)',             icon:'bank', kind:'bank', price:45000000000,  cur:'usd', inc:{v:2370000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:36, rep:25 },
-    { id:'b6', name:'البنك الأهلي المصري', spec:'مصر · قيمة سوقية (مرجع)',             icon:'bank', kind:'bank', price:18000000000,  cur:'usd', inc:{v:1130000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:30, rep:15 },
-    { id:'b7', name:'بنك مصر',             spec:'مصر · قيمة سوقية (مرجع)',             icon:'bank', kind:'bank', price:12000000000,  cur:'usd', inc:{v:800000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:27, rep:12 },
-    { id:'b8', name:'البنك التجاري الدولي CIB', spec:'مصر · قيمة سوقية (مرجع)',        icon:'bank', kind:'bank', price:9000000000,   cur:'usd', inc:{v:630000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:24, rep:10 },
+    { id:'b1', name:'جي بي مورجان',        spec:'أمريكا · أرباح 2025: $ 57B (مرجع)',  icon:'bank', kind:'bank', price:910400000000, cur:'usd', inc:{v:182080000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:55, rep:90 },
+    { id:'b2', name:'بنك أوف أمريكا',      spec:'أمريكا · قيمة سوقية (مرجع)',          icon:'bank', kind:'bank', price:380000000000, cur:'usd', inc:{v:87942857000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:50, rep:60 },
+    { id:'b3', name:'ICBC الصين',          spec:'الصين · قيمة سوقية (مرجع)',           icon:'bank', kind:'bank', price:330000000000, cur:'usd', inc:{v:86742857000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:48, rep:55 },
+    { id:'b4', name:'إتش إس بي سي',        spec:'بريطانيا · قيمة سوقية (مرجع)',        icon:'bank', kind:'bank', price:240000000000, cur:'usd', inc:{v:70628571000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:45, rep:45 },
+    { id:'b5', name:'بنك قطر الوطني QNB',  spec:'قطر · قيمة سوقية (مرجع)',             icon:'bank', kind:'bank', price:45000000000,  cur:'usd', inc:{v:14657143000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:36, rep:25 },
+    { id:'b6', name:'البنك الأهلي المصري', spec:'مصر · قيمة سوقية (مرجع)',             icon:'bank', kind:'bank', price:18000000000,  cur:'usd', inc:{v:6428571000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:30, rep:15 },
+    { id:'b7', name:'بنك مصر',             spec:'مصر · قيمة سوقية (مرجع)',             icon:'bank', kind:'bank', price:12000000000,  cur:'usd', inc:{v:4662857000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:27, rep:12 },
+    { id:'b8', name:'البنك التجاري الدولي CIB', spec:'مصر · قيمة سوقية (مرجع)',        icon:'bank', kind:'bank', price:9000000000,   cur:'usd', inc:{v:3780000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:24, rep:10 },
   ]},
   landmarks: { label: 'المعالم العالمية', items: [
-    { id:'w1',  name:'تمثال المسيح الفادي', spec:'ريو دي جانيرو · تمثال 38 م',   icon:'landmark', kind:'landmark', price:30000000,  cur:'usd', inc:{v:175000,  u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:15, rep:8 },
-    { id:'w2',  name:'برج بيزا المائل',    spec:'إيطاليا · برج 56 م',           icon:'landmark', kind:'landmark', price:80000000,  cur:'usd', inc:{v:416700,  u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:18, rep:10 },
-    { id:'w3',  name:'أوبرا سيدني',        spec:'أستراليا · مسرح على المرسى',   icon:'landmark', kind:'landmark', price:120000000, cur:'usd', inc:{v:557000,  u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:21, rep:12 },
-    { id:'w4',  name:'عين لندن',           spec:'لندن · عجلة 135 م',            icon:'landmark', kind:'landmark', price:150000000, cur:'usd', inc:{v:621300,  u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:24, rep:14 },
-    { id:'w5',  name:'ساعة بيج بن',        spec:'لندن · برج الساعة',            icon:'landmark', kind:'landmark', price:250000000, cur:'usd', inc:{v:922900,  u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:27, rep:16 },
-    { id:'w6',  name:'تاج محل',            spec:'الهند · رخام أبيض',            icon:'landmark', kind:'landmark', price:350000000, cur:'usd', inc:{v:1155000, u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:30, rep:18 },
-    { id:'w7',  name:'الكولوسيوم',         spec:'روما · مدرج إمبراطوري',        icon:'landmark', kind:'landmark', price:450000000, cur:'usd', inc:{v:1323800, u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:33, rep:22 },
-    { id:'w8',  name:'تمثال الحرية',       spec:'نيويورك · 93 م',               icon:'landmark', kind:'landmark', price:600000000, cur:'usd', inc:{v:1575000, u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:37, rep:26 },
-    { id:'w9',  name:'سور الصين العظيم',   spec:'الصين · 21 ألف كم',            icon:'landmark', kind:'landmark', price:900000000, cur:'usd', inc:{v:2107500, u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:41, rep:30 },
-    { id:'w10', name:'برج إيفل',           spec:'باريس · 330 م',                icon:'landmark', kind:'landmark', price:1200000000,cur:'usd', inc:{v:2505000, u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:45, rep:35 },
-    { id:'w11', name:'أهرامات الجيزة',     spec:'مصر · 4,500 سنة',              icon:'landmark', kind:'landmark', price:2500000000,cur:'usd', inc:{v:4666700, u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:50, rep:45 },
-    { id:'w12', name:'برج خليفة',          spec:'دبي · 828 م',                  icon:'landmark', kind:'landmark', price:4000000000,cur:'usd', inc:{v:6666700, u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:55, rep:60 },
+    { id:'w1',  name:'تمثال المسيح الفادي', spec:'ريو دي جانيرو · تمثال 38 م',   icon:'landmark', kind:'landmark', price:30000000,  cur:'usd', inc:{v:12000000,  u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:15, rep:8 },
+    { id:'w2',  name:'برج بيزا المائل',    spec:'إيطاليا · برج 56 م',           icon:'landmark', kind:'landmark', price:80000000,  cur:'usd', inc:{v:29455000,  u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:18, rep:10 },
+    { id:'w3',  name:'أوبرا سيدني',        spec:'أستراليا · مسرح على المرسى',   icon:'landmark', kind:'landmark', price:120000000, cur:'usd', inc:{v:40364000,  u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:21, rep:12 },
+    { id:'w4',  name:'عين لندن',           spec:'لندن · عجلة 135 م',            icon:'landmark', kind:'landmark', price:150000000, cur:'usd', inc:{v:45682000,  u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:24, rep:14 },
+    { id:'w5',  name:'ساعة بيج بن',        spec:'لندن · برج الساعة',            icon:'landmark', kind:'landmark', price:250000000, cur:'usd', inc:{v:68182000,  u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:27, rep:16 },
+    { id:'w6',  name:'تاج محل',            spec:'الهند · رخام أبيض',            icon:'landmark', kind:'landmark', price:350000000, cur:'usd', inc:{v:84318000, u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:30, rep:18 },
+    { id:'w7',  name:'الكولوسيوم',         spec:'روما · مدرج إمبراطوري',        icon:'landmark', kind:'landmark', price:450000000, cur:'usd', inc:{v:94091000, u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:33, rep:22 },
+    { id:'w8',  name:'تمثال الحرية',       spec:'نيويورك · 93 م',               icon:'landmark', kind:'landmark', price:600000000, cur:'usd', inc:{v:106364000, u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:37, rep:26 },
+    { id:'w9',  name:'سور الصين العظيم',   spec:'الصين · 21 ألف كم',            icon:'landmark', kind:'landmark', price:900000000, cur:'usd', inc:{v:130909000, u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:41, rep:30 },
+    { id:'w10', name:'برج إيفل',           spec:'باريس · 330 م',                icon:'landmark', kind:'landmark', price:1200000000,cur:'usd', inc:{v:136364000, u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:45, rep:35 },
+    { id:'w11', name:'أهرامات الجيزة',     spec:'مصر · 4,500 سنة',              icon:'landmark', kind:'landmark', price:2500000000,cur:'usd', inc:{v:204545000, u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:50, rep:45 },
+    { id:'w12', name:'برج خليفة',          spec:'دبي · 828 م',                  icon:'landmark', kind:'landmark', price:4000000000,cur:'usd', inc:{v:200000000, u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:55, rep:60 },
   ]},
 };
 
@@ -192,6 +192,7 @@ const defaultState = () => ({
   counters:{collects:0, converts:0, spins:0, taskClaims:0, stockTrades:0},
   missionsDone:{},     // level -> true (مهمة المستوى اتصرفت)
   taskDay:'', taskClaimed:{},
+  usedCodes:[],
   kingPass:false,   // legacy -> migrated to sub
   sub:null,          // {tier:'pass'|'plus'|'royal', at}
   mapChoices:{},     // branchLevel -> pathIdx 0..3
@@ -1097,14 +1098,27 @@ function claimTask(id){
 
 /* ================= Subscriptions (الاشتراكات) ================= */
 const SUB_TIERS = [
-  { id:'pass',  name:'KING PASS',  price:250,
-    perks:['سكنات كروت حصرية','بدون إعلانات','+2 خانة إمبراطورية','اسم ذهبي في المتصدرين'] },
-  { id:'plus',  name:'KING PLUS',  price:500,
-    perks:['كل مميزات KING PASS','ملابس شخصيات حصرية','تقارير مفصلة لأصولك','صندوق شكلي شهري'] },
-  { id:'royal', name:'KING ROYAL', price:1000,
-    perks:['كل مميزات KING PLUS','دخول مبكر 7 أيام للمتجر','إطار ذهبي ملكي للبروفايل','أولوية الدعم'] },
+  { id:'pass',  name:'KING PASS',  price:250,  gems:3000,
+    perks:['+3,000 جوهرة كل شهر','سكنات كروت حصرية','بدون إعلانات','+2 خانة إمبراطورية','اسم ذهبي في المتصدرين'] },
+  { id:'plus',  name:'KING PLUS',  price:500,  gems:6000,
+    perks:['+6,000 جوهرة كل شهر','كل مميزات KING PASS','ملابس شخصيات حصرية','تقارير مفصلة لأصولك','صندوق شهري'] },
+  { id:'royal', name:'KING ROYAL', price:1000, gems:9000,
+    perks:['+9,000 جوهرة كل شهر','كل مميزات KING PLUS','دخول مبكر 7 أيام للمتجر','إطار ذهبي ملكي للبروفايل','أولوية الدعم'] },
 ];
 function subTier(){ return S.sub ? SUB_TIERS.find(t => t.id === S.sub.tier) : null; }
+/* منحة الجواهر الشهرية: أول مرة عند التفعيل، وبعدين كل 30 يوم طول ما الاشتراك شغال */
+function checkSub(){
+  if(!S.sub) return;
+  const t = subTier(); if(!t) return;
+  const month = 30 * 24 * 60 * 60 * 1000;
+  if(!S.sub.lastGrant){ S.sub.lastGrant = S.sub.at || Date.now(); }
+  let grants = 0;
+  while(Date.now() - S.sub.lastGrant >= month){ S.sub.lastGrant += month; grants++; }
+  if(grants > 0){
+    S.gems += t.gems * grants; save();
+    toast('منحة ' + t.name + ': +' + fmt(t.gems * grants) + ' جوهرة' + (grants > 1 ? ' (×' + grants + ')' : ''));
+  }
+}
 function viewSubCard(){
   const active = subTier();
   const tiers = SUB_TIERS.map(t => {
@@ -1118,7 +1132,7 @@ function viewSubCard(){
   }).join('');
   return `<div class="set-card">
     <div class="set-title">الاشتراكات</div>
-    <div class="set-sub">مميزات شكلية وراحة فقط — لا تأثير على الأرباح ولا أفضلية لعب · الدفع يدوي عن طريق المالك</div>
+    <div class="set-sub">جواهر شهرية + مميزات شكلية وراحة · الدفع يدوي عن طريق المالك — مفيش خصم تلقائي</div>
     ${tiers}
     <div class="set-sub" style="margin-top:8px">عندك كود اشتراك؟ <button class="chip-btn sm" id="kp-code" type="button">عندي كود</button></div>
   </div>`;
@@ -1216,18 +1230,45 @@ function openKingCode(){
   openModal(`
     <div class="modal-title">عندي كود</div>
     <div class="modal-sub">اكتب كود الاشتراك اللي وصلك من المالك. كل كود يُستخدم مرة واحدة بس.</div>
-    <input class="code-input" id="kp-input" dir="ltr" placeholder="KING-XXXX-XXXX" autocomplete="off">
+    <input class="code-input" id="kp-input" dir="ltr" placeholder="KING-PXXXXXX-XX" autocomplete="off">
     <div class="modal-btns">
       <button class="gold-btn" id="kp-go" type="button">تفعيل</button>
       <button class="dark-btn" id="m-cancel" type="button">قفل</button>
     </div>`);
   $('#m-cancel').onclick = closeModal;
   $('#kp-go').onclick = () => {
-    const v = ($('#kp-input').value || '').trim().toUpperCase();
-    if(!/^KING-[A-Z0-9]{4,}$/.test(v)){ toast('صيغة الكود غير صحيحة', true); return; }
-    // Beta: no validation server yet — real codes are issued by the owner after payment.
-    toast('الكود غير صالح أو اتستخدم قبل كده', true);
+    const v = ($('#kp-input').value || '').trim().toUpperCase().replace(/\s+/g, '');
+    const res = validateSubCode(v);
+    if(res.error){ toast(res.error, true); return; }
+    if(S.sub && S.sub.tier === res.tier.id){ toast('اشتراكك في الباقة دي شغال أصلًا', true); return; }
+    S.usedCodes.push(v);
+    S.sub = { tier: res.tier.id, at: Date.now(), lastGrant: Date.now() };
+    S.gems += res.tier.gems;
+    save(); closeModal(); render();
+    openModal(`
+      <div class="modal-title">مبروك! ${res.tier.name} شغال 👑</div>
+      <div class="modal-sub">اتفعّل اشتراكك ووصلتك أول منحة: <b style="color:#f3d894">+${fmt(res.tier.gems)} جوهرة</b>.<br>كل 30 يوم هتوصلك ${fmt(res.tier.gems)} جوهرة تلقائيًا طول ما الاشتراك شغال.</div>
+      <div class="modal-btns"><button class="gold-btn" id="m-cancel" type="button">يلا بينا</button></div>`);
+    $('#m-cancel').onclick = closeModal;
   };
+}
+/* أكواد الاشتراك: KING-<T><6 رموز>-<2 تحقق> — T: P=PASS L=PLUS R=ROYAL.
+   التحقق محلي (بيتا): مجموع موزون بالملح + خانتا تحقق. كل كود يُستخدم مرة.
+   المالك يولّد الأكواد بـ qa/make-code.mjs. التحقق على السيرفر لاحقًا مع الباك إند. */
+const SUB_CODE_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function subCodeCheck(body, tierIdx){
+  let sum = 0;
+  for(let i = 0; i < body.length; i++) sum += (i + 1) * (SUB_CODE_ALPHA.indexOf(body[i]) + 1);
+  sum = (sum * 7 + tierIdx * 17 + 11) % 1024;
+  return SUB_CODE_ALPHA[Math.floor(sum / 32)] + SUB_CODE_ALPHA[sum % 32];
+}
+function validateSubCode(v){
+  const m = v.match(/^KING-([PLR])([A-Z2-9]{6})-([A-Z2-9]{2})$/);
+  if(!m) return { error: 'صيغة الكود غير صحيحة' };
+  const tierIdx = { P:0, L:1, R:2 }[m[1]];
+  if(m[3] !== subCodeCheck(m[2], tierIdx)) return { error: 'الكود غير صالح' };
+  if((S.usedCodes || []).includes(v)) return { error: 'الكود ده اتستخدم قبل كده' };
+  return { tier: SUB_TIERS[tierIdx] };
 }
 
 /* ================= HUD ================= */
@@ -1267,6 +1308,7 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () =>
 function render(){
   tickIncome();
   checkMissions();
+  checkSub();
   renderHud();
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.route === current));
   const el = $('#screen');

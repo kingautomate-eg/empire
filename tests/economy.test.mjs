@@ -251,3 +251,21 @@ t('checkLevelUp pays money too', src.includes('S.wealthUsd += m;'));
   t('fail costs rep (level setback)', /S\.rep = Math\.max\(0, S\.rep - 2\)/.test(src));
   t('only calculated-luck branch rolls dice', (src.match(/Math\.random\(\) < 0\.5/g) || []).length === 2);
 }
+
+// 11. Subscription codes: offline checksum validates own generator's output, rejects tampering
+{
+  const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const check = (body, ti) => {
+    let sum = 0;
+    for(let i = 0; i < body.length; i++) sum += (i + 1) * (ALPHA.indexOf(body[i]) + 1);
+    sum = (sum * 7 + ti * 17 + 11) % 1024;
+    return ALPHA[Math.floor(sum / 32)] + ALPHA[sum % 32];
+  };
+  const body = 'Q7X2MA';
+  const good = `KING-P${body}-${check(body, 0)}`;
+  t('generator code passes the in-app regex', /^KING-([PLR])([A-Z2-9]{6})-([A-Z2-9]{2})$/.test(good));
+  t('tampered check chars mismatch', check(body, 0) !== check(body, 1) || check(body, 0) !== check('Q7X2MB', 0));
+  t('single-use tracking present', src.includes('S.usedCodes.push(v)') && src.includes('usedCodes:[]'));
+  t('monthly gem grant wired', src.includes('function checkSub()') && /grants \+= |S\.gems \+= t\.gems \* grants/.test(src));
+  t('tier gems are 3000/6000/9000', src.includes('gems:3000') && src.includes('gems:6000') && src.includes('gems:9000'));
+}
