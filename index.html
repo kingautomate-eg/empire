@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Noto+Kufi+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 
@@ -41,8 +41,7 @@
         <div class="wealth-progress"><div class="wealth-progress-fill" id="hud-progress" style="width:4%"></div></div>
       </div>
       <div class="wealth-art">
-        <!-- TODO(public-release): replace card art with an original Empire card (current art carries a real bank brand + name; approved for private beta only) -->
-        <div class="mini-card"><img class="mini-card-img" src="card.webp" alt=""></div>
+        <div class="mini-card" id="hud-card-art" role="button" tabindex="0" aria-label="بطاقاتي"><img class="mini-card-img" src="img/cards/card1.webp" alt=""></div>
       </div>
     </div>
   </header>
@@ -90,6 +89,6 @@
   <div class="modal-card" id="modal-card"></div>
 </div>
 
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

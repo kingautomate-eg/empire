@@ -283,13 +283,32 @@ function toast(msg, err){
   document.body.appendChild(t);
   setTimeout(()=>t.remove(), 2600);
 }
-function cardName(lvl){
-  if(lvl >= 50) return 'كارت 6 - بلاتينيوم';
-  if(lvl >= 40) return 'كارت 5 - بلاك';
-  if(lvl >= 30) return 'كارت 4 - جولد';
-  if(lvl >= 20) return 'كارت 3 - سيلفر';
-  if(lvl >= 10) return 'كارت 2 - كلاسيك';
-  return 'كارت 1 - برونز';
+const CARD_TIERS = [
+  { n:1, name:'كارت 1 - برونز',     en:'BRONZE',   min:1,  art:'img/cards/card1.webp' },
+  { n:2, name:'كارت 2 - كلاسيك',    en:'CLASSIC',  min:10, art:'img/cards/card2.webp' },
+  { n:3, name:'كارت 3 - سيلفر',     en:'SILVER',   min:20, art:'img/cards/card3.webp' },
+  { n:4, name:'كارت 4 - جولد',      en:'GOLD',     min:30, art:'img/cards/card4.webp' },
+  { n:5, name:'كارت 5 - بلاك',      en:'BLACK',    min:40, art:'img/cards/card5.webp' },
+  { n:6, name:'كارت 6 - بلاتينيوم', en:'PLATINUM', min:50, art:'img/cards/card6.webp' },
+];
+function cardTier(lvl){ let t = CARD_TIERS[0]; for(const c of CARD_TIERS) if(lvl >= c.min) t = c; return t; }
+function cardName(lvl){ return cardTier(lvl).name; }
+function viewCards(){
+  const lvl = level(), cur = cardTier(lvl);
+  const rows = CARD_TIERS.map(c => {
+    const owned = lvl >= c.min, isCur = c.n === cur.n;
+    return `<div class="card-tier ${isCur?'cur':''} ${owned?'':'locked'}">
+      <img src="${c.art}" alt="${c.name} — AI concept" loading="lazy">
+      <div class="card-tier-info">
+        <div class="card-tier-name">${c.name}${isCur?' <span class="tier-chip">كارتك الحالي</span>':''}</div>
+        <div class="card-tier-req">${owned ? 'متاح' : 'يتفتح من المستوى <bdi>'+c.min+'</bdi>'}</div>
+      </div>
+    </div>`;
+  }).join('');
+  return `<div class="panel"><div class="panel-head"><div>
+    <div class="panel-title">بطاقاتي <span style="font-size:12px;color:var(--gold-dim)">/ MY CARDS</span></div>
+    <div class="panel-sub">الكارت بيتطور مع مستواك — كل فئة بتفتح بشكلها الخاص · AI concept</div>
+  </div></div><div class="card-tiers">${rows}</div></div>`;
 }
 
 /* ================= UFC (البطولات) ================= */
@@ -937,6 +956,8 @@ function renderHud(){
   $('#hud-level-2').textContent = lvl + ' من 60';
   $('#hud-wealth').textContent = '$ ' + fmt(S.wealthUsd);
   $('#hud-card').textContent = cardName(lvl);
+  const mc = document.querySelector('.mini-card-img');
+  if(mc) mc.src = cardTier(lvl).art;
   const nextRep = lvl * 2; // rep needed for next level
   $('#hud-next').textContent = 'المستوى التالي: سمعة ' + nextRep;
   $('#hud-progress').style.width = Math.min(100, (S.rep / nextRep) * 100) + '%';
@@ -1134,14 +1155,14 @@ function viewShop(){
     const afford = buy != null && S.wealthUsd >= buy;
     return `
     <div class="product">
-      <div class="product-art" style="background:${artBg(it.kind)}">
+      <div class="product-art" style="background:${artBg(it.kind)}" data-detail="${it.id}" role="button" tabindex="0">
         ${ICONS[it.icon]}
         <img class="art-img" src="img/items/${it.id}.webp" alt="${it.name} — AI concept" loading="lazy" onerror="this.remove()">
         <span class="ai-tag">AI concept</span>
         ${owned ? '<span class="owned-chip">مِلكك</span>' : (locked ? `<span class="lvl-chip">مستوى <bdi>${it.lvl}</bdi></span>` : '')}
       </div>
       <div class="product-body">
-        <div class="product-name">${(it.kind==='club'||it.kind==='bank') ? `<img class="crest" src="img/crests/${it.id}.png" alt="" loading="lazy" onerror="this.remove()">` : ''}${it.name}</div>
+        <div class="product-name" data-detail="${it.id}">${(it.kind==='bank') ? `<img class="crest" src="img/crests/${it.id}.png" alt="" loading="lazy" onerror="this.remove()">` : ''}${it.name}</div>
         <div class="product-spec">${it.spec}</div>
         <div class="product-price">${priceLine(it)}</div>
         ${eqLine(it)}
@@ -1189,6 +1210,78 @@ function findItem(id){
 }
 
 /* ---- Buy / sell modals ---- */
+
+/* ---- Item details sheet ---- */
+function openDetails(id){
+  const it = findItem(id); if(!it) return;
+  const owned = !!S.owned[id];
+  const locked = level() < it.lvl;
+  const buy = buyPrice(it);
+  const afford = buy != null && S.wealthUsd >= buy;
+  const s = it.price != null ? saleInfo(it) : null;
+  const payback = it.inc && buy ? (buy / (toUsd(it.inc.v, it.inc.u) / (it.inc.per==='سنة'?12:1))).toFixed(1) : null;
+  let cycRow = '';
+  if(owned && it.inc){
+    const ready = S.cycles[id] || 0, left = ready - Date.now();
+    cycRow = left > 0
+      ? `<div class="d-row"><span class="k">الدورة الجاية بعد</span><span class="v"><bdi>${Math.ceil(left/60000)}</bdi> دقيقة</span></div>`
+      : `<div class="d-row"><span class="k">الدخل</span><span class="v green">جاهز للتحصيل من تبويب إمبراطوريتي</span></div>`;
+  }
+  const buyBtn = buy == null ? '' :
+    owned ? `<button class="gold-btn" type="button" disabled>مِلكك بالفعل</button>` :
+    locked ? `<button class="gold-btn" type="button" disabled>يتفتح من المستوى <bdi>${it.lvl}</bdi></button>` :
+    !afford ? `<button class="gold-btn" type="button" disabled>رصيدك مش كفاية</button>` :
+    `<button class="gold-btn" id="ds-buy" type="button">تأكيد الشراء · ${money(buy)}</button>`;
+  const el = document.createElement('div');
+  el.className = 'sheet-back';
+  el.innerHTML = `
+  <div class="sheet" role="dialog" aria-label="${it.name}">
+    <div class="sheet-art">
+      <img src="img/items/${it.id}.webp" alt="${it.name} — AI concept" onerror="this.remove()">
+      <span class="ai-tag">AI concept</span>
+      ${owned ? '<span class="owned-chip">مِلكك</span>' : (locked ? `<span class="lvl-chip">مستوى <bdi>${it.lvl}</bdi></span>` : '')}
+      <button class="sheet-close" id="ds-close" type="button" aria-label="إغلاق">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="sheet-title">${it.name}</div>
+      <div class="sheet-spec">${it.spec}</div>
+      <div class="decision-block">
+        ${it.price != null ? `<div class="d-row"><span class="k">قيمة السوق</span><span class="v">${money(toUsd(it.price,it.cur))}</span></div>
+        <div class="d-row"><span class="k">سعر الشراء (+20% هامش لعبة)</span><span class="v gold">${money(buy)}</span></div>
+        <div class="d-row"><span class="k">رصيدك بعد الشراء</span><span class="v">${money(S.wealthUsd - buy)}</span></div>` : ''}
+        ${it.inc ? `<div class="d-row"><span class="k">${it.inc.t}</span><span class="v green"><bdi>${fmt(it.inc.v)}</bdi> ${it.inc.u==='egp'?'ج.م':'$'} / ${it.inc.per}</span></div>` : ''}
+        ${payback ? `<div class="d-row"><span class="k">فترة الاسترداد</span><span class="v"><bdi>${payback}</bdi> شهر</span></div>` : ''}
+        <div class="d-row"><span class="k">سمعة</span><span class="v">+<bdi>${it.rep}</bdi></span></div>
+        ${s ? `<div class="d-row"><span class="k">خسارة البيع لو ندمت</span><span class="v red"><bdi>${s.loss}%</bdi> + رسوم <bdi>${SALE_FEE_PCT}%</bdi></span></div>` : ''}
+        <div class="d-row"><span class="k">المستوى المطلوب</span><span class="v"><bdi>${it.lvl}</bdi></span></div>
+        ${owned ? `<div class="d-row"><span class="k">اشتريته</span><span class="v">${new Date(S.owned[id].at).toLocaleDateString('ar-EG')}</span></div>` : ''}
+        ${cycRow}
+      </div>
+      <div class="modal-btns">
+        ${owned ? `<button class="dark-btn" id="ds-sell" type="button">بيع</button>` : ''}
+        ${buyBtn}
+      </div>
+    </div>
+  </div>`;
+  document.body.appendChild(el);
+  const kill = () => el.remove();
+  el.addEventListener('click', e => { if(e.target === el) kill(); });
+  el.querySelector('#ds-close').onclick = kill;
+  const bb = el.querySelector('#ds-buy');
+  if(bb) bb.onclick = () => {
+    if(S.owned[it.id]){ kill(); return; }
+    if(S.wealthUsd < buyPrice(it)){ toast('رصيدك مش كفاية', true); kill(); return; }
+    S.wealthUsd -= buyPrice(it);
+    S.rep += it.rep;
+    S.owned[it.id] = { at: Date.now() };
+    if(it.inc){ S.cycles[it.id] = Date.now() + CYCLE_MS; }
+    S.log.unshift({ t:'buy', name:it.name, amt:buy, at:Date.now() }); S.log = S.log.slice(0,30);
+    save(); kill(); render();
+    toast('مبروك! ' + it.name + ' بقت ملكك');
+  };
+  const sb = el.querySelector('#ds-sell');
+  if(sb) sb.onclick = () => { kill(); openSell(id); };
+}
 function openBuy(id){
   const it = findItem(id); if(!it || it.price == null) return;
   const buy = buyPrice(it);
@@ -1212,6 +1305,7 @@ function openBuy(id){
     </div>`);
   $('#m-cancel').onclick = closeModal;
   $('#m-confirm').onclick = () => {
+    if(S.owned[it.id]){ closeModal(); return; }
     if(S.wealthUsd < buyPrice(it)){ toast('رصيدك مش كفاية', true); closeModal(); return; }
     S.wealthUsd -= buyPrice(it);
     S.rep += it.rep;
@@ -1449,12 +1543,14 @@ function openOdds(){
 }
 
 /* ================= Modal / misc ================= */
+function openCardsView(){ openModal(viewCards()); }
 function openModal(html){
   $('#modal-root').classList.remove('hidden');
   $('#modal-card').innerHTML = html;
 }
 function closeModal(){ $('#modal-root').classList.add('hidden'); }
 document.querySelector('.modal-back').addEventListener('click', closeModal);
+document.getElementById('hud-card-art').addEventListener('click', openCardsView);
 
 function bind(route){
   if(route === 'home'){
@@ -1491,6 +1587,7 @@ function bind(route){
   }
   if(route === 'shop'){
     document.querySelectorAll('.shop-tab').forEach(b => b.onclick = () => { shopCat = b.dataset.cat; render(); });
+    document.querySelectorAll('[data-detail]').forEach(b => b.onclick = () => openDetails(b.dataset.detail));
     document.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => openBuy(b.dataset.buy));
     document.querySelectorAll('[data-sell]').forEach(b => b.onclick = () => openSell(b.dataset.sell));
   }

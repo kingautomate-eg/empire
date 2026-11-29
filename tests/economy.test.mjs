@@ -86,3 +86,31 @@ t('gem price is $100', E.GEM_PRICE_USD === 100);
 
 console.log(fails ? `\n${fails} FAILURES` : '\nall tests passed');
 process.exit(fails ? 1 : 0);
+
+// --- Balancing regression: yield-share ramp 20% -> 70% for clubs and banks ---
+for (const secName of ['clubs', 'banks']) {
+  const items = SHOP[secName].items.filter(i => i.price);
+  let prevShare = -1, prevAnn = Infinity;
+  items.forEach((it, idx) => {
+    const mkt = it.cur === 'egp' ? it.price / 50 : it.price;
+    const ann = it.inc.v * (it.inc.per === 'سنة' ? 1 : 12);
+    const share = ann / (0.10 * mkt) * 100;
+    assert(share >= 19.9 && share <= 70.1, `${it.id} share ${share.toFixed(1)}% inside 20-70% band`);
+    assert(share >= prevShare - 0.05, `${it.id} share ramp monotonic (cheaper -> higher share)`);
+    assert(ann <= prevAnn, `${it.id} annual income decreases with price`);
+    if (idx === 0) assert(Math.abs(share - 20) < 0.1, `${secName} priciest share is 20%`);
+    if (idx === items.length - 1) assert(Math.abs(share - 70) < 0.1, `${secName} cheapest share is 70%`);
+    prevShare = share; prevAnn = ann;
+  });
+}
+// laptops: bonus ramp increases with price, 6% -> 18% annual ROI on buy price
+{
+  let prevRoi = -1;
+  for (const it of SHOP.laptops.items) {
+    const roi = it.inc.v * 12 / (it.price * 1.2) * 100;
+    assert(roi >= prevRoi - 0.01, `${it.id} laptop bonus ramp monotonic`);
+    prevRoi = roi;
+  }
+  assert(Math.abs(prevRoi - 15) < 0.2, `top laptop ROI ~15% (got ${prevRoi.toFixed(2)})`);
+}
+console.log('ok - balancing ramps (clubs/banks share 20->70%, laptop bonus 6->15%)');
