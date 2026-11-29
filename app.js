@@ -1317,7 +1317,7 @@ function bind(route){
     const mm = $('#mm-go'); if(mm) mm.onclick = () => go('tasks');
     // auto-scroll to the current node
     const sc = $('#map-scroll'), curEl = document.querySelector('[data-cur]');
-    if(sc && curEl) sc.scrollTop = Math.max(0, curEl.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - sc.clientHeight / 2);
+    if(sc && curEl) sc.scrollTop = Math.max(0, curEl.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - sc.clientHeight * 0.35);
   }
   if(route === 'tasks'){
     document.querySelectorAll('[data-claim]').forEach(b => b.onclick = () => claimTask(b.dataset.claim));
