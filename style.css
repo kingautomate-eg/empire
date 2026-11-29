@@ -478,3 +478,93 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 @media (min-width:900px){
   .fo-stats{grid-template-columns:1fr 1fr}
 }
+
+/* ---- Map ---- */
+.map-field{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px;
+  margin-top:12px;padding:18px 10px;border-radius:14px;
+  background:
+    linear-gradient(rgba(230,194,115,.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(230,194,115,.05) 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 30%, #0c1420, #05080c);
+  background-size:36px 36px,36px 36px,100% 100%;
+  border:1px solid rgba(148,161,180,.12);
+}
+.map-pin{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:none;cursor:pointer;font-family:inherit;color:var(--text)}
+.pin-dot{
+  width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:#fff;color:#0b0e14;font-weight:800;font-size:15px;
+  box-shadow:0 4px 10px rgba(0,0,0,.5);
+}
+.map-pin.sel .pin-dot{
+  box-shadow:0 0 0 3px var(--gold), 0 0 26px rgba(255,205,105,.7);
+}
+.map-pin.locked .pin-dot{opacity:.35}
+.map-pin.locked .pin-label{opacity:.5}
+.pin-label{font-size:11px;color:var(--text-muted)}
+.map-pin.sel .pin-label{color:var(--gold-text2)}
+.map-detail{
+  margin-top:12px;text-align:center;font-size:13px;color:var(--text);
+  background:rgba(255,255,255,.03);border:1px solid rgba(230,194,115,.2);border-radius:12px;padding:10px;
+}
+.map-detail b{color:var(--gold-text2)}
+.map-detail-sub{font-size:11px;color:var(--text-muted);margin-top:3px}
+
+/* ---- Tasks ---- */
+.task-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.task-row{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  background:rgba(255,255,255,.025);border:1px solid rgba(148,161,180,.14);
+  border-radius:12px;padding:10px 12px;
+}
+.task-row.claimed{opacity:.55}
+.task-info{flex:1;min-width:0}
+.task-name{font-size:13px;font-weight:700}
+.task-prog{display:flex;align-items:center;gap:8px;margin-top:6px}
+.task-prog .stat-bar{flex:1}
+.task-num{font-size:10px;color:var(--text-muted);white-space:nowrap}
+.task-side{text-align:center;min-width:74px}
+.task-reward{font-size:10px;color:var(--gold-text2);font-weight:700;margin-bottom:4px}
+.task-wait{font-size:10px;color:var(--text-muted)}
+.task-done{font-size:11px;color:#7ee2a0;font-weight:700}
+.gold-btn.small{padding:7px 14px;font-size:12px;width:auto}
+
+/* ---- Settings ---- */
+.set-card{
+  background:rgba(255,255,255,.025);border:1px solid rgba(148,161,180,.14);
+  border-radius:14px;padding:12px;margin-top:10px;
+}
+.set-title{font-size:13px;font-weight:800;color:var(--gold-text2);margin-bottom:8px}
+.set-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;font-size:13px}
+.set-row + .set-row{border-top:1px solid rgba(148,161,180,.08)}
+.set-row.profile{justify-content:flex-start;gap:12px}
+.set-sub{font-size:11px;color:var(--text-muted)}
+.avatar{
+  width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#f3d894,#c8993c);color:#3a2a05;font-weight:900;font-size:20px;font-family:Cinzel,serif;
+}
+.code-line{display:flex;align-items:center;gap:8px}
+.acc-code{font-weight:800;color:var(--gold-text2);letter-spacing:1px}
+.chip-btn.sm{padding:4px 12px;font-size:11px}
+.log-row{display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-top:1px solid rgba(148,161,180,.08)}
+.log-when{color:var(--text-muted);font-size:10px}
+.kingpass{border-color:rgba(230,194,115,.35)}
+.kingpass.active{background:linear-gradient(160deg,rgba(212,175,55,.14),rgba(212,175,55,.03))}
+.kp-on{color:#7ee2a0;font-size:11px}
+.perks{font-size:11px;color:var(--text-muted);line-height:2;margin-top:6px}
+.switch{
+  width:46px;height:26px;border-radius:14px;border:1px solid rgba(148,161,180,.3);
+  background:rgba(255,255,255,.05);position:relative;cursor:pointer;
+}
+.switch i{
+  position:absolute;top:3px;inset-inline-start:3px;width:18px;height:18px;border-radius:50%;
+  background:#94a1b4;transition:all .2s;
+}
+.switch.on{background:rgba(212,175,55,.25);border-color:var(--gold)}
+.switch.on i{inset-inline-start:23px;background:var(--gold-text2)}
+.code-input{
+  width:100%;padding:12px;border-radius:12px;border:1px solid rgba(230,194,115,.35);
+  background:rgba(255,255,255,.05);color:var(--text);font-family:inherit;font-size:16px;
+  text-align:center;letter-spacing:2px;margin:10px 0;
+}
+.set-card.danger{border-color:rgba(238,136,136,.25);text-align:center}

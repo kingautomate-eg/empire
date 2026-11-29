@@ -103,8 +103,14 @@ const defaultState = () => ({
   spinsToday:0,
   ufcBets:{},       // fightId -> {side:'a'|'b', amount, at, status:'live'|'won'|'lost', payout?, net?}
   lastBetAt:0,
+  counters:{collects:0, converts:0},
+  taskDay:'', taskClaimed:{},
+  kingPass:false,
+  notif:{bets:true, tasks:true, shop:false},
+  accCode:'',
 });
 let S = load();
+if(!S.accCode){ S.accCode = 'EMP-' + Math.floor(100000 + Math.random()*900000); save(); }
 function load(){
   try{ const raw = localStorage.getItem(SAVE_KEY); if(raw){ return Object.assign(defaultState(), JSON.parse(raw)); } }catch(e){}
   return defaultState();
@@ -383,6 +389,184 @@ function placeBet(f){
   render();
 }
 
+/* ================= Map (الخريطة) ================= */
+let mapSel = null;
+function mapSectors(){
+  return Object.entries(SHOP).map(([key, sec]) => {
+    const lvls = sec.items.map(i => i.lvl);
+    return { key, label: sec.label, min: Math.min(...lvls), max: Math.max(...lvls), count: sec.items.length };
+  });
+}
+function viewMap(){
+  const lvl = level();
+  const secs = mapSectors();
+  if(!mapSel || !secs.find(s => s.key === mapSel)) mapSel = secs[0].key;
+  const pins = secs.map((s, i) => {
+    const unlocked = lvl >= s.min;
+    return `<button class="map-pin ${s.key===mapSel?'sel':''} ${unlocked?'':'locked'}" data-pin="${s.key}" type="button">
+      <span class="pin-dot"><bdi>${s.min}</bdi></span>
+      <span class="pin-label">${s.label}</span>
+    </button>`;
+  }).join('');
+  const s = secs.find(x => x.key === mapSel);
+  const unlocked = lvl >= s.min;
+  return `
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <div class="panel-title">الخريطة</div>
+        <div class="panel-sub">قطاعات الإمبراطورية · كل قطاع بيتفتح بمستواك</div>
+      </div>
+      <div class="luck-today">مستواك<br><b><bdi>${lvl}</bdi> / 60</b></div>
+    </div>
+    <div class="map-field">${pins}</div>
+    <div class="map-detail">
+      <b>${s.label}</b> · ${s.count} أصول · بيتفتح من المستوى <bdi>${s.min}</bdi> لـ <bdi>${s.max}</bdi>
+      <div class="map-detail-sub">${unlocked ? 'مفتوح عندك — اتقدم فيه من المتجر' : 'لسه مقفل · محتاج سمعة ' + (s.min*2) + ' (عندك ' + S.rep + ')'}</div>
+    </div>
+  </div>`;
+}
+
+/* ================= Tasks (المهام) ================= */
+function taskList(){
+  const wins = Object.values(S.ufcBets).filter(b => b.status === 'won').length;
+  return [
+    { id:'t1', name:'امتلك 3 أصول من المتجر',      prog:Object.keys(S.owned).length, goal:3,       reward:{rep:2} },
+    { id:'t2', name:'لِف لفة الحظ مرة النهارده',    prog:S.spinsToday,                goal:1,       reward:{gems:100} },
+    { id:'t3', name:'حوّل دولار لجواهر مرة',        prog:S.counters.converts,         goal:1,       reward:{gems:50} },
+    { id:'t4', name:'حصّل دخل أصولك مرة',           prog:S.counters.collects,         goal:1,       reward:{rep:1} },
+    { id:'t5', name:'اكسب رهان UFC',                prog:wins,                        goal:1,       reward:{rep:2} },
+    { id:'t6', name:'وصّل ثروتك مليون دولار',       prog:Math.min(1000000, S.wealthUsd), goal:1000000, reward:{rep:3}, money:true },
+  ];
+}
+function taskDayReset(){
+  const today = new Date().toDateString();
+  if(S.taskDay !== today){ S.taskDay = today; S.taskClaimed = {}; S.spinsToday = 0; save(); }
+}
+function viewTasks(){
+  taskDayReset();
+  const rows = taskList().map(t => {
+    const done = t.prog >= t.goal;
+    const claimed = !!S.taskClaimed[t.id];
+    const rw = (t.reward.rep ? '+' + t.reward.rep + ' سمعة' : '') + (t.reward.gems ? '+' + t.reward.gems + ' جوهرة' : '');
+    const pv = t.money ? '$ ' + fmt(t.prog) : fmt(Math.min(t.prog, t.goal));
+    const gv = t.money ? '$ ' + fmt(t.goal) : fmt(t.goal);
+    return `<div class="task-row ${claimed?'claimed':''}">
+      <div class="task-info">
+        <div class="task-name">${t.name}</div>
+        <div class="task-prog"><div class="stat-bar"><i style="width:${Math.min(100, t.prog/t.goal*100)}%"></i></div><span class="task-num"><bdi>${pv}</bdi> من <bdi>${gv}</bdi></span></div>
+      </div>
+      <div class="task-side">
+        <div class="task-reward">${rw}</div>
+        ${claimed ? '<span class="task-done">اتسلّمت ✓</span>'
+          : done ? `<button class="gold-btn small" data-claim="${t.id}" type="button">استلام</button>`
+          : '<span class="task-wait">لسه</span>'}
+      </div>
+    </div>`;
+  }).join('');
+  return `
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <div class="panel-title">المهام</div>
+        <div class="panel-sub">مهام يومية · بتتجدد كل يوم · المكافآت سمعة وجواهر</div>
+      </div>
+    </div>
+    <div class="task-list">${rows}</div>
+  </div>`;
+}
+function claimTask(id){
+  taskDayReset();
+  const t = taskList().find(x => x.id === id);
+  if(!t || S.taskClaimed[id] || t.prog < t.goal) return;
+  S.taskClaimed[id] = true;
+  if(t.reward.rep) S.rep += t.reward.rep;
+  if(t.reward.gems) S.gems += t.reward.gems;
+  save(); render();
+  toast('مكافأتك وصلت: ' + (t.reward.rep ? '+' + t.reward.rep + ' سمعة ' : '') + (t.reward.gems ? '+' + t.reward.gems + ' جوهرة' : ''));
+}
+
+/* ================= Settings (الإعدادات) ================= */
+function viewSettings(){
+  const lvl = level();
+  const buys = Object.entries(S.owned).map(([id, o]) => {
+    let it = null;
+    for(const sec of Object.values(SHOP)){ it = sec.items.find(x => x.id === id); if(it) break; }
+    return it ? `<div class="log-row"><span>${it.name}</span><span class="log-when"><bdi>${new Date(o.at).toLocaleDateString('ar-EG')}</bdi></span></div>` : '';
+  }).join('');
+  const kp = S.kingPass;
+  return `
+  <div class="panel">
+    <div class="panel-head"><div><div class="panel-title">الإعدادات</div><div class="panel-sub">حسابك وتفضيلاتك · نسخة بيتا</div></div></div>
+
+    <div class="set-card">
+      <div class="set-row profile">
+        <div class="avatar">E</div>
+        <div><b>لاعب Empire</b><div class="set-sub">المستوى <bdi>${lvl}</bdi> من 60 · سمعة <bdi>${S.rep}</bdi></div></div>
+      </div>
+    </div>
+
+    <div class="set-card">
+      <div class="set-title">الحساب</div>
+      <div class="set-row"><span>البريد</span><span class="set-sub">غير مربوط · بيتا محلية</span></div>
+      <div class="set-row"><span>كود الحساب</span><span class="code-line"><bdi class="acc-code">${S.accCode}</bdi><button class="chip-btn sm" id="copy-code" type="button">نسخ</button></span></div>
+    </div>
+
+    <div class="set-card">
+      <div class="set-title">سجل المشتريات</div>
+      ${buys || '<div class="set-sub">لا مشتريات بعد</div>'}
+    </div>
+
+    <div class="set-card kingpass ${kp?'active':''}">
+      <div class="set-title">KING PASS ${kp?'<span class="kp-on">مشترك ✓</span>':''}</div>
+      <div class="set-sub">اشتراك شهري <bdi>$ 4.99</bdi> · تجربة 7 أيام · مميزات شكلية وراحة فقط — لا تأثير على الأرباح ولا أفضلية لعب</div>
+      <div class="perks">سكنات كروت · ملابس · بدون إعلانات · +2 خانة إمبراطورية · تقارير مفصلة · اسم ذهبي في المتصدرين · صندوق شهري · دخول مبكر 7 أيام للمتجر</div>
+      ${kp ? '<div class="set-sub">اشتراكك شغال (وضع البيتا التجريبي)</div>'
+           : `<div class="modal-btns" style="margin-top:8px">
+                <button class="gold-btn" id="kp-sub" type="button">اشترك — يتفعّل عند الإطلاق</button>
+                <button class="dark-btn" id="kp-code" type="button">عندي كود</button>
+              </div>`}
+    </div>
+
+    <div class="set-card">
+      <div class="set-title">اللاعبين المحظورين</div>
+      <div class="set-sub">لا يوجد لاعبون محظورون</div>
+    </div>
+
+    <div class="set-card">
+      <div class="set-title">الإشعارات</div>
+      ${[['bets','نتائج الرهانات'],['tasks','اكتمال المهام'],['shop','عروض المتجر']].map(([k,l]) => `
+        <div class="set-row"><span>${l}</span><button class="switch ${S.notif[k]?'on':''}" data-notif="${k}" type="button"><i></i></button></div>`).join('')}
+    </div>
+
+    <div class="set-card">
+      <div class="set-title">اللغة</div>
+      <div class="set-row"><span>العربية (مصري)</span><span class="set-sub">English — قريبًا</span></div>
+    </div>
+
+    <div class="set-card danger">
+      <button class="dark-btn" id="btn-reset" type="button" style="color:#e88;border-color:rgba(238,136,136,.4)">إعادة ضبط التقدم بالكامل</button>
+    </div>
+  </div>`;
+}
+
+function openKingCode(){
+  openModal(`
+    <div class="modal-title">عندي كود</div>
+    <div class="modal-sub">اكتب كود الاشتراك (كود البيتا التجريبي: <bdi>KING-2026</bdi>)</div>
+    <input class="code-input" id="kp-input" dir="ltr" placeholder="KING-XXXX" autocomplete="off">
+    <div class="modal-btns">
+      <button class="gold-btn" id="kp-go" type="button">تفعيل</button>
+      <button class="dark-btn" id="m-cancel" type="button">قفل</button>
+    </div>`);
+  $('#m-cancel').onclick = closeModal;
+  $('#kp-go').onclick = () => {
+    const v = ($('#kp-input').value || '').trim().toUpperCase();
+    if(v === 'KING-2026'){ S.kingPass = true; save(); closeModal(); render(); toast('KING PASS اتفعّل — مبروك'); }
+    else toast('الكود غير صالح', true);
+  };
+}
+
 /* ================= HUD ================= */
 function renderHud(){
   const lvl = level();
@@ -423,12 +607,15 @@ function render(){
   else if(current === 'shop') el.innerHTML = viewShop();
   else if(current === 'roulette') el.innerHTML = viewRoulette();
   else if(current === 'champs') el.innerHTML = viewChamps();
+  else if(current === 'map') el.innerHTML = viewMap();
+  else if(current === 'tasks') el.innerHTML = viewTasks();
+  else if(current === 'settings') el.innerHTML = viewSettings();
   else el.innerHTML = viewSoon(current);
   bind(current);
 }
 
 function viewSoon(r){
-  const names = { map:'الخريطة', tasks:'المهام', settings:'الإعدادات' };
+  const names = {};
   return '<div class="soon"><div class="big">🏗️</div><b>' + (names[r]||'') + '</b>الشاشة دي في الشريحة الجاية من البناء.<br>المتجر ولفة الحظ والرئيسية شغالين دلوقتي.</div>';
 }
 
@@ -657,6 +844,7 @@ function openConvert(){
     const g = +b.dataset.g;
     const cost = g * GEM_PRICE_USD;
     if(S.wealthUsd < cost){ toast('رصيدك مش كفاية', true); return; }
+    S.counters.converts++;
     S.wealthUsd -= cost; S.gems += g;
     save(); closeModal(); render();
     toast('+' + fmt(g) + ' جوهرة');
@@ -849,7 +1037,7 @@ function bind(route){
     const col = $('#btn-collect');
     if(col) col.onclick = () => {
       if(S.incomePoolUsd < 1) return;
-      const v = S.incomePoolUsd; S.incomePoolUsd = 0; S.wealthUsd += v;
+      const v = S.incomePoolUsd; S.incomePoolUsd = 0; S.wealthUsd += v; S.counters.collects++;
       save(); render(); toast('اتحصّل ' + fmt(v) + '$');
     };
     document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
@@ -858,6 +1046,28 @@ function bind(route){
     document.querySelectorAll('.shop-tab').forEach(b => b.onclick = () => { shopCat = b.dataset.cat; render(); });
     document.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => openBuy(b.dataset.buy));
     document.querySelectorAll('[data-sell]').forEach(b => b.onclick = () => openSell(b.dataset.sell));
+  }
+  if(route === 'map'){
+    document.querySelectorAll('[data-pin]').forEach(b => b.onclick = () => { mapSel = b.dataset.pin; render(); });
+  }
+  if(route === 'tasks'){
+    document.querySelectorAll('[data-claim]').forEach(b => b.onclick = () => claimTask(b.dataset.claim));
+  }
+  if(route === 'settings'){
+    const cc = $('#copy-code'); if(cc) cc.onclick = () => { try{ navigator.clipboard.writeText(S.accCode); }catch(e){} toast('الكود اتنسخ'); };
+    document.querySelectorAll('[data-notif]').forEach(b => b.onclick = () => { S.notif[b.dataset.notif] = !S.notif[b.dataset.notif]; save(); render(); });
+    const ks = $('#kp-sub'); if(ks) ks.onclick = () => toast('الاشتراك المدفوع يتفعّل عند الإطلاق الرسمي — البيتا مجانية');
+    const kc = $('#kp-code'); if(kc) kc.onclick = openKingCode;
+    const rs = $('#btn-reset'); if(rs) rs.onclick = () => {
+      openModal(`<div class="modal-title">إعادة ضبط التقدم</div>
+        <div class="modal-sub">هيمسح ثروتك وأصولك وجواهرك ورهاناتك نهائيًا. متأكد؟</div>
+        <div class="modal-btns">
+          <button class="dark-btn" id="m-cancel" type="button">لغاء</button>
+          <button class="gold-btn" id="m-confirm" type="button" style="background:linear-gradient(180deg,#b33,#7d1a20)">امسح كل حاجة</button>
+        </div>`);
+      $('#m-cancel').onclick = closeModal;
+      $('#m-confirm').onclick = () => { localStorage.removeItem(SAVE_KEY); location.href = location.pathname; };
+    };
   }
   if(route === 'champs'){
     scheduleLiveFights();
