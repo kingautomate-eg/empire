@@ -313,7 +313,7 @@ function viewCards(){
   const rows = CARD_TIERS.map(c => {
     const owned = lvl >= c.min, isCur = c.n === cur.n;
     return `<div class="card-tier ${isCur?'cur':''} ${owned?'':'locked'}">
-      <img src="${c.art}" alt="${c.name} — AI concept" loading="lazy">
+      <img src="${c.art}" alt="${c.name} — AI concept" loading="eager" width="118" height="74">
       <div class="card-tier-info">
         <div class="card-tier-name">${c.name}${isCur?' <span class="tier-chip">كارتك الحالي</span>':''}</div>
         <div class="card-tier-req">${owned ? 'متاح' : 'يتفتح من المستوى <bdi>'+c.min+'</bdi>'}</div>
@@ -1087,13 +1087,30 @@ function propertyMap(ownedItems){
     ? `<path d="M ${pts.map(p => `${p.x} ${p.y}`).join(' L ')}" class="pm-route"/>`
     : '';
   const maxVal = Math.max(...pts.map(p => toUsd(p.it.price, p.it.cur)));
+  // greedy label placement: no overlaps, clamped inside the viewbox
+  const placed = [];
+  const labelOf = (p) => {
+    const w = Math.max(30, p.it.name.length * 6.4), h = 12;
+    const cx = Math.min(Math.max(p.x, w / 2 + 6), 400 - w / 2 - 6);
+    const cands = [p.y + 25, p.y - 17, p.y + 37, p.y - 29, p.y + 49, p.y - 41];
+    for (const cy of cands){
+      const box = { x1: cx - w/2, x2: cx + w/2, y1: cy - 9, y2: cy + 3 };
+      if (box.y1 < 4 || box.y2 > 256) continue;
+      if (!placed.some(b => box.x1 < b.x2 && box.x2 > b.x1 && box.y1 < b.y2 && box.y2 > b.y1)){
+        placed.push(box); return { x: cx, y: cy };
+      }
+    }
+    placed.push({ x1: cx - w/2, x2: cx + w/2, y1: p.y + 61, y2: p.y + 73 });
+    return { x: cx, y: p.y + 61 };
+  };
   const pins = pts.map((p, i) => {
     const top = toUsd(p.it.price, p.it.cur) === maxVal;
+    const lp = labelOf(p);
     return `<g class="prop-pin ${top ? 'top' : ''}" data-pinname="${p.it.name}" data-pinval="${toUsd(p.it.price, p.it.cur)}">
       ${top ? `<circle cx="${p.x}" cy="${p.y}" r="12.5" class="pp-ring"/>` : ''}
       <circle cx="${p.x}" cy="${p.y}" r="8.5" class="pp-dot"/>
       <text x="${p.x}" y="${p.y + 3.2}" text-anchor="middle" class="pp-num">${i + 1}</text>
-      <text x="${p.x}" y="${i % 2 ? p.y - 16 : p.y + 24}" text-anchor="middle" class="pp-name">${p.it.name}</text>
+      <text x="${lp.x}" y="${lp.y}" text-anchor="middle" class="pp-name">${p.it.name}</text>
     </g>`;
   }).join('');
   return `<svg class="prop-map" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid meet">
