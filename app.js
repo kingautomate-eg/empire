@@ -1106,7 +1106,9 @@ function propertyMap(ownedItems){
   const pins = pts.map((p, i) => {
     const top = toUsd(p.it.price, p.it.cur) === maxVal;
     const lp = labelOf(p);
+    const moved = Math.abs(lp.y - (p.y + 25)) > 2 || Math.abs(lp.x - p.x) > 2;
     return `<g class="prop-pin ${top ? 'top' : ''}" data-pinname="${p.it.name}" data-pinval="${toUsd(p.it.price, p.it.cur)}">
+      ${moved ? `<line x1="${p.x}" y1="${p.y + 10}" x2="${lp.x}" y2="${lp.y - 7}" class="pp-lead"/>` : ''}
       ${top ? `<circle cx="${p.x}" cy="${p.y}" r="12.5" class="pp-ring"/>` : ''}
       <circle cx="${p.x}" cy="${p.y}" r="8.5" class="pp-dot"/>
       <text x="${p.x}" y="${p.y + 3.2}" text-anchor="middle" class="pp-num">${i + 1}</text>
