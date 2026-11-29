@@ -97,7 +97,7 @@ t('convert modal is gems-to-money', src.includes('تحويل جواهر لدول
   const t2 = src.match(/\{ id:'t2',[\s\S]*?goal:(\d+),\s*reward:\{rep:(\d+), gems:(\d+)\} \}/);
   const t3 = src.match(/\{ id:'t3',[\s\S]*?goal:(\d+),\s*reward:\{rep:(\d+)\} \}/);
   t('t1 easy: goal 1, rep 5', t1 && t1[1] === '1' && t1[2] === '5');
-  t('t2 easy: goal 1, rep 2 + gems', t2 && t2[1] === '1' && t2[2] === '2');
+  t('t2 easy: goal 1, rep 3 + gems', t2 && t2[1] === '1' && t2[2] === '3');
   t('t3 easy: goal 1, rep 3, gems->money', t3 && t3[1] === '1' && t3[2] === '3' && src.includes("name:'حوّل جواهر لدولار مرة'"));
   const startRep = 2, cheapestAssetRep = 1, firstDiamondRep = 12; // level 7 = 1 + floor(rep/2)
   const total = startRep + 5 + 2 + 3 + cheapestAssetRep;

@@ -10981,3 +10981,8 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .finale-stats b{ display:block; color:var(--gold,#d4af37); font-size:16px; margin-bottom:2px; }
 .finale-stats span{ font-size:11px; color:#a99f83; }
 .finale-note{ font-size:10px; color:#777; margin-bottom:14px; }
+
+/* ---- QA batch 1 overrides ---- */
+/* 4) sticky mission bar no longer covers the map */
+.map-mission{ position:static !important; background:#14100a; border:1px solid rgba(212,175,55,.3); border-radius:12px; margin-top:8px; }
+.map-scroll{ max-height:62vh; }

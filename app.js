@@ -162,15 +162,15 @@ const SALE_FEE_PCT = 3;
 
 /* Roulette: 9 categories, weights sum 100. Prize in usd and/or gems. */
 const ROULETTE = [
-  { n:1, name:'مكافآت صغيرة',  sub:'$250K · $500K · 2K GEMS · 5K GEMS', pct:40.0, pocket:'red',  prize:()=>pick([{usd:250000},{usd:500000},{gems:2000},{gems:5000}]) },
-  { n:2, name:'سيارات عادية',  sub:'CAR',   pct:22.0, pocket:'red',  prize:()=>({usd:250000}) },
-  { n:3, name:'أندية صغيرة',   sub:'CLUB',  pct:14.0, pocket:'black',prize:()=>({usd:500000}) },
-  { n:4, name:'سيارات فارهة',  sub:'SUPERCAR', pct:10.0, pocket:'red', prize:()=>({usd:1000000}) },
-  { n:5, name:'بيوت وشقق',     sub:'VILLA', pct:7.0,  pocket:'black',prize:()=>({usd:2500000}) },
-  { n:6, name:'أندية كبرى',    sub:'CLUB',  pct:4.0,  pocket:'black',prize:()=>({usd:8000000}) },
-  { n:7, name:'يخوت وطائرات',  sub:'YACHT · JET', pct:2.0, pocket:'black', prize:()=>({usd:25000000}) },
-  { n:8, name:'قصور',          sub:'PALACE',pct:0.9,  pocket:'black',prize:()=>({usd:100000000}) },
-  { n:9, name:'جزيرة خاصة',    sub:'ISLAND · 10K GEMS', pct:0.1, pocket:'gold', prize:()=>({usd:500000000, gems:10000, jackpot:true}) },
+  { n:1, name:'مكافآت صغيرة',  sub:'$10K · $25K · 150 GEMS · 400 GEMS', pct:40.0, pocket:'red',  prize:()=>pick([{usd:10000},{usd:25000},{gems:150},{gems:400}]) },
+  { n:2, name:'سيارات عادية',  sub:'CAR',   pct:22.0, pocket:'red',  prize:()=>({usd:60000}) },
+  { n:3, name:'أندية صغيرة',   sub:'CLUB',  pct:14.0, pocket:'black',prize:()=>({usd:120000}) },
+  { n:4, name:'سيارات فارهة',  sub:'SUPERCAR', pct:10.0, pocket:'red', prize:()=>({usd:250000}) },
+  { n:5, name:'بيوت وشقق',     sub:'VILLA', pct:7.0,  pocket:'black',prize:()=>({usd:400000}) },
+  { n:6, name:'أندية كبرى',    sub:'CLUB',  pct:4.0,  pocket:'black',prize:()=>({usd:800000}) },
+  { n:7, name:'يخوت وطائرات',  sub:'YACHT · JET', pct:2.0, pocket:'black', prize:()=>({usd:1500000}) },
+  { n:8, name:'قصور',          sub:'PALACE',pct:0.9,  pocket:'black',prize:()=>({usd:2000000}) },
+  { n:9, name:'جزيرة خاصة',    sub:'ISLAND · 10K GEMS', pct:0.1, pocket:'gold', prize:()=>({usd:12000000, gems:10000, jackpot:true}) },
 ];
 function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
 
@@ -180,7 +180,7 @@ const defaultState = () => ({
   started:false,
   wealthUsd:25000,
   gems:2000,
-  rep:2,
+  rep:0,
   owned:{},          // id -> {at: timestamp}
   incomePoolUsd:0,   // uncollected income
   lastTick:Date.now(),
@@ -305,7 +305,7 @@ function fmt(n, dp){
   else s = trim(n, dp ?? 0);
   return (neg?'-':'') + s;
 }
-function trim(v, dp){ return v.toFixed(dp).replace(/\.?0+$/,''); }
+function trim(v, dp){ const s = v.toFixed(dp); return s.includes('.') ? s.replace(/\.?0+$/,'') : s; }
 function money(usd){ return '<bdi>$ ' + fmt(usd) + '</bdi>'; }
 function priceLine(it){
   if(it.price == null) return '<span class="cur">—</span>';
@@ -550,7 +550,7 @@ function viewFightDetail(f){
       </div>
     </div>
     <img class="fight-poster big" src="${f.img}" alt="${f.a.name} ضد ${f.b.name}">
-    <div class="fo-panels">${sidePanel('a')}${sidePanel('b')}</div>
+    <div class="fo-panels">${sidePanel('b')}${sidePanel('a')}</div>
     <div class="panel-sub" style="text-align:center;margin:8px 0">إحصائيات معلنة تعطيك أفضلية · لكنها لا تضمن الفوز أبدًا</div>
     <div class="fo-stats">${fighterStats(f.a)}${fighterStats(f.b)}</div>
     ${betBlock}
@@ -821,7 +821,7 @@ function taskList(){
   const wins = Object.values(S.ufcBets).filter(b => b.status === 'won').length;
   return [
     { id:'t1', name:'امتلك أول أصل من المتجر',      prog:Math.min(1, Object.keys(S.owned).length), goal:1, reward:{rep:5} },
-    { id:'t2', name:'لِف لفة الحظ مرة النهارده',    prog:S.spinsToday,                goal:1,       reward:{rep:2, gems:100} },
+    { id:'t2', name:'لِف لفة الحظ مرة النهارده',    prog:S.spinsToday,                goal:1,       reward:{rep:3, gems:100} },
     { id:'t3', name:'حوّل جواهر لدولار مرة',        prog:S.counters.converts,         goal:1,       reward:{rep:3} },
     { id:'t4', name:'حصّل دخل أصولك مرة',           prog:S.counters.collects,         goal:1,       reward:{rep:1} },
     { id:'t5', name:'اكسب رهان UFC',                prog:wins,                        goal:1,       reward:{rep:2} },
@@ -1016,7 +1016,7 @@ function renderHud(){
   const lvl = level();
   $('#hud-level').textContent = lvl;
   $('#hud-level-2').textContent = lvl + ' من 60';
-  $('#hud-wealth').textContent = '$ ' + fmt(S.wealthUsd);
+  $('#hud-wealth').textContent = cardTier(lvl).n === 1 ? fmt(Math.round(S.wealthUsd * EGP_PER_USD)) + ' ج.م' : '$ ' + fmt(S.wealthUsd);
   $('#hud-card').textContent = cardName(lvl);
   const mc = document.querySelector('.mini-card-img');
   if(mc) mc.src = cardTier(lvl).art;
