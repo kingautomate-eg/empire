@@ -1093,7 +1093,7 @@ function propertyMap(ownedItems){
       ${top ? `<circle cx="${p.x}" cy="${p.y}" r="12.5" class="pp-ring"/>` : ''}
       <circle cx="${p.x}" cy="${p.y}" r="8.5" class="pp-dot"/>
       <text x="${p.x}" y="${p.y + 3.2}" text-anchor="middle" class="pp-num">${i + 1}</text>
-      <text x="${p.x}" y="${p.y + 22}" text-anchor="middle" class="pp-name">${p.it.name}</text>
+      <text x="${p.x}" y="${i % 2 ? p.y - 16 : p.y + 24}" text-anchor="middle" class="pp-name">${p.it.name}</text>
     </g>`;
   }).join('');
   return `<svg class="prop-map" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid meet">
