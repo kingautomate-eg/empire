@@ -2224,7 +2224,7 @@ function openSell(id){
       <div class="d-row"><span class="k">قيمة السوق النهارده</span><span class="v">${money(s.market)}</span></div>
       <div class="d-row"><span class="k">خصم البيع (ملكية ${HOLD_LABELS[s.tier]})</span><span class="v red">-<bdi>${s.loss}%</bdi></span></div>
       <div class="d-row"><span class="k">مصاريف نقل ملكية</span><span class="v red">-<bdi>${SALE_FEE_PCT}%</bdi></span></div>
-      ${SALE_LOSS_TIERS[it.kind] ? `<div class="d-row"><span class="k">الخصم بينزل مع طول الملكية</span><span class="v">${SALE_LOSS_TIERS[it.kind].map(v=>v+'%').join(' → ')}</span></div>` : ''}
+      ${SALE_LOSS_TIERS[it.kind] ? `<div class="tier-hint"><span>الخصم بينزل مع طول الملكية</span><bdi dir="ltr">${SALE_LOSS_TIERS[it.kind].map(v=>v+'%').join(' → ')}</bdi></div>` : ''}
       <div class="d-row"><span class="k">الصافي في إيدك${share < 1 ? ' (حصتك 50%)' : ''}</span><span class="v green">${money(myNet)}</span></div>
       <div class="d-row"><span class="k">السمعة هتنزل</span><span class="v red">-<bdi>${share < 1 ? Math.ceil(it.rep/2) : it.rep}</bdi></span></div>
     </div>
