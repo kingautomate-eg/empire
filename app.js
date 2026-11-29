@@ -349,6 +349,9 @@ const CARD_TIERS = [
   { n:6, name:'كارت 6 - بلاتينيوم', en:'PLATINUM', min:50, art:'img/cards/card6.webp' },
 ];
 function cardTier(lvl){ let t = CARD_TIERS[0]; for(const c of CARD_TIERS) if(lvl >= c.min) t = c; return t; }
+/* بطل القصة: شكله بيتطور كل 10 مستويات (6 إطلالات زي الكروت) — رسم أصلي فقط */
+function heroTier(lvl){ return Math.min(6, 1 + Math.floor((lvl - 1) / 10)); }
+function heroArt(lvl){ return 'img/hero/hero' + heroTier(lvl) + '.webp'; }
 function cardName(lvl){ return cardTier(lvl).name; }
 function viewCards(){
   const lvl = level(), cur = cardTier(lvl);
@@ -369,19 +372,20 @@ function viewCards(){
 }
 
 /* ================= UFC (البطولات) ================= */
+/* أسماء مقاتلين حقيقية كنص فقط + رسوم أصلية — بلا صور أو ملامح حقيقية (فحص قانوني قبل الإطلاق: أندية، بنوك، مقاتلين) */
 const FIGHTS = [
-  { id:'f1', cls:'الوزن المتوسط', rounds:3, when:'اليوم · 22:30', img:'fight1.webp',
-    a:{ name:'رستم نوروف',   country:'KZ', rec:'14-2-0', nick:'الذئب',   style:'مصارعة',   odds:2.35, stats:{s:72,d:68,su:75,f:70} },
-    b:{ name:'أندريه فولكوف', country:'RU', rec:'16-5-0', nick:'الدب',    style:'سامبو',    odds:1.62, stats:{s:82,d:78,su:70,f:84} } },
+  { id:'f1', cls:'الوزن المتوسط', rounds:5, when:'اليوم · 22:30', img:'fight1.webp',
+    a:{ name:'دريكوس دو بليسي', country:'ZA', rec:'22-2-0', nick:'ستيلنبوكس', style:'ضربات',    odds:2.30, stats:{s:80,d:74,su:72,f:78} },
+    b:{ name:'حمزة شيمايف',    country:'SE', rec:'13-0-0', nick:'بورز',    style:'مصارعة',   odds:1.65, stats:{s:84,d:82,su:88,f:80} } },
   { id:'f2', cls:'الوزن الثقيل', rounds:5, when:'اليوم · 21:00', img:'fight2.webp',
-    a:{ name:'طارق بلال',    country:'MA', rec:'9-3-0',  nick:'المطرقة', style:'ملاكمة',   odds:2.10, stats:{s:70,d:65,su:68,f:72} },
-    b:{ name:'كارم عادل',    country:'EG', rec:'11-1-0', nick:'السهم',   style:'كيك بوكسينج', odds:1.85, stats:{s:78,d:74,su:72,f:76} } },
+    a:{ name:'سيريل غان',      country:'FR', rec:'12-2-0', nick:'بون غامين', style:'مواي تاي', odds:2.15, stats:{s:82,d:76,su:70,f:80} },
+    b:{ name:'توم أسبينال',    country:'GB', rec:'15-3-0', nick:'الإنجليزي', style:'متكامل',   odds:1.70, stats:{s:85,d:80,su:76,f:83} } },
   { id:'f3', cls:'الوزن الثقيل', rounds:5, when:'غدًا · 23:15', img:'fight3.webp',
-    a:{ name:'يوسف عثمان',   country:'TR', rec:'8-2-0',  nick:'المطرقة', style:'مواي تاي',  odds:1.88, stats:{s:77,d:73,su:70,f:75} },
-    b:{ name:'حسن مرادي',    country:'IR', rec:'7-1-0',  nick:'السهم',   style:'مصارعة',   odds:1.95, stats:{s:74,d:70,su:68,f:73} } },
-  { id:'f4', cls:'وزن الريشة',  rounds:3, when:'غدًا · 20:00', img:'fight4.webp',
-    a:{ name:'ليام أوكيف',   country:'IE', rec:'10-3-0', nick:'الصاعقة', style:'ملاكمة',   odds:1.58, stats:{s:84,d:80,su:76,f:82} },
-    b:{ name:'دييغو سيلفا',  country:'BR', rec:'12-4-0', nick:'الفهد',   style:'جيوجيتسو', odds:2.40, stats:{s:70,d:72,su:74,f:68} } },
+    a:{ name:'ستيبي ميوتشيتش', country:'US', rec:'20-4-0', nick:'الإطفائي', style:'ملاكمة',   odds:2.45, stats:{s:78,d:80,su:76,f:76} },
+    b:{ name:'جون جونز',       country:'US', rec:'27-1-0', nick:'بونز',    style:'متكامل',   odds:1.55, stats:{s:86,d:85,su:84,f:82} } },
+  { id:'f4', cls:'وزن الريشة', rounds:5, when:'غدًا · 20:00', img:'fight4.webp',
+    a:{ name:'ألكسندر فولكانوفسكي', country:'AU', rec:'26-4-0', nick:'العظيم', style:'ضغط متواصل', odds:2.35, stats:{s:81,d:83,su:78,f:79} },
+    b:{ name:'إيليا توبوريا',  country:'ES', rec:'16-0-0', nick:'الماتادور', style:'ملاكمة', odds:1.60, stats:{s:88,d:80,su:74,f:85} } },
 ];
 const BET_MIN = 100000, BET_CAP = 1000000, BET_STEP = 100000;
 const COOLDOWN_MS = 30000, FIGHT_MS = 18000;
