@@ -54,3 +54,14 @@ card or wallet credentials.
 
 ## Known limit: subscription codes (beta)
 Sub codes (KING-[PLR]XXXXXX-XX) are validated in browser JavaScript with a checksum whose salt is visible in app.js. Anyone who reads the source can forge a code. Acceptable for the closed beta because codes are fulfilled by hand and gems have no cash-out. Before any public release, move validation and single-use tracking to the server (Firebase rules/Functions plan above).
+
+## 8. Chat advisor (المستشار): anti-cheat design
+- Offline and local. No AI model, no API, no network call. The Egyptian-Arabic parser is plain code in app.js.
+- The bot never edits state directly. Every action goes through the same engine functions the buttons use (engBuy, engSell, engBuyout, engConvert, engBet, engMarket, donate, stock trade, roulette spin), so prices, cash checks, cooldowns, once-only rewards and caps are identical.
+- Cheat filter runs first on every message (also on an "ال"-stripped copy). It refuses: give-me-money/gems/level, set level N, ignore/override rules, edit/inject save, free or discounted purchases, claiming a reward twice, time travel, rigging luck, subscription codes, refund of lost bets. Refusals change nothing and cancel any pending plan.
+- Spending needs a confirm step: the plan card shows cost, risk and expected return, and nothing runs until the player confirms. Pending plans expire after 180 s and stock prices are re-verified (3 percent) before running. Cash is simulated across steps, so an unaffordable step is dropped with an explanation.
+- Multi-sector messages ("5 billion in pharma, 1 billion in sports") become a normal plan of shop purchases, stocks or charity. If cash is short the plan is scaled down, never overspent.
+- Open progression: level comes from reputation only, nothing is level-locked, and level-up rewards are capped at 5 percent of net worth (money, and gems of equal value), so reputation farming cannot break the economy.
+- User text is HTML-escaped before it is shown or stored (chat history keeps the last 60 messages).
+- Tests: qa/bot-check.mjs (55 cheat prompts with state-unchanged assertions, chat vs button parity, multi-sector plans, cash-short, reward cap) runs in CI.
+- Known limits (unchanged): game state lives in localStorage, so a player with dev tools can edit their own save. Fixing that needs a server (planned backend). The subscription-code salt is client-side for the beta.

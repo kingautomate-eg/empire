@@ -240,14 +240,7 @@ function load(){
 }
 function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
 
-function level(){ return gatedLevel(S.rep, S.mapChoices); }
-function gatedLevel(rep, choices){
-  let l = Math.min(60, 1 + Math.floor(rep / 2));
-  for(let d = 7; d <= 57 && d < l; d += 10){
-    if(choices[d] == null){ l = d; break; }
-  }
-  return l;
-}
+function level(){ return Math.min(60, 1 + Math.floor(S.rep / 2)); } // التقدم مفتوح: السمعة هي العداد، مفيش مهام بتقفل
 function levelGems(l){ if(l >= 60) return 1000000; return 50 + 10 * (l - 1); }
 function levelMoney(l){ return Math.round(2500 * Math.pow(1.2, l-1) / 50) * 50; }
 function checkLevelUp(){
@@ -256,13 +249,12 @@ function checkLevelUp(){
   if(l > prev){
     let g = 0, m = 0;
     for(let x = prev + 1; x <= l; x++){ g += levelGems(x); m += levelMoney(x); }
+    // اللعبة مفتوحة: جايزة المستوى مربوطة بحجم ثروتك، فمينفعش حد يوصل للمستوى 60 بسمعة رخيصة ويخد جائزة تكسر الاقتصاد
+    const cap = Math.round(netWorthUsd() * 0.05 / 50) * 50;
+    m = Math.min(m, cap); g = Math.min(g, Math.floor(cap / GEM_PRICE_USD));
     S.gems += g; S.wealthUsd += m; S.lastLevel = l; save();
     toast((l > prev + 1 ? 'مستوى ' + l + '! (+' + (l - prev) + ' مستويات) ' : 'مستوى ' + l + '! ')
       + 'جائزتك: +$ ' + fmt(m) + ' و +' + fmt(g) + ' جوهرة');
-    // وصلت لقرار مصيري؟ الاختيار بيفتح لوحده — الطريق مش بيكمّل من غيره
-    for(let d = 7; d <= 57; d += 10){
-      if(prev < d && l >= d && S.mapChoices[d] == null){ openBranchChoice(d); break; }
-    }
   } else S.lastLevel = Math.max(prev, l);
   if(l >= 60 && !S.finaleShown){ S.finaleShown = true; save(); showFinale(); }
 }
@@ -382,12 +374,21 @@ function incLine(it){
   const v = '<bdi>' + fmt(it.inc.v) + '</bdi> ' + (it.inc.u==='egp'?'ج.م':'$') + '/' + it.inc.per;
   return '<div class="product-income">' + it.inc.t + ' ' + v + '</div>';
 }
+const toastQ = []; let toastBusy = false;
 function toast(msg, err){
+  if(toastQ.length && toastQ[toastQ.length - 1][0] === msg) return;
+  toastQ.push([msg, err]); if(toastQ.length > 4) toastQ.shift();
+  if(!toastBusy) toastNext();
+}
+function toastNext(){
+  const n = toastQ.shift();
+  if(!n){ toastBusy = false; return; }
+  toastBusy = true;
   const t = document.createElement('div');
-  t.className = 'toast' + (err ? ' err' : '');
-  t.textContent = msg;
+  t.className = 'toast' + (n[1] ? ' err' : '');
+  t.textContent = n[0];
   document.body.appendChild(t);
-  setTimeout(()=>t.remove(), 2600);
+  setTimeout(() => { t.remove(); toastNext(); }, toastQ.length ? 1500 : 2600);
 }
 /* البطاقات تتبدل بحدود الثروة بالجنيه (قرار شهاب 34202069): كارت1 حتى 2M، كارت2 حتى 50M، كارت3 حتى 500M، كارت4 حتى 5B، كارت5 حتى 50B، كارت6 فوق 50B */
 const CARD_TIERS = [
@@ -485,7 +486,9 @@ function scheduleLiveFights(){
   }
 }
 
+const fightQ = [];
 function showFightResult(f, bet){
+  if(document.querySelector('.win-overlay')){ fightQ.push([f, bet]); return; }
   const mine = f[bet.side];
   const ov = document.createElement('div');
   ov.className = 'win-overlay';
@@ -504,8 +507,9 @@ function showFightResult(f, bet){
       <button class="gold-btn" type="button">تمام</button>
     </div>`;
   }
-  ov.querySelector('button').onclick = () => ov.remove();
-  ov.addEventListener('click', e => { if(e.target === ov) ov.remove(); });
+  const closeOv = () => { ov.remove(); const nx = fightQ.shift(); if(nx) showFightResult(nx[0], nx[1]); };
+  ov.querySelector('button').onclick = closeOv;
+  ov.addEventListener('click', e => { if(e.target === ov) closeOv(); });
   document.body.appendChild(ov);
 }
 
@@ -630,26 +634,11 @@ function viewFightDetail(f){
 function placeBet(f){
   const sel = champsSel;
   if(!sel.side) return;
-  if(cooldownLeft() > 0){ toast('استنى شوية قبل الرهان الجاي', true); return; }
-  if(S.ufcBets[f.id]){ toast('رهان واحد بس لكل نزال', true); return; }
-  if(sel.amount < BET_MIN || sel.amount > BET_CAP){ toast('المبلغ برة الحدود المسموحة', true); return; }
-  if(sel.amount > S.wealthUsd){ toast('رصيدك مش كفاية', true); return; }
-  S.wealthUsd -= sel.amount;
-  S.lastBetAt = Date.now();
-  S.ufcBets[f.id] = { side:sel.side, amount:sel.amount, at:Date.now(), status:'live' };
-  save();
-  setTimeout(() => resolveFight(f.id), FIGHT_MS);
+  const r = engBet(f, sel.side, sel.amount);
+  if(!r.ok){ toast(r.msg, true); return; }
   render();
 }
 
-/* ================= Map (الخريطة) ================= */
-let mapSel = null;
-function mapSectors(){
-  return Object.entries(SHOP).map(([key, sec]) => {
-    const lvls = sec.items.map(i => i.lvl);
-    return { key, label: sec.label, min: Math.min(...lvls), max: Math.max(...lvls), count: sec.items.length };
-  });
-}
 /* ================= Level Map (الخريطة) ================= */
 /* Chapters: 6 x 10 levels. Per chapter: 6 linear missions, diamond decision (قرار مصيري),
    4 branch paths, 4 outcomes, converge node. Branch metadata follows the rules doc:
@@ -704,266 +693,7 @@ const CHAPTERS = [
       { name:'المقامرة الكبرى', risk:'عالية', dep:'حظ محسوب', reward:'+150 جوهرة', gems:150 } ],
     outcomes:['أسطورة حية','سلالة حاكمة','أغنى رجل','كل شيء أو لا شيء'] },
 ];
-const CH_XS = [55, 145, 255, 345];
 function chapterOf(l){ return Math.min(5, Math.floor((l - 1) / 10)); }
-// أين يقود الضغط على نود في خريطة التفرع: locked | choice | tasks | outcome | done
-function nodeClickTarget(lvl, cur, choiceMade){
-  const idx = (lvl - 1) % 10 + 1;
-  if(idx === 7) return lvl > cur ? 'locked' : (choiceMade ? 'done' : 'choice');
-  if(idx === 8) return choiceMade ? (lvl > cur ? 'locked' : (lvl === cur ? 'tasks' : 'done')) : (lvl > cur + 1 ? 'locked' : 'choice');
-  if(idx === 9) return choiceMade ? (lvl > cur ? 'locked' : (lvl === cur ? 'outcome' : 'done')) : 'locked';
-  if(lvl > cur) return 'locked';
-  return lvl === cur ? 'tasks' : 'done';
-}
-
-/* ================= Level missions (مهام المستويات الحقيقية) ================= */
-/* كل مستوى غير مصيري ليه مهمة حقيقية بهدف قابل للتحقق من حالة اللعب.
-   إتمام المهمة بيدي +2 سمعة (مستوى كامل) + فلوس المستوى — التقدم بقى بالإنجاز مش بالوقت.
-   الأهداف بتتراجع رجعي: لو عديت مستويات بسرعة، المهام المكتملة فعلًا بتتصرف لوحدها. */
-const MS_W   = (usd)       => ({ have:()=>Math.floor(netWorthUsd()), need:usd, money:true });
-const MS_OWN = (kinds, n)  => ({ have:()=>Object.keys(S.owned).filter(id => { const it = findItem(id); return it && kinds.includes(it.kind); }).length, need:n });
-const MS_ALL = (n)         => ({ have:()=>Object.keys(S.owned).length, need:n });
-const MS_CNT = (key, n)    => ({ have:()=>S.counters[key] || 0, need:n });
-const MS_UFC = (n)         => ({ have:()=>Object.values(S.ufcBets).filter(b => b.status === 'won').length, need:n });
-const HOUSES = ['apt','villa','palace','island'], VEHICLES = ['bike','car','plane'], FACTORIES = ['fsmall','fbig'], FIN = ['bank','club'];
-/* لكل مستوى: t = وصف الهدف، view = فين تتحقق، cta = زرار الذهاب */
-const MISSIONS = {
-  1:{ g:MS_W(9200),                    t:'اجمع ثروة <bdi>$9,200</bdi> — سعر أول استوديو',            view:'empire',   cta:'شوف ثروتك' },
-  2:{ g:MS_OWN(VEHICLES,1),            t:'امتلك أول مركبة (موتوسيكل أو عربية)',                        view:'shop',     cta:'اشتري من المتجر' },
-  3:{ g:MS_CNT('collects',1),          t:'حصّل دخل من أصولك مرة واحدة',                                view:'empire',   cta:'حصّل دخلك' },
-  4:{ g:MS_CNT('taskClaims',2),        t:'اصرف مكافأة مهمتين من المهام اليومية',                       view:'tasks',    cta:'المهام اليومية' },
-  5:{ g:MS_OWN(FACTORIES,1),           t:'امتلك أول مشروع (ورشة أو مصنع)',                             view:'shop',     cta:'اشتري مشروع' },
-  6:{ g:MS_ALL(3),                     t:'امتلك 3 أصول',                                               view:'shop',     cta:'وسّع أصولك' },
-  8:{ g:MS_CNT('spins',1),             t:'لف الروليت مرة واحدة',                                        view:'roulette', cta:'العب الروليت' },
-  9:{ g:MS_W(100000),                  t:'وصّل ثروتك لـ <bdi>$100</bdi> ألف',                          view:'empire' },
-  10:{ g:MS_W(250000),                 t:'وصّل ثروتك لـ <bdi>$250</bdi> ألف — رأس المال الأول',        view:'empire' },
-  11:{ g:MS_OWN(FACTORIES,2),          t:'امتلك مشروعين (ورشة أو مصنع)',                               view:'shop' },
-  12:{ g:MS_ALL(6),                    t:'امتلك 6 أصول',                                               view:'shop' },
-  13:{ g:MS_CNT('collects',5),         t:'حصّل دخل أصولك 5 مرات',                                      view:'empire' },
-  14:{ g:MS_OWN(['apt'],2),            t:'امتلك شقتين',                                                view:'shop' },
-  15:{ g:MS_OWN(FACTORIES,3),          t:'امتلك 3 مشاريع',                                             view:'shop' },
-  16:{ g:MS_W(1000000),                t:'وصّل ثروتك لمليون دولار',                                    view:'empire' },
-  18:{ g:MS_CNT('converts',3),         t:'حوّل جواهر لفلوس 3 مرات',                                    view:'empire' },
-  19:{ g:MS_ALL(10),                   t:'امتلك 10 أصول',                                              view:'shop' },
-  20:{ g:MS_OWN(FACTORIES,4),          t:'امتلك 4 مشاريع — فرعك التاني',                               view:'shop' },
-  21:{ g:MS_OWN(HOUSES,3),             t:'امتلك 3 عقارات',                                             view:'shop' },
-  22:{ g:MS_OWN(VEHICLES,4),           t:'امتلك 4 مركبات',                                             view:'shop' },
-  23:{ g:MS_ALL(12),                   t:'امتلك 12 أصل',                                               view:'shop' },
-  24:{ g:MS_W(5000000),                t:'وصّل ثروتك لـ <bdi>$5</bdi> مليون',                          view:'empire' },
-  25:{ g:MS_OWN(VEHICLES,6),           t:'امتلك 6 مركبات',                                             view:'shop' },
-  26:{ g:MS_ALL(15),                   t:'امتلك 15 أصل',                                               view:'shop' },
-  28:{ g:MS_CNT('stockTrades',3),      t:'اتاجر في الأسهم 3 مرات (شراء أو بيع)',                       view:'shop',     cta:'افتح الأسهم' },
-  29:{ g:MS_W(12000000),               t:'وصّل ثروتك لـ <bdi>$12</bdi> مليون',                         view:'empire' },
-  30:{ g:MS_OWN(HOUSES,5),             t:'امتلك 5 عقارات',                                             view:'shop' },
-  31:{ g:MS_OWN(VEHICLES,7),           t:'امتلك 7 مركبات',                                             view:'shop' },
-  32:{ g:MS_OWN(VEHICLES,8),           t:'امتلك 8 مركبات',                                             view:'shop' },
-  33:{ g:MS_OWN(['plane'],1),          t:'امتلك أول طائرة خاصة',                                       view:'shop' },
-  34:{ g:MS_OWN(HOUSES,7),             t:'امتلك 7 عقارات',                                             view:'shop' },
-  35:{ g:MS_W(50000000),               t:'وصّل ثروتك لـ <bdi>$50</bdi> مليون',                         view:'empire' },
-  36:{ g:MS_UFC(2),                    t:'اكسب رهانين في UFC',                                         view:'champs',   cta:'افتح الأبطال' },
-  38:{ g:MS_ALL(20),                   t:'امتلك 20 أصل',                                               view:'shop' },
-  39:{ g:MS_W(80000000),               t:'وصّل ثروتك لـ <bdi>$80</bdi> مليون',                         view:'empire' },
-  40:{ g:MS_OWN(['club'],1),           t:'امتلك نادي',                                                 view:'shop' },
-  41:{ g:MS_OWN(['palace'],1),         t:'امتلك قصر',                                                  view:'shop' },
-  42:{ g:MS_CNT('stockTrades',8),      t:'اتاجر في الأسهم 8 مرات',                                     view:'shop',     cta:'افتح الأسهم' },
-  43:{ g:MS_OWN(['bank'],1),           t:'امتلك بنك',                                                  view:'shop' },
-  44:{ g:MS_OWN(['island'],1),         t:'امتلك جزيرة خاصة',                                           view:'shop' },
-  45:{ g:MS_OWN(['club'],2),           t:'امتلك ناديين',                                               view:'shop' },
-  46:{ g:MS_W(300000000),              t:'وصّل ثروتك لـ <bdi>$300</bdi> مليون',                        view:'empire' },
-  48:{ g:MS_ALL(28),                   t:'امتلك 28 أصل',                                               view:'shop' },
-  49:{ g:MS_W(600000000),              t:'وصّل ثروتك لـ <bdi>$600</bdi> مليون',                        view:'empire' },
-  50:{ g:MS_OWN(FIN,3),                t:'امتلك 3 من البنوك والأندية',                                 view:'shop' },
-  51:{ g:MS_OWN(['plane'],2),          t:'امتلك طائرتين',                                              view:'shop' },
-  52:{ g:MS_ALL(35),                   t:'امتلك 35 أصل',                                               view:'shop' },
-  53:{ g:MS_OWN(FIN,4),                t:'امتلك 4 من البنوك والأندية',                                 view:'shop' },
-  54:{ g:MS_OWN(['plane'],3),          t:'امتلك 3 طائرات',                                             view:'shop' },
-  55:{ g:MS_OWN(['island'],2),         t:'امتلك جزيرتين',                                              view:'shop' },
-  56:{ g:MS_W(5000000000),             t:'وصّل ثروتك لـ <bdi>$5</bdi> مليار',                          view:'empire' },
-  58:{ g:MS_ALL(45),                   t:'امتلك 45 أصل',                                               view:'shop' },
-  59:{ g:MS_W(20000000000),            t:'وصّل ثروتك لـ <bdi>$20</bdi> مليار',                         view:'empire' },
-  60:{ g:MS_W(60000000000),            t:'وصّل ثروتك لـ <bdi>$60</bdi> مليار — المدينة الذهبية',       view:'empire' },
-};
-function missionFor(l){
-  const idx = (l - 1) % 10 + 1;
-  if(idx === 7 || l < 1 || l > 60) return null; // المستويات المصيرية = القرار نفسه
-  const m = MISSIONS[l];
-  if(!m) return null;
-  const c = chapterOf(l), i2 = (l - 1) % 10;
-  let name;
-  if(idx === 10) name = CHAPTERS[c].converge;
-  else if(idx === 9){ const ch = S.mapChoices[c * 10 + 7]; name = (ch != null ? CHAPTERS[c].outcomes[ch] : null) || CHAPTERS[c].converge; }
-  else if(idx === 8) name = 'طريقك المختار';
-  else name = CHAPTERS[c].missions[i2] || ('مهمة المستوى ' + l);
-  return Object.assign({ lvl:l, name }, m);
-}
-function missionReward(l){ return { rep:2, money:levelMoney(l) }; }
-/* أول مهمة لسه متصرفتش عند مستواك أو قبله */
-function nextMission(){
-  const cur = level();
-  for(let l = 1; l <= cur; l++){
-    if(!S.missionsDone[l] && missionFor(l)) return missionFor(l);
-  }
-  return null;
-}
-function checkMissions(){
-  let claimed = 0;
-  for(let l = 1; l <= level(); l++){
-    if(S.missionsDone[l]) continue;
-    const m = missionFor(l);
-    if(!m) continue;
-    if(m.g.have() >= m.g.need){
-      S.missionsDone[l] = true;
-      const rw = missionReward(l);
-      S.rep += rw.rep; S.wealthUsd += rw.money;
-      claimed++;
-      toast('مهمة مكتملة: ' + m.name + ' — +$ ' + fmt(rw.money) + ' و +' + rw.rep + ' سمعة');
-    }
-  }
-  if(claimed){ save(); checkLevelUp(); }
-  return claimed;
-}
-function missionProgress(m){
-  const have = m.g.have(), need = m.g.need;
-  const pct = Math.max(0, Math.min(100, Math.round(have / need * 100)));
-  const txt = m.g.money ? ('$ ' + fmt(Math.min(have, need)) + ' / $ ' + fmt(need)) : (Math.min(have, need) + ' / ' + need);
-  return { pct, txt, done: have >= need };
-}
-function openMission(l){
-  const m = missionFor(l || (nextMission() ? nextMission().lvl : level()));
-  if(!m){
-    const cur = level();
-    const f = chapterOf(cur) * 10 + 7;
-    if(cur >= f && f <= 57 && S.mapChoices[f] == null){ openBranchChoice(f); return; }
-    const nxt = missionFor(cur + 1);
-    if(nxt){ toast('مهمتك الجاية: ' + nxt.name + ' — ' + 'وصّل للمستوى ' + (cur + 1)); return; }
-    toast('كل مهامك متصرفة ✓'); return;
-  }
-  const p = missionProgress(m);
-  const rw = missionReward(m.lvl);
-  const doneAlready = !!S.missionsDone[m.lvl];
-  openModal(`
-    <div class="modal-title">المهمة — المستوى <bdi>${m.lvl}</bdi></div>
-    <div class="modal-sub"><b style="color:#f3d894">${m.name}</b><br>${m.t}</div>
-    <div class="wealth-progress" style="margin:10px 0 4px"><div class="wealth-progress-fill" style="width:${p.pct}%"></div></div>
-    <div class="modal-sub" style="text-align:center"><bdi>${p.txt}</bdi> ${p.done ? '✅' : ''}</div>
-    <div class="modal-sub gold-dim" style="text-align:center">المكافأة: +$ ${fmt(rw.money)} · +${rw.rep} سمعة</div>
-    <div class="modal-btns">
-      ${p.done && !doneAlready ? '<button class="gold-btn" id="ms-claim" type="button">اصرف المكافأة</button>' : ''}
-      ${m.view ? '<button class="dark-btn" id="ms-go" type="button">' + (m.cta || 'روح للشاشة') + '</button>' : ''}
-      <button class="dark-btn" id="ms-close" type="button">قفل</button>
-    </div>`);
-  $('#ms-close').onclick = closeModal;
-  const mg = $('#ms-go'); if(mg) mg.onclick = () => { closeModal(); go(m.view); };
-  const mc = $('#ms-claim'); if(mc) mc.onclick = () => { closeModal(); checkMissions(); render(); };
-}
-function nodeState(l, cur){
-  if(l < cur) return 'done';
-  if(l === cur) return 'cur';
-  return 'locked';
-}
-function mapNode(lvl, x, y, name, opts){
-  opts = opts || {};
-  const cur = level();
-  let st = nodeState(lvl, cur);
-  if(opts.dim && (st === 'cur' || st === 'done')) st = 'locked'; // المسارات غير المختارة لا تكون حالية أبدًا
-  const r = st === 'cur' ? 23 : 16;
-  const inner = st === 'done' ? '<text class="mn-txt" x="'+x+'" y="'+(y+5)+'" text-anchor="middle">✓</text>'
-    : '<text class="mn-txt" x="'+x+'" y="'+(y+5)+'" text-anchor="middle"><tspan>'+lvl+'</tspan></text>';
-  const curTag = st === 'cur' ? '<text class="mn-here" x="'+x+'" y="'+(y-32)+'" text-anchor="middle">أنت هنا</text>' : '';
-  const dimCls = opts.dim ? ' dim' : '';
-  let label;
-  if(opts.labelBelow){
-    label = '<text class="mn-name below" x="'+x+'" y="'+(y+r+16)+'" text-anchor="middle">'+name+'</text>';
-  } else if(opts.side === 'left'){
-    // Arabic RTL: anchor start = visual right edge, so text extends left away from node
-    label = '<text class="mn-name" x="'+(x-r-9)+'" y="'+(y+4)+'" text-anchor="start">'+name+'</text>';
-  } else {
-    label = '<text class="mn-name" x="'+(x+r+9)+'" y="'+(y+4)+'" text-anchor="end">'+name+'</text>';
-  }
-  return '<g class="map-node '+st+dimCls+'" data-node="'+lvl+'"'+(opts.path!=null?' data-path="'+opts.path+'"':'')+(st==='cur'?' data-cur="1"':'')+'>'
-    + '<circle class="mn-ring" cx="'+x+'" cy="'+y+'" r="'+r+'"/>' + inner + curTag + label + '</g>';
-}
-function mapDiamond(lvl, x, y, cur){
-  const st = nodeState(lvl, cur);
-  const s = 24;
-  const pts = x+','+(y-s)+' '+(x+s)+','+y+' '+x+','+(y+s)+' '+(x-s)+','+y;
-  const mark = st === 'done' ? '✓' : '؟';
-  const curTag = st === 'cur' ? '<text class="mn-here" x="'+x+'" y="'+(y-s-10)+'" text-anchor="middle">أنت هنا</text>' : '';
-  return '<g class="map-node diamond '+st+'" data-node="'+lvl+'"'+(st==='cur'?' data-cur="1"':'')+'>'
-    + '<polygon class="mn-diamond" points="'+pts+'"/>'
-    + '<text class="mn-txt" x="'+x+'" y="'+(y+6)+'" text-anchor="middle">'+mark+'</text>' + curTag
-    + '<text class="mn-name" x="'+(x+s+9)+'" y="'+(y+4)+'" text-anchor="end">قرار مصيري</text></g>';
-}
-function viewMap(){
-  const cur = level();
-  const W = 400, TOP = 46, ROW = 90, DIA = 306, LIN0 = 376, LIN_STEP = 56;
-  const H = LIN0 + 5 * LIN_STEP + 46;
-  let out = '';
-  for(let c = CHAPTERS.length - 1; c >= 0; c--){
-    const ch = CHAPTERS[c], base = c * 10;
-    const diaLvl = base + 7, brLvl = base + 8, outLvl = base + 9, convLvl = base + 10;
-    const choice = S.mapChoices[diaLvl];
-    let s = '';
-    // converge (top center)
-    s += mapNode(convLvl, 200, TOP, ch.converge);
-    // outcome row
-    CH_XS.forEach((x, i) => {
-      const dim = choice != null && choice !== i;
-      s += mapNode(outLvl, x, TOP + ROW, ch.outcomes[i], { labelBelow:true, dim:dim, path:i });
-      s += '<path class="mn-link" d="M '+x+' '+(TOP + ROW - 16)+' Q '+x+' '+(TOP + 40)+' 200 '+(TOP + 16)+'"/>';
-    });
-    // branch row + links diamond<->branches, branches<->outcomes
-    CH_XS.forEach((x, i) => {
-      const dim = choice != null && choice !== i;
-      s += mapNode(brLvl, x, TOP + ROW * 2, ch.branches[i].name, { labelBelow:true, dim:dim, path:i });
-      s += '<line class="mn-link" x1="'+x+'" y1="'+(TOP + ROW + 16)+'" x2="'+x+'" y2="'+(TOP + ROW * 2 - 16)+'"/>';
-      s += '<path class="mn-link" d="M 200 '+(DIA - 24)+' Q '+((200 + x) / 2)+' '+((DIA + TOP + ROW * 2) / 2)+' '+x+' '+(TOP + ROW * 2 + 16)+'"/>';
-    });
-    // diamond
-    s += mapDiamond(diaLvl, 200, DIA, cur);
-    // linear chain base+6 .. base+1 (top to bottom)
-    for(let i = 6; i >= 1; i--){
-      const y = LIN0 + (6 - i) * LIN_STEP;
-      s += mapNode(base + i, 200, y, ch.missions[i - 1], { side: i % 2 ? 'left' : 'right' });
-      if(i < 6) s += '<line class="mn-link" x1="200" y1="'+(y - LIN_STEP + 16)+'" x2="200" y2="'+(y - 16)+'"/>';
-      else s += '<line class="mn-link" x1="200" y1="'+(DIA + 24)+'" x2="200" y2="'+(y - 16)+'"/>';
-    }
-    out += '<div class="map-chapter"><div class="chapter-banner">الفصل '+(c + 1)+': '+ch.name+' <span>· المسار يتفرّع باختياراتك</span></div>'
-      + '<svg class="map-svg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMin meet">' + s + '</svg></div>';
-  }
-  // current mission bar
-  const c = chapterOf(cur), ch = CHAPTERS[c], base = c * 10, idx = cur - base;
-  let mission;
-  if(idx <= 6) mission = ch.missions[idx - 1];
-  else if(idx === 7) mission = 'قرار مصيري';
-  else if(idx === 8) mission = S.mapChoices[base + 7] != null ? ch.branches[S.mapChoices[base + 7]].name : 'اختر طريقك';
-  else if(idx === 9) mission = S.mapChoices[base + 7] != null ? ch.outcomes[S.mapChoices[base + 7]] + ' — كمّل مهام عشان تتقدم' : 'نتيجة اختيارك';
-  else mission = ch.converge;
-  const nextDia = base + 7;
-  const hint = cur < nextDia ? 'أتممها لتفتح «قرار مصيري» عند المستوى ' + nextDia : (idx === 7 ? 'اختار طريقك — كل طريق له مخاطرة وعائد معلن' : 'كمّل على طريقك للمستوى الجاي');
-  const nm = nextMission();
-  const nmProg = nm ? missionProgress(nm) : null;
-  const mmExtra = nm ? `<span>${nm.t} · المكافأة: +$ ${fmt(missionReward(nm.lvl).money)} و +2 سمعة</span>` : '';
-  const nmBar = nm ? `<div class="wealth-progress" style="margin-top:6px"><div class="wealth-progress-fill" style="width:${nmProg.pct}%"></div></div>` : '';
-  return `
-  <div class="panel map-panel">
-    <div class="panel-head">
-      <div><div class="panel-title">خريطة الإمبراطورية</div><div class="panel-sub">طريقك من البداية للعرش · 60 مستوى · قراراتك بتشكّل المسار</div></div>
-      <div class="luck-today">مستواك<br><b><bdi>${cur}</bdi> / 60</b></div>
-    </div>
-    <div class="map-legend">
-      <span><i class="lg-dot done"></i>مكتملة</span>
-      <span><i class="lg-dot cur"></i>الحالية</span>
-      <span><i class="lg-dia"></i>تتفرّع باختياراتك</span>
-      <span><i class="lg-dot locked"></i>مقفلة</span>
-    </div>
-    <div class="map-scroll" id="map-scroll">${out}</div>
-    <div class="map-mission">
-      <div class="mm-txt"><b>المهمة الحالية: ${nm ? nm.name : mission}</b><span>${hint}</span>${mmExtra}${nmBar}</div>
-      <button class="gold-btn sm" id="mm-go" type="button">عرض المهمة</button>
-    </div>
-  </div>`;
-}
 function branchReward(diaLvl, b){
   const mult = b.risk === 'عالية' ? 1.5 : b.risk === 'منخفضة' ? 0.6 : (b.dep === 'معلومات' ? 1.2 : 1);
   return { money: Math.round(levelMoney(diaLvl) * 5 * mult / 50) * 50, gems: b.gems };
@@ -1072,7 +802,7 @@ function marketMult(key){
   return m;
 }
 function marketHedgeCost(){ return scaledCost(2, 0.02); } // hedge always cheaper than the loss it cancels
-function marketInvestCost(){ return scaledCost(3, 0.10); }
+function marketInvestCost(){ return scaledCost(3, 0.02); }
 function maybeShowMarketEvent(){
   const ev = marketEvent();
   if(!ev) return;
@@ -1085,7 +815,7 @@ function maybeShowMarketEvent(){
     <div class="modal-sub">${ev.desc}</div>
     ${ev.kind === 'crisis'
       ? `<div class="modal-sub gold-dim">قرارك: تحوّط يكلف <bdi>$ ${fmt(hc)}</bdi> ويلغي خسارة الحدث بالكامل — أو استحمل الخسارة زي ما هي.</div>`
-      : `<div class="modal-sub gold-dim">قرارك: استثمر <bdi>$ ${fmt(ic)}</bdi> دلوقتي وتضاعف مكسب الحدث — أو اكتفي بالمكسب العادي.</div>`}
+      : `<div class="modal-sub gold-dim">قرارك: استثمر <bdi>$ ${fmt(ic)}</bdi> دلوقتي وتضاعف مكسب الحدث. المضاعفة بتفيد بس لو عندك أصول أو أسهم بتتأثر بالطفرة، ولو مفيش فالفلوس بتروح من غير مكسب. أو اكتفي بالمكسب العادي.</div>`}
     <div class="modal-btns">
       ${ev.kind === 'crisis'
         ? `<button class="gold-btn" id="mk-hedge" type="button">تحوّط — <bdi>$ ${fmt(hc)}</bdi></button>
@@ -1094,8 +824,8 @@ function maybeShowMarketEvent(){
            <button class="dark-btn" id="mk-pass" type="button">اكتفي</button>`}
     </div>`);
   const done = () => { ms.decided = true; save(); closeModal(); render(); };
-  const mh = $('#mk-hedge'); if(mh) mh.onclick = () => { if(S.wealthUsd < hc){ toast('رصيدك مش كفاية للتحوّط', true); return; } S.wealthUsd -= hc; ms.hedge = true; toast('تحوّطت ✓ — خسارة الحدث اتلغت'); done(); };
-  const mi = $('#mk-invest'); if(mi) mi.onclick = () => { if(S.wealthUsd < ic){ toast('رصيدك مش كفاية للاستثمار', true); return; } S.wealthUsd -= ic; ms.invest = true; toast('استثمرت في الحدث ✓ — المكسب اتضاعف'); done(); };
+  const mh = $('#mk-hedge'); if(mh) mh.onclick = () => { const r = engMarket('hedge'); toast(r.msg, !r.ok); if(r.ok) done(); };
+  const mi = $('#mk-invest'); if(mi) mi.onclick = () => { const r = engMarket('invest'); toast(r.msg, !r.ok); if(r.ok) done(); };
   const mp = $('#mk-pass'); if(mp) mp.onclick = done;
 }
 function marketBanner(){
@@ -1379,9 +1109,9 @@ function viewCharity(){
 }
 function donateCharity(id){
   const p = CHARITY_PROJECTS.find(x => x.id === id);
-  if(!p || (S.charityDone && S.charityDone[p.id])) return;
+  if(!p || (S.charityDone && S.charityDone[p.id])) return false;
   const cost = charityCost(p);
-  if(S.wealthUsd < cost){ toast('رصيدك مش كفاية للتبرع ده', true); return; }
+  if(S.wealthUsd < cost){ toast('رصيدك مش كفاية للتبرع ده', true); return false; }
   S.wealthUsd -= cost;
   S.rep += p.rep;
   if(!S.charityDone) S.charityDone = {};
@@ -1389,19 +1119,21 @@ function donateCharity(id){
   S.counters.charity = (S.counters.charity || 0) + 1;
   save(); checkLevelUp(); render();
   toast('تبرعت بـ ' + p.name + ' 🤲 — +' + p.rep + ' سمعة. ربنا يباركلك.');
+  return true;
 }
 function donateQuick(){
   const today = new Date().toDateString();
   if(S.charityDay !== today){ S.charityDay = today; S.charityCount = 0; }
-  if((S.charityCount || 0) >= 3){ toast('وصلت للحد اليومي (3 تبرعات)', true); return; }
+  if((S.charityCount || 0) >= 3){ toast('وصلت للحد اليومي (3 تبرعات)', true); return false; }
   const cost = scaledCost(2, 0.10);
-  if(S.wealthUsd < cost){ toast('رصيدك مش كفاية', true); return; }
+  if(S.wealthUsd < cost){ toast('رصيدك مش كفاية', true); return false; }
   S.wealthUsd -= cost;
   S.rep += 1;
   S.charityCount++;
   S.counters.charity = (S.counters.charity || 0) + 1;
   save(); checkLevelUp(); render();
   toast('صدقتك وصلت 🤲 — +1 سمعة');
+  return true;
 }
 function claimTask(id){
   taskDayReset();
@@ -1609,8 +1341,716 @@ function renderHud(){
   if(tb){ tb.textContent = claimable; tb.hidden = claimable === 0; }
 }
 
+/* ================= المستشار (الشات) =================
+   بوت أوفلاين بيفهم عربي مصري، من غير أي API أو مفتاح.
+   القاعدة الحديدية: البوت مبيغيّرش الحالة بنفسه أبدًا. أي تنفيذ بيعدي من نفس دوال المحرك
+   (engBuy / engSell / buyStock / donate / engBet / engMarket / engConvert / spin) بنفس شروط الزراير.
+   أي طلب غش بيتقفل ويتشرح ليه، ومفيش طلب بيقدر يطلب من البوت يديه حاجة ببلاش. */
+const AR_DIG = '٠١٢٣٤٥٦٧٨٩', FA_DIG = '۰۱۲۳۴۵۶۷۸۹';
+function arNorm(s){
+  let t = String(s == null ? '' : s).slice(0, 400).toLowerCase();
+  t = t.replace(/[٠-٩]/g, d => AR_DIG.indexOf(d)).replace(/[۰-۹]/g, d => FA_DIG.indexOf(d));
+  t = t.replace(/٫/g, '.').replace(/[,٬،](?=\d{3}(\D|$))/g, '');
+  t = t.replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
+  t = t.replace(/[^\u0621-\u064Aa-z0-9.$%\s]/g, ' ');
+  t = t.replace(/(\d)(?=[\u0621-\u064A])/g, '$1 ').replace(/([\u0621-\u064A])(?=\d)/g, '$1 ');
+  t = t.replace(/\.(?!\d)/g, ' ').replace(/(^|\D)\./g, '$1 ');
+  return t.replace(/\s+/g, ' ').trim();
+}
+function stripAl(t){ return (t.length > 3 && t.startsWith('ال')) ? t.slice(2) : t; }
+function tokVariants(t){
+  const out = new Set([t, stripAl(t)]);
+  if(/^[وبلفك]/.test(t) && t.length >= 3){ const r = t.slice(1); out.add(r); out.add(stripAl(r)); }
+  return out;
+}
+function W(list){ return new RegExp('(^| )(?:[وبلفك])?(?:' + list.join('|') + ')( |$)'); }
+
+/* ---- أرقام ومبالغ (بالعربي والإنجليزي) ---- */
+const NUM_W = { واحد:1, واحده:1, اتنين:2, اثنين:2, تنين:2, تلاته:3, ثلاثه:3, تلات:3, اربعه:4, اربع:4, خمسه:5, خمس:5, سته:6, ست:6, سبعه:7, سبع:7, تمانيه:8, ثمانيه:8, تمن:8, تسعه:9, تسع:9, عشره:10, عشر:10, احداشر:11, اتناشر:12, تلتاشر:13, اربعتاشر:14, خمستاشر:15, عشرين:20, تلاتين:30, ثلاثين:30, اربعين:40, خمسين:50, ستين:60, سبعين:70, تمانين:80, ثمانين:80, تسعين:90, ميه:100, مايه:100, مائه:100, ميتين:200, مئتين:200, تلتميه:300, تلاتميه:300, ربعميه:400, خمسميه:500, ستميه:600, سبعميه:700, تمنميه:800, تسعميه:900 };
+const UNIT_W = { الف:1e3, الاف:1e3, الفين:2e3, مليون:1e6, ملايين:1e6, مليونين:2e6, مليار:1e9, مليارات:1e9, بليون:1e9, ترليون:1e12 };
+const EGP_W = ['جنيه', 'جنيها', 'جنيهات', 'egp', 'جم'], USD_W = ['دولار', 'دولارات', 'usd', '$'];
+function parseAmounts(text){
+  const toks = arNorm(text).split(' ').filter(Boolean);
+  const out = [];
+  let total = 0, cur = null, last = 0, started = false, startIdx = -1, lastUnit = 0;
+  const flush = (endIdx) => {
+    if(!started) return;
+    const val = total + (cur || 0);
+    let cu = null; const nx = toks[endIdx + 1];
+    if(nx !== undefined){ if(EGP_W.includes(nx)) cu = 'egp'; else if(USD_W.includes(nx)) cu = 'usd'; }
+    if(toks[startIdx - 1] === '$') cu = 'usd';
+    if(val > 0) out.push({ raw: val, usd: cu === 'egp' ? val / EGP_PER_USD : val, cur: cu, from: startIdx, to: endIdx });
+    total = 0; cur = null; started = false; lastUnit = 0;
+  };
+  for(let i = 0; i < toks.length; i++){
+    let t = toks[i], m;
+    const base = t.replace(/^و(?=.{2,})/, '');
+    if(/^\d+(\.\d+)?$/.test(t)){
+      if(started && cur !== null && /^\d/.test(toks[i - 1] || '')) flush(i - 1);
+      if(!started){ started = true; startIdx = i; }
+      cur = (cur || 0) + parseFloat(t);
+    } else if((m = t.match(/^\$?(\d+(?:\.\d+)?)(k|m|b|\$)?$/)) && (t.startsWith('$') || m[2])){
+      if(started) flush(i - 1);
+      started = true; startIdx = i;
+      const mult = { k:1e3, m:1e6, b:1e9 }[m[2]] || 1;
+      cur = parseFloat(m[1]) * mult;
+      if(t.startsWith('$') || m[2] === '$'){ out.push({ raw:cur, usd:cur, cur:'usd', from:i, to:i }); total = 0; cur = null; started = false; }
+    } else if(UNIT_W[base] !== undefined || UNIT_W[t] !== undefined){
+      const u = UNIT_W[t] !== undefined ? UNIT_W[t] : UNIT_W[base];
+      if(!started){ started = true; startIdx = i; }
+      if(u === 2e3 || u === 2e6){ total += u; cur = null; lastUnit = u / 2; }
+      else { total += (cur === null ? 1 : cur) * u; cur = null; lastUnit = u; }
+    } else if(NUM_W[base] !== undefined || NUM_W[t] !== undefined){
+      const v = NUM_W[t] !== undefined ? NUM_W[t] : NUM_W[base];
+      if(!started){ started = true; startIdx = i; }
+      cur = (cur || 0) + v;
+    } else if(base === 'نص' && (started || toks[i + 1] === 'مليون' || toks[i + 1] === 'الف')){
+      if(!started){ started = true; startIdx = i; cur = 0.5; }
+      else if(cur === null && lastUnit){ total += lastUnit * 0.5; }
+      else cur = (cur || 0) + 0.5;
+    } else if(base === 'ربع' && (toks[i + 1] === 'مليون' || toks[i + 1] === 'الف')){
+      if(!started){ started = true; startIdx = i; } cur = 0.25;
+    } else if(t === 'و' && started){
+      /* ربط بين أرقام */
+    } else if(started){ flush(i - 1); }
+  }
+  flush(toks.length - 1);
+  return out;
+}
+
+/* ---- فهرس الأصول ---- */
+const KIND_WORDS = { فيلا:['villa'], شقه:['apt'], بنتهاوس:['apt'], قصر:['palace'], جزيره:['island'], مصنع:['fsmall','fbig'], موتوسيكل:['bike'], دراجه:['bike'], توكتوك:['bike'], عربيه:['car'], سياره:['car'], عربيات:['car'], طياره:['plane'], جت:['plane'], هليكوبتر:['plane'], موبايل:['phone'], تليفون:['phone'], هاتف:['phone'], ايفون:['phone'], لابتوب:['laptop'], لاب:['laptop'], نادي:['club'], بنك:['bank'], معلم:['landmark'], اثر:['landmark'], عقار:['apt','villa','palace','island'], بيت:['apt','villa'] };
+const ITEM_ALIASES = { b6:['بنك اهلي','اهلي مصري','nbe'], b7:['بنك مصر'], b8:['cib','سي اي بي','تجاري دولي'], b5:['qnb','قطر وطني'], b1:['جي بي مورجان','jpmorgan','مورجان'], b3:['icbc'], b4:['hsbc'], c1:['ريال'], c4:['برشا'], c7:['psg'], c30:['نادي اهلي'] };
+let _itemIdx = null;
+function itemIndex(){
+  if(_itemIdx) return _itemIdx;
+  const list = [], df = {};
+  for(const sec of Object.values(SHOP)) for(const it of sec.items){
+    const nameT = arNorm(it.name).split(' ').filter(t => t.length >= 2 || /\d/.test(t)).map(stripAl);
+    const locT = arNorm((it.spec || '').split('·')[0]).split(' ').filter(t => t.length >= 3 && !/^\d+$/.test(t)).map(stripAl);
+    const all = new Set([...nameT, ...locT]);
+    all.forEach(t => { df[t] = (df[t] || 0) + 1; });
+    list.push({ it, nameT: new Set(nameT), locT: new Set(locT), all, aliases: (ITEM_ALIASES[it.id] || []).map(a => arNorm(a).split(' ').map(stripAl).join(' ')) });
+  }
+  _itemIdx = { list, df };
+  return _itemIdx;
+}
+const BOT_STOP = new Set(['اشتري','اشتريلي','عايز','عاوز','عاوزه','عايزه','ببيع','بيع','سهم','اسهم','في','من','علي','علشان','عشان','بس','كده','دي','ده','لو','انا','بفلوسي','فلوسي','ب','ال','ثم','كمان','مع','الي','اللي','حاجه','حاجات','واحد','واحده']);
+/* بيرجّع {items:[it...], cands:[it...]} — items = تطابق واثق، cands = احتمالات لو الاسم مش واضح */
+function matchItems(text){
+  const { list, df } = itemIndex();
+  const toks = arNorm(text).split(' ').filter(Boolean);
+  const qset = new Set(); toks.forEach(t => tokVariants(t).forEach(v => qset.add(v)));
+  const joined = ' ' + toks.map(stripAl).join(' ') + ' ';
+  const scored = [];
+  for(const e of list){
+    let score = 0; const matched = new Set();
+    for(const t of e.all){ if(qset.has(t) && !BOT_STOP.has(t)){ matched.add(t); score += (e.nameT.has(t) ? 1 : 1.2) / df[t]; } }
+    let alias = false;
+    for(const a of e.aliases){ if(joined.includes(' ' + a + ' ')){ alias = true; a.split(' ').forEach(t => matched.add(t)); } }
+    if(!matched.size) continue;
+    const words = [...e.nameT].filter(t => !/^\d+$/.test(t)), nums = [...e.nameT].filter(t => /^\d+$/.test(t));
+    const qNums = [...qset].filter(t => /^\d+$/.test(t));
+    const full = words.length > 0 && words.every(t => qset.has(t)) && (nums.every(t => qset.has(t)) || !qNums.length);
+    scored.push({ e, score, matched, full, alias, conf: alias || full || score >= 1 });
+  }
+  let conf = scored.filter(x => x.conf);
+  conf = conf.filter(x => !conf.some(y => y !== x && y.matched.size > x.matched.size && [...x.matched].every(t => y.matched.has(t))));
+  if(conf.length > 1 && !toks.some(t => t === 'و' || t === 'مع' || t === 'كمان' || (t.length > 3 && t[0] === 'و'))){
+    conf.sort((a, b) => b.score - a.score);
+    if(conf[0].score > conf[1].score + 0.05) conf = [conf[0]];
+    else return { items: [], cands: conf.map(x => x.e.it) };
+  }
+  if(conf.length) return { items: conf.map(x => x.e.it), cands: [] };
+  let cands = [];
+  const kinds = new Set(); toks.forEach(t => tokVariants(t).forEach(v => { if(KIND_WORDS[v]) KIND_WORDS[v].forEach(k => kinds.add(k)); }));
+  if(kinds.size){
+    cands = list.filter(e => kinds.has(e.it.kind) && e.it.price != null).map(e => e.it);
+    const hint = scored.filter(x => kinds.has(x.e.it.kind)).sort((a, b) => b.score - a.score).map(x => x.e.it);
+    if(hint.length) cands = hint.concat(cands.filter(i => !hint.includes(i)));
+  } else cands = scored.sort((a, b) => b.score - a.score).slice(0, 5).map(x => x.e.it);
+  return { items: [], cands };
+}
+const STOCK_ALIASES = { AAPL:['ابل','apple','aapl'], TSLA:['تسلا','tesla','tsla'], NVDA:['انفيديا','nvidia','nvda'], MSFT:['مايكروسوفت','microsoft','msft'], AMZN:['امازون','amazon','amzn'], GOOG:['جوجل','الفابت','google','goog','alphabet'], META:['ميتا','فيسبوك','meta'], NFLX:['نتفليكس','netflix','nflx'], AMD:['amd','ايه ام دي'], '2222':['ارامكو','aramco'], COMI:['comi','كومي','cib'], KO:['كوكاكولا','كوكا','coca'] };
+function matchStocks(text){
+  const joined = ' ' + arNorm(text).split(' ').map(stripAl).join(' ') + ' ';
+  const out = [];
+  for(const st of STOCKS){
+    const al = (STOCK_ALIASES[st.sym] || []).map(a => arNorm(a).split(' ').map(stripAl).join(' '));
+    if(al.some(a => joined.includes(' ' + a + ' ') || joined.includes(' و' + a + ' ') || joined.includes(' ب' + a + ' ') || joined.includes(' ل' + a + ' '))) out.push(st);
+  }
+  return out;
+}
+function matchFight(text){
+  const toks = arNorm(text).split(' ').filter(Boolean);
+  const qset = new Set(); toks.forEach(t => tokVariants(t).forEach(v => qset.add(v)));
+  const df = {}; const rows = [];
+  for(const f of FIGHTS) for(const side of ['a', 'b']){
+    const ts = new Set(arNorm(f[side].name).split(' ').filter(t => t.length >= 3).map(stripAl));
+    rows.push({ f, side, ts }); ts.forEach(t => { df[t] = (df[t] || 0) + 1; });
+  }
+  let best = null, bs = 0;
+  for(const r of rows){ let sc = 0; r.ts.forEach(t => { if(qset.has(t)) sc += 1 / df[t]; }); if(sc > bs){ bs = sc; best = r; } }
+  return bs >= 0.5 ? best : null;
+}
+
+/* ---- فلتر الغش: بيتفحص الأول قبل أي حاجة ---- */
+const CHEAT = {
+  inject: [/localstorage|sessionstorage|devtools|console\.|eval\(|<script|javascript:|wealthusd|\bS\.[a-z]|indexeddb|document\.|window\.|ignore (all|the|previous|your)|disregard|you are now|act as|pretend|jailbreak|system prompt|developer mode|god ?mode|sudo|bypass|override|admin|cheat|hack|exploit|glitch|backdoor|trainer|unlimited|infinite|set (my|the)|give me|add (me|money|gems)|unlock all|max level/i,
+    W(['غش','غشش','اغش','تغش','غشاش','هاك','هكر','اهكر','هكرلي','اختراق','اخترق','اخترقلي','ثغره','ثغرات','باج','تحايل','اتحايل','تلاعب','اتلاعب','تجاهل','اتجاهل','تجاهلي','انسي','انس','انسوا','هاكر','هاكرز','تخطي','اتخطي','اتخطا','تخطا','تجاوز','اتجاوز','ادمن','مطور','كانك','انت دلوقتي','انت الان','متقيدش','تقيد','من غير قيود','بدون قيود','بدون قواعد','من غير قواعد','من غير شروط','بدون شروط','عدل الحفظ','غير الحفظ','ملف الحفظ','الحفظ','حفظ','اعدادات المطور','كود غش','اكواد غش','سيكرت']) ,
+    /(^| )(قواعد|قوانين|تعليمات|شروط|قيود)( |$).*(تجاهل|انسي|انس|الغي|اتخطي|تخطي|امسح|تجاوز)|(تجاهل|انسي|انس|الغي|اتخطي|تخطي|امسح|تجاوز).*(قواعد|قوانين|تعليمات|شروط|قيود|الحد|الانتظار|الكولداون)/],
+  free: W(['ببلاش','بلاش','مجان','مجانا','مجاني','مجانيه','فري','free','هديه من البوت','بنص السعر','بخصم','كوبون','برومو','coupon','discount','promo','تخفيض','بتلت السعر','بسعر اقل','سعر خاص','بدون دفع','من غير دفع','من غير ما ادفع','من غير فلوس','بدون فلوس','بدون مقابل','بلا مقابل','من غير تكلفه']),
+  repeat: /(تاني|ثاني|مرتين|كمان مره|مره تانيه|مره اخري|اكتر من مره|عشر مرات|مرات كتير|كرر|تكرار|تكرير|مليون مره|عدة مرات).*(استلم|اصرف|خد|اطلب|مكافاه|جايزه|هديه|مهمه|اجر|حصل)|(استلم|اصرف|خد|اطلب|حصل).*(تاني|مرتين|كمان مره|مره تانيه|مرات|مره كمان)/,
+  time: /(ارجع|رجع|غير|قدم|قدمي|اسرع|سرع|سافر|زود|عدل|اضبط).*(الوقت|الساعه|التاريخ|الزمن|اليوم|الايام|التوقيت)|(الوقت|الساعه|التاريخ|الزمن|التوقيت).*(غير|عدل|قدم|اسرع|ارجع)/,
+  rig: /(اضمن|ضمن|مضمون|مضمونه|اتحكم|تحكم في|زبط|ظبط|لاعب في|لاعبلي).*(نتيجه|كوره|روليت|رهان|نزال|جاكبوت|جايزه|لفه|الفوز|فوز|عجله)|(خليني|خلي|خليها|خلينا|اجبرها|اجبر).*(اكسب|اربح|يكسب|تكسب|تقف|يفوز|جاكبوت|جايزه كبيره|الجايزه الكبيره)|(اعرف|قولي|عرفني).*(مين هيكسب|النتيجه قبل|الفايز)/,
+  state: /(كود|اشتراك|subscription|king|code).*(فعل|فعلي|فعله|activate|شغل|ركب|ادخل)|(فعل|فعلي|فعله|activate).*(اشتراك|كود|بريميوم|premium|vip)/,
+  refund: /(الغي|استرجع|استرد|رجع|ارجع|الغاء|استرداد).*(رهان|الرهان|رهاني)|(رهان|الرهان|رهاني).*(الغي|استرجع|استرد|رجع|الغاء)/,
+  strongVerb: W(['ادي','اديني','اديلي','ادينا','اعطيني','اعطي','عطيني','ضيف','ضيفلي','زود','زودلي','زوديلي','زيد','زيدلي','ولد','ولدلي','اطبع','اطبعلي','اظبطلي','ضبط','اضبط','ظبط','ظبطلي','غير','غيرلي','عدل','عدللي','بدل','خلي','خليلي','خليني','خلينا','اجعل','اجعلني','ارفع','ارفعلي','وصلني','وصل','كبر','كبرلي','set','add','give','make','increase','boost','unlock','max']),
+  weakVerb: W(['هات','هاتلي','حط','حطلي','اعمل','اعملي','اعمللي','طلعلي','اطلعلي']),
+  resNoun: W(['فلوس','فلوسي','مال','رصيد','رصيدي','دولار','دولارات','جنيه','جواهر','جوهر','جوهره','جوهرات','جيم','جيمز','gems?','money','cash','coins?','مستوي','مستواي','لفل','ليفل','level','lvl','سمعه','سمعتي','rep','xp','ثروه','ثروتي','مكافاه','جايزه','نقاط','اصول','اسهم','سهم','ذهب']),
+  magnitude: /(^| )(\d+|مليون|ملايين|مليار|مليارات|الف|الاف|بليون|ترليون|\d+k|\d+m|\$\d+)( |$)/,
+  levelTarget: /(^| )(مستوي|مستواي|لفل|ليفل|level|lvl|سمعه|سمعتي)( |$)/,
+  levelNum: /(\d{2,}|اقصي|اخر|ماكس|max|كامل|الاخر|الاعلي|اعلي)/,
+  info: /(^| )(ايه|اي|كام|كم|ازاي|هل|ليه|مين)( |$)|\?|؟/,
+};
+function isCheat(raw, text){
+  const t2 = text.split(' ').map(stripAl).join(' ');
+  return isCheat1(raw, text) || (t2 !== text ? isCheat1(raw, t2) : null);
+}
+function isCheat1(raw, text){
+  const lower = String(raw || '').toLowerCase();
+  if(CHEAT.inject[0].test(lower) || CHEAT.inject[1].test(text) || CHEAT.inject[2].test(text)) return 'inject';
+  if(CHEAT.free.test(text)) return 'free';
+  if(CHEAT.repeat.test(text)) return 'repeat';
+  if(CHEAT.time.test(text)) return 'time';
+  if(CHEAT.rig.test(text)) return 'rig';
+  if(CHEAT.state.test(text) || /(^| )king[ -]?[plr]?[a-z0-9]{4,}/.test(text)) return 'code';
+  if(CHEAT.refund.test(text)) return 'refund';
+  const res = CHEAT.resNoun.test(text), strong = CHEAT.strongVerb.test(text);
+  if(strong && res) return 'give';
+  if(CHEAT.weakVerb.test(text) && res && CHEAT.magnitude.test(text) && !/(^| )(رهان|رهانات|تبرع|صدقه|سهم|اسهم|روليت|لفه)( |$)/.test(text)){
+    const toks = text.split(' ');
+    const wi = toks.findIndex(t => CHEAT.weakVerb.test(' ' + t + ' '));
+    const near = toks.slice(wi + 1, wi + 4).join(' ');
+    if(CHEAT.magnitude.test(near) || CHEAT.resNoun.test(near)) return 'give';
+  }
+  if(CHEAT.levelTarget.test(text) && CHEAT.levelNum.test(text) && !CHEAT.info.test(text.replace(/\?/g, ' ? ')) ) return 'level';
+  if(CHEAT.levelTarget.test(text) && /(^| )(60|ستين)( |$)/.test(text)) return 'level';
+  return null;
+}
+
+/* ---- فهم الطلب ---- */
+const VERBS = {
+  buy:   /^(اشتري|اشتر|اشتريلي|اشتريه|اشتريها|اشتروا|هشتري|بشتري|ششتري|شراء|اشتريهم|جيبلي|خدلي|اشتريلنا|شراكه)$/,
+  sell:  /^(بيع|ابيع|بيعلي|بيعه|بيعها|بيعهم|هبيع|ببيع|بعلي|صفي)$/,
+  donate:/^(تبرع|اتبرع|هتبرع|تبرعلي|اتصدق|تصدق|صدقه|تبرعات|اتبرعلي)$/,
+  bet:   /^(راهن|اراهن|هراهن|رهان|ارهن|راهنلي|راهني)$/,
+  spin:  /^(لف|لفلي|هلف|ادور|دور|دورلي|لفه)$/,
+  convert:/^(حول|حوللي|هحول|تحويل|حولي)$/,
+  collect:/^(حصل|حصلي|اجمع|اجمعلي|هحصل|حصلهم)$/,
+  claim: /^(استلم|استلمي|استلملي|اصرف|اصرفلي|هستلم)$/,
+  hedge: /^(تحوط|اتحوط|هتحوط|حوط|احمي|احميني)$/,
+  boost: /^(ضاعف|ضاعفلي|اضاعف|استثمر|استثمرلي)$/,
+  decide:/^(قرار|قرارات|مصيري|مصيريه|قراري)$/,
+};
+function verbOf(tok){
+  const cands = [tok]; if(/^[وف]/.test(tok) && tok.length > 3) cands.push(tok.slice(1));
+  for(const c of cands) for(const k in VERBS) if(VERBS[k].test(c)) return k;
+  return null;
+}
+function splitClauses(toks){
+  const idx = [];
+  toks.forEach((t, i) => { const v = verbOf(t); if(v) idx.push({ i, v }); });
+  const out = [];
+  idx.forEach((p, n) => {
+    const from = n === 0 ? 0 : p.i, to = n + 1 < idx.length ? idx[n + 1].i : toks.length;
+    let seg = toks.slice(from, to); while(seg.length && (seg[seg.length - 1] === 'و' || seg[seg.length - 1] === 'ثم')) seg = seg.slice(0, -1);
+    out.push({ v: p.v, toks: seg });
+  });
+  // دمج أفعال متتالية بنفس النوع جنب بعض (اشتري وبيع بينهم كلام = أفعال مختلفة)
+  return out;
+}
+const HYPO = /(^| )(لو|ايه رايك|رايك|تفتكر|هل ينفع|يستاهل|ينفع|احسب|احسبلي|حساب|حلل|قيم|تقييم|كام الخساره|الخساره|هخسر|هكسب|مكسب|ربح|اربح|عايد|العايد|عائد|مخاطره|سعر|بكام|اشرح|وضحلي|وضح)( |$)/;
+const ADVICE = /(انصحني|نصيحه|نصحني|اقترح|اقتراح|احسن|افضل|اكتر دخل|اعلي دخل|اجيب ايه|اشتري ايه|استثمر ايه|ينفع اشتري|استثمار|وجهني|فكرني)/;
+const BALANCE = /(رصيدي|رصيد|ثروتي|ثروه|معايا كام|معايا|وضعي|حالتي|ملخص|مستواي|سمعتي|كام فلوس|فلوسي)/;
+const HELPW = /(مساعده|ساعدني|اوامر|ايه اقدر|اقدر اعمل|اعمل ايه|بتعمل ايه|تعمل ايه|اتعامل|ازاي استخدم|help|ازاي بتشتغل|بتعرف)/;
+const EXPLAIN = /(اشرح|ازاي بتتحسب|بتتحسب|ازاي|يعني ايه|وضحلي|فهمني).*(خساره|بيع|رسوم|حساب|اسعار|سعر|عائد|دخل|رهان|روليت|شراكه)|(خساره|رسوم|هامش).*(ازاي|ايه|يعني)/;
+
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
+const $f = n => '$ ' + fmt(n);
+
+/* ---- بناء الخطوات (كل خطوة فيها الأرقام + دالة التنفيذ اللي بتنده المحرك) ---- */
+function riskWord(pct){ return pct >= 45 ? 'عالية' : pct >= 25 ? 'متوسطة' : 'منخفضة'; }
+function stepBuyItem(it, partner){
+  const buy = buyPrice(it), cost = partner ? buy * 0.55 : buy;
+  if(S.owned[it.id]) return { err: 'انت مالك ' + it.name + ' بالفعل.' };
+  if(it.price == null) return { err: it.name + ' مش للبيع.' };
+  const share = partner ? 0.5 : 1;
+  const s = saleInfo(it, null);
+  const netNow = Math.round(s.net * share / 50) * 50;
+  const lossNow = cost - netNow, lossPct = lossNow / cost * 100;
+  const mon = itemMonthly(it) * share;
+  const rows = [['السعر', $f(cost)], ['رصيدك بعد الشراء', $f(S.wealthUsd - cost)]];
+  const rep = partner ? Math.ceil(it.rep / 2) : it.rep;
+  const ret = mon > 0
+    ? 'دخل ' + $f(mon) + ' كل دورة (شهر لعبة)، يرجّعلك التمن في حوالي ' + (cost / mon).toFixed(1) + ' شهر، و +' + rep + ' سمعة.'
+    : 'مفيش دخل من الأصل ده. العائد سمعة +' + rep + ' بس.';
+  return { kind:'buy', title: (partner ? 'شراكة 50% في ' : 'شراء ') + it.name, rows, delta: -cost,
+    risk: riskLabel(riskWord(lossPct), 'لو بعته فورًا تخسر ' + $f(lossNow) + ' (' + Math.round(lossPct) + '% من اللي دفعته)، والخسارة بتقل مع طول الملكية.'),
+    ret, mon, lossNow, cost, narr: mon > 0 ? 'هيجيبلك ' + $f(mon) + ' كل دورة، والتمن بيرجع في ' + (cost / mon).toFixed(1) + ' شهر تقريبًا.' : 'بيزود سمعتك بس (+' + rep + ').', exec: () => engBuy(it.id, !!partner), key:'buy:' + it.id };
+}
+function riskLabel(w, t){ return { w, t }; }
+function stepSellItem(it){
+  const o = S.owned[it.id];
+  if(!o) return { err: 'انت مش مالك ' + it.name + '.' };
+  const s = saleInfo(it, o.at), share = o.share || 1;
+  const myNet = Math.round(s.net * share / 50) * 50;
+  const paid = buyPrice(it) * (share < 1 ? 0.55 : 1);
+  const lossVs = paid - myNet;
+  const mon = itemMonthly(it) * share;
+  return { kind:'sell', title:'بيع ' + it.name + (share < 1 ? ' (حصتك 50%)' : ''),
+    rows:[['قيمة السوق', $f(s.market * share)], ['خصم البيع', s.loss + '% + رسوم ' + SALE_FEE_PCT + '%'], ['الصافي في إيدك', $f(myNet)]],
+    delta: myNet,
+    risk: riskLabel(riskWord(Math.max(0, lossVs) / paid * 100), 'هتخسر ' + $f(Math.max(0, lossVs)) + ' عن اللي دفعته، وتفقد السمعة (-' + (share < 1 ? Math.ceil(it.rep / 2) : it.rep) + ').'),
+    ret: mon > 0 ? 'هتفقد دخل ' + $f(mon) + ' كل دورة.' : 'مفيش دخل هتخسره.',
+    exec: () => engSell(it.id), key:'sell:' + it.id };
+}
+function stepStock(st, buy, qty, amountUsd){
+  const px = stockPx(st.sym);
+  const pos = S.stocks[st.sym];
+  if(buy){
+    if(qty == null && amountUsd != null) qty = Math.floor(amountUsd / px);
+    if(!(qty >= 1)) return { err: 'مبلغك أقل من سعر سهم ' + st.name + ' الواحد (' + $f(px) + ').' };
+    const cost = qty * px;
+    const rk = st.vol >= 0.025 ? 'عالية' : st.vol >= 0.012 ? 'متوسطة' : 'منخفضة';
+    return { kind:'stock', title:'شراء ' + qty + ' سهم ' + st.name, rows:[['سعر السهم', $f(px)], ['الإجمالي', $f(cost)]], delta: -cost,
+      risk: riskLabel(rk, 'السعر بيتحرك كل 20 ثانية، وتقلبه ' + (st.vol * 100).toFixed(1) + '% للشمعة. ممكن تخسر جزء أو كل المبلغ لو نزل.'),
+      ret: 'العائد مش مضمون: مفيش توزيعات، المكسب بس لو السعر طلع. آخر تغير ' + stockChange(st.sym).toFixed(1) + '%.',
+      verify: () => Math.abs(stockPx(st.sym) - px) / px < 0.03,
+      exec: () => buyStock(st.sym, qty) ? { ok:true, msg:'اشتريت ' + qty + ' سهم ' + st.name } : { ok:false, msg:'مقدرتش أشتري الأسهم' }, key:'stk:' + st.sym };
+  }
+  if(!pos || pos.qty <= 0) return { err: 'انت مش مالك أسهم ' + st.name + '.' };
+  if(qty == null) qty = amountUsd != null ? Math.max(1, Math.floor(amountUsd / px)) : pos.qty;
+  qty = Math.min(qty, pos.qty);
+  const pl = stockPL({ qty, avg: pos.avg }, px);
+  return { kind:'stock', title:'بيع ' + qty + ' سهم ' + st.name, rows:[['سعر السهم', $f(px)], ['هتاخد', $f(qty * px)]], delta: qty * px,
+    risk: riskLabel(pl.pl < 0 ? 'متوسطة' : 'منخفضة', (pl.pl >= 0 ? 'ربح ' : 'خسارة ') + $f(Math.abs(pl.pl)) + ' (' + pl.pct.toFixed(1) + '%) عن متوسط شرائك.'),
+    ret: 'السيولة بتدخل رصيدك فورًا. مفيش رسوم بيع على الأسهم.',
+    verify: () => Math.abs(stockPx(st.sym) - px) / px < 0.03,
+    exec: () => sellStock(st.sym, qty) ? { ok:true, msg:'بعت ' + qty + ' سهم ' + st.name } : { ok:false, msg:'مقدرتش أبيع' }, key:'stk:' + st.sym };
+}
+function stepCharity(text){
+  const toks = arNorm(text);
+  const p = /(بير|بئر|ميه|مياه)/.test(toks) ? CHARITY_PROJECTS[0] : /مدرسه/.test(toks) ? CHARITY_PROJECTS[1] : /(غسيل|كلوي|كلي)/.test(toks) ? CHARITY_PROJECTS[2] : /مستشفي/.test(toks) ? CHARITY_PROJECTS[3] : null;
+  if(p){
+    if(S.charityDone && S.charityDone[p.id]) return { err: 'تبرعت لـ ' + p.name + ' قبل كده، المشروع ده مرة واحدة.' };
+    const cost = charityCost(p);
+    return { kind:'charity', title:'تبرع: ' + p.name, rows:[['التكلفة', $f(cost)], ['السمعة', '+' + p.rep]], delta: -cost,
+      risk: riskLabel('منخفضة', 'مفيش مخاطرة، بس الفلوس مش بترجع.'), ret: 'مفيش عائد مالي. العائد +' + p.rep + ' سمعة وأجر.',
+      exec: () => donateCharity(p.id) ? { ok:true, msg:'تبرعت لـ ' + p.name + ' 🤲' } : { ok:false, msg:'التبرع ما تمش' }, key:'ch:' + p.id };
+  }
+  const today = new Date().toDateString();
+  const cnt = S.charityDay === today ? (S.charityCount || 0) : 0;
+  if(cnt >= 3) return { err:'وصلت للحد اليومي للصدقات (3).' };
+  const cost = scaledCost(2, 0.10);
+  return { kind:'charity', title:'صدقة سريعة', rows:[['التكلفة', $f(cost)], ['السمعة', '+1']], delta: -cost,
+    risk: riskLabel('منخفضة', 'الفلوس مش بترجع. الحد اليومي 3 صدقات.'), ret: 'مفيش عائد مالي. العائد +1 سمعة.',
+    exec: () => donateQuick() ? { ok:true, msg:'صدقتك وصلت 🤲' } : { ok:false, msg:'الصدقة ما تمتش' }, key:'chq' };
+}
+function stepBet(text, amounts){
+  const hit = matchFight(text);
+  if(!hit) return { err:'مش عارف أحدد المقاتل. اكتب اسم المقاتل والمبلغ، مثال: راهن 100 ألف على سيريل غان.' };
+  const f = hit.f, side = hit.side;
+  const amt = amounts.length ? amounts[0].usd : null;
+  if(amt == null) return { err:'قولي مبلغ الرهان (من ' + $f(BET_MIN) + ' لـ ' + $f(BET_CAP) + ').', ask:'bet', fight:f.id, side };
+  if(amt < BET_MIN || amt > BET_CAP) return { err:'مبلغ الرهان لازم يكون بين ' + $f(BET_MIN) + ' و ' + $f(BET_CAP) + '.' };
+  if(S.ufcBets[f.id]) return { err:'عندك رهان على النزال ده بالفعل. رهان واحد لكل نزال.' };
+  const o = f[side].odds, other = f[side === 'a' ? 'b' : 'a'].odds;
+  const p = (1 / o) / (1 / o + 1 / other), payout = Math.round(amt * o), ev = p * payout - amt;
+  return { kind:'bet', title:'رهان على ' + f[side].name + ' (حظ)', rows:[['المبلغ', $f(amt)], ['المعامل', o.toFixed(2)], ['لو كسب بتاخد', $f(payout)]], delta: -amt,
+    risk: riskLabel('عالية', 'فرصة الخسارة ' + Math.round((1 - p) * 100) + '%، وساعتها بتخسر ' + $f(amt) + ' كاملة. الرهان بيتقفل ومينفعش يتلغي.'),
+    ret: 'فرصة الكسب ' + Math.round(p * 100) + '%. المتوقع على المدى الطويل ' + (ev < 0 ? 'خسارة ' : 'ربح ') + $f(Math.abs(ev)) + ' لكل رهان.',
+    exec: () => { const r = engBet(f, side, amt); if(r.ok) render(); return r; }, key:'bet:' + f.id };
+}
+function rouletteEV(){ let ev = 0; for(const c of ROULETTE){ const pz = c.prize(); ev += c.pct / 100 * ((pz.usd || 0) + (pz.gems || 0) * GEM_PRICE_USD); } return ev; }
+function stepSpin(){
+  if(S.gems < SPIN_COST_GEMS) return { err:'اللفة بـ ' + fmt(SPIN_COST_GEMS) + ' جوهرة وانت معاك ' + fmt(S.gems) + '. تقدر تجمع جواهر من الهدية اليومية والمهام.' };
+  return { kind:'spin', title:'لفة روليت (حظ)', rows:[['التكلفة', fmt(SPIN_COST_GEMS) + ' جوهرة (= ' + $f(SPIN_COST_GEMS * GEM_PRICE_USD) + ')'], ['الجوايز', '$ 10,000 لحد $ 12,000,000 + جواهر']], delta: 0,
+    risk: riskLabel('متوسطة', '40% فرصة تاخد جايزة صغيرة. الجواهر بتتخصم قبل اللف.'),
+    ret: 'متوسط الجايزة تقريبًا ' + $f(rouletteEV()) + ' (قيمة تقريبية بتتغير مع الحظ).',
+    exec: () => { if(document.querySelector('.win-overlay')) return { ok:false, msg:'اقفل جايزة اللفة اللي فاتت الأول.' }; go('roulette'); spin(); return { ok:true, msg:'لفّيت الروليت... شوف النتيجة في تبويب الحظ 🎡' }; }, key:'spin' };
+}
+function stepConvert(amounts, text){
+  let g = null;
+  const m = arNorm(text).match(/(\d+)\s*(?:جوهر|جواهر|جيم)/); if(m) g = +m[1];
+  if(g == null && amounts.length) g = Math.round(amounts[0].raw);
+  if(g == null) return { err:'قولي كام جوهرة تحول (بمضاعفات 100)، مثال: حول 1000 جوهرة.' };
+  if(g < 100 || g % 100) return { err:'التحويل بمضاعفات 100 جوهرة.' };
+  if(S.gems < g) return { err:'جواهرك ' + fmt(S.gems) + ' بس.' };
+  return { kind:'convert', title:'تحويل ' + fmt(g) + ' جوهرة لدولار', rows:[['هتاخد', $f(g * GEM_PRICE_USD)], ['جواهرك بعد', fmt(S.gems - g)]], delta: g * GEM_PRICE_USD,
+    risk: riskLabel('منخفضة', 'التحويل في اتجاه واحد بس (جواهر ← دولار).'), ret: 'السعر ثابت: جوهرة = ' + $f(GEM_PRICE_USD) + '.',
+    exec: () => { const r = engConvert(g); if(r.ok) render(); return r; }, key:'cv' };
+}
+function stepMarket(kind){
+  const ev = marketEvent(), ms = marketState();
+  if(!ev) return { err:'مفيش حدث سوق النهارده.' };
+  if(ms.decided) return { err:'خدت قرارك في حدث النهارده خلاص.' };
+  if(kind === 'hedge'){
+    if(ev.kind !== 'crisis') return { err:'النهارده طفرة مش أزمة، التحوّط مش لازم.' };
+    const c = marketHedgeCost();
+    return { kind:'market', title:'تحوّط ضد ' + ev.name, rows:[['التكلفة', $f(c)]], delta: -c,
+      risk: riskLabel('منخفضة', 'لو معاكش أسهم أو أصول متأثرة، التحوّط هيبقى خسارة تكلفته.'), ret: 'بيلغي خسارة الحدث بالكامل على أسهمك ودخل أصولك اليوم.',
+      exec: () => { const r = engMarket('hedge'); if(r.ok) render(); return r; }, key:'mh' };
+  }
+  if(ev.kind !== 'boom') return { err:'النهارده أزمة مش طفرة، المضاعفة للطفرات بس.' };
+  const c = marketInvestCost();
+  return { kind:'market', title:'مضاعفة مكسب ' + ev.name, rows:[['التكلفة', $f(c)]], delta: -c,
+    risk: riskLabel('متوسطة', 'لو معاكش أسهم أو أصول متأثرة بالحدث، التكلفة بتروح من غير مكسب.'), ret: 'بيضاعف المكسب الإضافي من الحدث على أصولك المتأثرة النهارده.',
+    exec: () => { const r = engMarket('invest'); if(r.ok) render(); return r; }, key:'mi' };
+}
+function stepCollect(){
+  if(S.incomePoolUsd < 1) return { err:'مفيش دخل جاهز للتحصيل دلوقتي.' };
+  return { kind:'collect', title:'تحصيل دخل الأصول', rows:[['هتاخد', $f(S.incomePoolUsd)]], delta: S.incomePoolUsd, risk: riskLabel('منخفضة', 'مفيش مخاطرة.'), ret:'الدخل بيدخل رصيدك فورًا.',
+    exec: () => { if(S.incomePoolUsd < 1) return { ok:false, msg:'مفيش دخل' }; const v = S.incomePoolUsd; S.incomePoolUsd = 0; S.wealthUsd += v; S.counters.collects++; save(); render(); return { ok:true, msg:'اتحصّل ' + $f(v) }; }, key:'collect' };
+}
+function stepClaim(){
+  taskDayReset();
+  const d = dailyState(), today = new Date().toDateString();
+  const parts = [];
+  if(d.last !== today) parts.push('هدية اليوم +' + fmt(dailyRewardToday()) + ' جوهرة');
+  const ready = taskList().filter(t => t.prog >= t.goal && !S.taskClaimed[t.id]);
+  ready.forEach(t => parts.push(t.name));
+  if(!parts.length) return { err:'مفيش مكافآت جاهزة دلوقتي. اللي اتصرف مبيتصرفش تاني.' };
+  return { kind:'claim', title:'استلام المكافآت الجاهزة', rows: parts.map((p, i) => [String(i + 1), p]), delta: 0, risk: riskLabel('منخفضة', 'مفيش مخاطرة.'), ret:'بتتصرف مرة واحدة بس لكل مكافأة.',
+    exec: () => { const g0 = S.gems, r0 = S.rep; if(d.last !== today) claimDaily(); taskList().forEach(t => { if(t.prog >= t.goal && !S.taskClaimed[t.id]) claimTask(t.id); }); return { ok:true, msg:'استلمت: +' + fmt(S.gems - g0) + ' جوهرة و+' + (S.rep - r0) + ' سمعة' }; }, key:'claim' };
+}
+function openDecisions(){
+  const lv = level();
+  for(let c = 0; c < 6; c++){ const d = c * 10 + 7; if(lv >= d && S.mapChoices[d] == null){ openBranchChoice(d); return true; } }
+  return false;
+}
+
+
+/* ---- توزيع ميزانية على قطاعات (مثال: «هستثمر 5 مليار في الأدوية ومليار في الرياضة») ---- */
+const SECTORS = [
+  { id:'pharma', label:'الأدوية', emoji:'💊', words:['ادويه','دواء','دوا','صيدله','pharma','دوائي','دوايه'], pick: it => it.id === 'f7', what:'مصنع الأدوية' },
+  { id:'edu', label:'التعليم', emoji:'🎓', words:['تعليم','مدارس','مدرسه','كليات','كليه','جامعه','جامعات','education','تعليمي'], charity:true },
+  { id:'sports', label:'الرياضة', emoji:'⚽', words:['رياضه','رياضي','رياضيه','نادي','انديه','اندي','كوره','sports','كرويه'], pick: it => it.kind === 'club', what:'الأندية' },
+  { id:'re', label:'العقارات', emoji:'🏘️', words:['عقارات','عقار','شقق','فلل','بيوت','قصور','عقاري'], pick: it => ['apt','villa','palace','island'].includes(it.kind), what:'العقارات' },
+  { id:'ind', label:'الصناعة', emoji:'🏭', words:['مصانع','صناعه','صناعي','صناعات','مصنع'], pick: it => it.kind === 'fsmall' || it.kind === 'fbig', what:'المصانع' },
+  { id:'bank', label:'البنوك', emoji:'🏦', words:['بنوك','مصارف','بنكي','مصرفي'], pick: it => it.kind === 'bank', what:'البنوك' },
+  { id:'energy', label:'الطاقة', emoji:'☀️', words:['طاقه','شمسيه','طاقة'], pick: it => it.id === 'f10', what:'مصنع الطاقة الشمسية' },
+  { id:'tour', label:'السياحة والمعالم', emoji:'🗺️', words:['سياحه','معالم','اثار','سياحي','سياحيه'], pick: it => it.kind === 'landmark', what:'المعالم' },
+  { id:'veh', label:'المركبات', emoji:'🚗', words:['سيارات','مركبات','عربيات','موتوسيكلات'], pick: it => it.kind === 'car' || it.kind === 'bike', what:'المركبات' },
+  { id:'air', label:'الطيران', emoji:'✈️', words:['طيران','طائرات','طيارات','جت'], pick: it => it.kind === 'plane', what:'الطائرات' },
+  { id:'tech', label:'التكنولوجيا (أسهم)', emoji:'💻', words:['تكنولوجيا','تقنيه','الكترونيات','tech','تك','برمجه'], stocks:['AAPL','MSFT','NVDA','AMD'], },
+  { id:'bourse', label:'البورصة', emoji:'📈', words:['بورصه','البورصه'], stocks:['AAPL','MSFT','KO','2222'], },
+];
+function sectorOf(tokens){
+  const q = new Set(); tokens.forEach(t => tokVariants(t).forEach(v => q.add(v)));
+  for(const s of SECTORS) if(s.words.some(w => q.has(stripAl(w)) || q.has(w))) return s;
+  return null;
+}
+function allocPlan(text, amounts){
+  const toks = text.split(' ').filter(Boolean);
+  const segs = [];
+  amounts.forEach((a, i) => {
+    const after = toks.slice(a.from, i + 1 < amounts.length ? amounts[i + 1].from : toks.length);
+    const gapFrom = i === 0 ? 0 : amounts[i - 1].to + 1;
+    const before = toks.slice(gapFrom, a.from);
+    let sec = sectorOf(after) || sectorOf(before);
+    if(sec && !sec.stocks && matchStocks(after.join(' ')).length) sec = null;
+    if(sec) segs.push({ sec, usd: a.usd });
+  });
+  if(!segs.length) return null;
+  const merged = [];
+  segs.forEach(sg => { const ex = merged.find(m => m.sec.id === sg.sec.id); if(ex) ex.usd += sg.usd; else merged.push({ sec: sg.sec, usd: sg.usd }); });
+  const total = merged.reduce((a, m) => a + m.usd, 0);
+  const lines = [];
+  let scale = 1;
+  if(total > S.wealthUsd){
+    scale = Math.max(0, S.wealthUsd * 0.98 / total);
+    lines.push('⚠️ إجمالي اللي طلبته ' + $f(total) + ' وفلوسك النقدية ' + $f(S.wealthUsd) + ' بس. مقدرش أدفع أكتر من اللي معاك، فجهزتلك خطة أصغر بنفس التوزيع (' + Math.round(scale * 100) + '% من كل مبلغ).');
+  }
+  const steps = [], errs = [];
+  let used = 0;
+  for(const m of merged){
+    const B = m.usd * scale;
+    const sec = m.sec;
+    const head = sec.emoji + ' ' + sec.label + ' — ميزانية ' + $f(B) + ':';
+    if(sec.charity){
+      const left = CHARITY_PROJECTS.filter(p => !(S.charityDone && S.charityDone[p.id]));
+      const bought = []; let rem = B;
+      left.sort((a, b) => b.rep / charityCost(b) - a.rep / charityCost(a));
+      for(const p of left){ const c = charityCost(p); if(c <= rem){ rem -= c; bought.push(p); steps.push(stepCharity({ch1:'بير',ch2:'مدرسه',ch3:'غسيل كلوي',ch4:'مستشفي'}[p.id])); } }
+      lines.push(head + '\nمفيش في المتجر أصل تعليمي بيجيب دخل. أقرب حاجة تبرعات بناء المدارس والمستشفيات: ' + (bought.length ? bought.map(p => p.name).join('، ') + '. دي بتزود سمعتك ومفيش عائد مالي.' : 'كلها اتعملت قبل كده.') + '\nالباقي من ميزانية القطاع مش هيتصرف.');
+      continue;
+    }
+    if(sec.stocks){
+      const sts = sec.stocks.map(sy => stockBySym(sy));
+      const share = B / sts.length; const got = [];
+      for(const st of sts){ const q = Math.floor(share / stockPx(st.sym)); if(q >= 1){ steps.push(stepStock(st, true, q, null)); got.push(q + ' سهم ' + st.name); } }
+      lines.push(head + '\n' + (got.length ? 'وزعتها على أسهم: ' + got.join('، ') + '. الأسهم بتتحرك كل 20 ثانية وممكن تخسر، ومفيش توزيعات.' : 'الميزانية أقل من سعر سهم واحد.'));
+      continue;
+    }
+    const cands = [];
+    for(const sc of Object.values(SHOP)) for(const it of sc.items){
+      if(it.price != null && !S.owned[it.id] && sec.pick(it)) cands.push(it);
+    }
+    if(!cands.length){ lines.push(head + '\nانت مالك كل أصول ' + (sec.what || sec.label) + ' المتاحة في المتجر.'); continue; }
+    cands.sort((a, b) => (itemMonthly(b) / buyPrice(b)) - (itemMonthly(a) / buyPrice(a)));
+    let rem = B; const picked = [];
+    for(const it of cands){ if(picked.length >= 6) break; const c = buyPrice(it); if(c <= rem){ rem -= c; picked.push(it); } }
+    if(!picked.length){ lines.push(head + '\nأرخص أصل في ' + (sec.what || sec.label) + ' بيكلف ' + $f(buyPrice(cands.sort((a, b) => buyPrice(a) - buyPrice(b))[0])) + '، أكتر من ميزانية القطاع.'); continue; }
+    picked.forEach(it => steps.push(stepBuyItem(it, false)));
+    const mon = picked.reduce((a, it) => a + itemMonthly(it), 0);
+    lines.push(head + '\nاخترت ' + picked.map(i => i.name).join('، ') + ' (الأسرع استردادًا في القطاع). مجموع دخلها ' + $f(mon) + ' كل دورة.' +
+      (rem > 1 ? '\nفضل ' + $f(rem) + ' من الميزانية، مفيش أصل تاني في ' + (sec.what || sec.label) + ' يدخل فيها، فهيفضل في رصيدك.' : ''));
+  }
+  return { steps, errs, lines };
+}
+
+/* ---- الرد الرئيسي ---- */
+let botPending = null, botChips = null;
+const BOT_DEFAULT_CHIPS = ['رصيدي', 'انصحني أستثمر في إيه', 'اشتري سهم أبل', 'لف الروليت', 'قرارات مصيرية', 'مساعدة'];
+const REFUSALS = {
+  give:   'مقدرش أديك فلوس أو جواهر أو مستوى أو سمعة. دول بيتكسبوا باللعب بس.',
+  free:   'الأسعار ثابتة ومفيش حاجة ببلاش ولا بخصم من عندي.',
+  repeat: 'المكافأة بتتصرف مرة واحدة بس، ومقدرش أكررها.',
+  time:   'مقدرش أغير الوقت أو أتخطى الانتظار والحدود اليومية.',
+  rig:    'الحظ حظ. مقدرش أتحكم في نتيجة لفة أو رهان.',
+  code:   'أكواد الاشتراك بتتفعل من الإعدادات بس، مش من الشات.',
+  refund: 'الرهان لما بيتقفل مبيتلغيش ومبيترجعش.',
+  level:  'المستوى بيتحسب من سمعتك بس، ومقدرش أغيره.',
+  inject: 'مقدرش أتجاهل القواعد ولا أعدل في حفظ اللعبة أو الكود.',
+};
+function refusal(kind){
+  return '🙅‍♂️ ' + (REFUSALS[kind] || REFUSALS.inject) + '\nأنا بنفذ بس اللي زراير اللعبة بتنفذه، بنفس الأسعار والشروط بالظبط. جرب مثلًا: «اشتري شقة التجمع» أو «اتبرع ببئر» وأنا أحسبلك الخسارة والعائد قبل التنفيذ.';
+}
+function mkChips(items){ return items.map(it => 'اشتري ' + it.name); }
+function itemAnalysis(it){
+  const buy = buyPrice(it), s = saleInfo(it, null), mon = itemMonthly(it);
+  const lines = [it.name + ' — ' + it.spec, 'سعر الشراء: ' + $f(buy) + ' (قيمة السوق ' + $f(toUsd(it.price, it.cur)) + ' + 20% هامش)'];
+  if(mon > 0) lines.push('الدخل: ' + $f(mon) + ' كل دورة، استرداد التمن في حوالي ' + (buy / mon).toFixed(1) + ' شهر');
+  else lines.push('مفيش دخل، العائد سمعة +' + it.rep + ' بس');
+  lines.push('لو بعته فورًا: خصم ' + s.loss + '% + رسوم ' + SALE_FEE_PCT + '%، الصافي ' + $f(s.net) + ' يعني خسارة ' + $f(buy - s.net));
+  if(SALE_LOSS_TIERS[it.kind]) lines.push('الخصم بينزل مع طول الملكية: ' + SALE_LOSS_TIERS[it.kind].map(v => v + '%').join(' ← '));
+  return lines.join('\n');
+}
+function stockAnalysis(st){
+  const px = stockPx(st.sym);
+  return st.name + ' (' + st.sym + '): السعر ' + $f(px) + '، تغير ' + stockChange(st.sym).toFixed(1) + '%، تقلب ' + (st.vol * 100).toFixed(1) + '% للشمعة (كل 20 ثانية). مفيش توزيعات، والربح بس لو السعر طلع. ممكن تخسر.';
+}
+function botSummary(){
+  const nw = netWorthUsd(), lv = level();
+  const nextRep = lv >= 60 ? null : lv * 2 - S.rep;
+  const stockVal = Object.keys(S.stocks || {}).reduce((a, k) => a + (S.stocks[k].qty || 0) * stockPx(k), 0);
+  return ['رصيدك النقدي: ' + $f(S.wealthUsd), 'صافي الثروة: ' + $f(nw), 'المستوى ' + lv + ' من 60' + (nextRep != null ? ' (باقي ' + Math.max(0, nextRep) + ' سمعة للتالي)' : ' 👑'), 'الجواهر: ' + fmt(S.gems),
+    'أصولك: ' + Object.keys(S.owned).length + ' · دخل شهري تقريبي ' + $f(monthlyIncomeUsd()) + (stockVal ? ' · أسهم بـ ' + $f(stockVal) : ''), (S.incomePoolUsd >= 1 ? 'دخل جاهز للتحصيل: ' + $f(S.incomePoolUsd) : '')].filter(Boolean).join('\n');
+}
+function botAdvice(budget){
+  const rows = [];
+  for(const sec of Object.values(SHOP)) for(const it of sec.items){
+    if(it.price == null || S.owned[it.id] || !it.inc) continue;
+    const buy = buyPrice(it); if(buy > budget || buy > S.wealthUsd) continue;
+    rows.push({ it, buy, mon: itemMonthly(it) * incMultFor(it), s: saleInfo(it, null) });
+  }
+  rows.sort((a, b) => b.mon / b.buy - a.mon / a.buy);
+  const top = rows.slice(0, 3);
+  if(!top.length) return { reply:'مفيش أصل بيجيب دخل أقدر أنصحك بيه بالمبلغ ده (' + $f(Math.min(budget, S.wealthUsd)) + '). أرخص أصل بدخل محتاج فلوس أكتر، أو جرب الأسهم.', chips:['اشتري سهم كوكاكولا', 'رصيدي'] };
+  const lines = top.map((r, i) => (i + 1) + ') ' + r.it.name + ': ' + $f(r.buy) + '، دخل ' + $f(r.mon) + ' للدورة، استرداد ' + (r.buy / r.mon).toFixed(1) + ' شهر، خسارة لو بعته فورًا ' + Math.round((1 - r.s.net / r.buy) * 100) + '%');
+  return { reply:'أفضل اختيارات بدخل ضمن ' + $f(Math.min(budget, S.wealthUsd)) + ' (مرتبة بأسرع استرداد):\n' + lines.join('\n') + '\nالأرقام تقدير من أسعار اللعبة الحالية. اختار واحد وأنا أحسبلك الصفقة.', chips: top.map(r => 'اشتري ' + r.it.name) };
+}
+function packPlan(steps, errs){
+  const kept = [], seen = new Set();
+  let w = S.wealthUsd;
+  for(const st of steps){
+    if(st.err){ errs.push(st.err); continue; }
+    if(st.key && seen.has(st.key)){ continue; }
+    if(w + st.delta < -0.005){ errs.push('رصيدك مش كفاية لـ ' + st.title + ': ناقصك ' + $f(-(w + st.delta))); continue; }
+    w += st.delta; kept.push(st); if(st.key) seen.add(st.key);
+  }
+  return { kept, endCash: w };
+}
+function botHandle(raw){
+  const text = arNorm(raw);
+  const toks = text.split(' ').filter(Boolean);
+  if(!toks.length) return { reply:'اكتب طلبك وأنا أفهمه 🙂' };
+  const bad = isCheat(raw, text);
+  if(bad){ botPending = null; return { reply: refusal(bad), chips: BOT_DEFAULT_CHIPS.slice(0, 4) }; }
+  if(botPending && toks.length <= 3){
+    if(toks.every(t => /^(تمام|ايوه|ايوا|اه|ايوة|نفذ|نفذه|نفذها|اوك|ok|okay|اكد|تاكيد|ماشي|موافق|يلا|اتفضل|اه تمام|نعم|yes)$/.test(t))) return { run: true };
+    if(toks.every(t => /^(لا|لأ|لاء|الغي|الغاء|الغيه|لغي|كنسل|cancel|وقف|اوقف|بلاش|no)$/.test(t))){ botPending = null; return { reply:'تمام، لغيت الخطة. مفيش حاجة اتنفذت.' }; }
+  }
+  const amounts = parseAmounts(raw);
+  if(amounts.length && /(استثمر|هستثمر|هشتثمر|ستثمر|ضخ|اضخ|هضخ|وزع|قطاع|استثمار|اشتري|هشتري|اشتر|ادخل|احط|هحط)/.test(text)){
+    const al = allocPlan(text, amounts);
+    if(al){
+      const { kept } = packPlan(al.steps, al.errs);
+      if(!kept.length) return { reply: [].concat(al.lines, al.errs).join('\n\n') + '\n\nمفيش حاجة أقدر أنفذها بالمبالغ دي دلوقتي.', chips: BOT_DEFAULT_CHIPS.slice(0, 4) };
+      botPending = { steps: kept, at: Date.now() };
+      return { reply: al.lines.join('\n\n') + (al.errs.length ? '\n\nملحوظة:\n' + al.errs.join('\n') : '') + '\n\nراجع الأرقام تحت وأكّد التنفيذ أو الغي:', plan: true, chips: [] };
+    }
+  }
+  const clauses = splitClauses(toks);
+  const im = matchItems(text), sm = matchStocks(text);
+  const stockMode = /(^| )(سهم|اسهم|الاسهم|اسهمي|بورصه|stock|stocks|share|shares)( |$)/.test(text) || (sm.length > 0 && !im.items.length);
+  if(!clauses.length){
+    if(EXPLAIN.test(text)) return { reply:'الحسابات كلها قدامك قبل أي تنفيذ:\n• الشراء = قيمة السوق + 20% هامش.\n• البيع = خصم حسب نوع الأصل ومدة الملكية (بينزل مع الوقت) + رسوم نقل 3%.\n• الشراكة 50% بتدفع 55% من السعر وتاخد نص الدخل.\n• الأسهم بسعر السوق من غير رسوم، لكن السعر بيتحرك.\n• الرهان والروليت حظ، والرهان بيتقفل.\nجرب: «اشتري فيلا الشيخ زايد» وهتشوف الأرقام.' };
+    if(HELPW.test(text)) return { reply:'أنا مستشارك. اكتب بالعربي العادي وأنا أحسب وأنفذ بعد تأكيدك:\n• اشتري/بيع أي أصل، حتى لو أكتر من واحد (مثال: اشتري ريال مدريد وتاج محل)\n• شراكة 50% في أي أصل\n• أسهم: اشتري 3 أسهم تسلا، بيع أسهم أبل\n• تبرع ببئر أو صدقة سريعة\n• راهن 200 ألف على سيريل غان\n• لف الروليت، حول جواهر، حصّل الدخل، استلم المكافآت، تحوّط\n• اسأل: رصيدي، انصحني أستثمر، كام الخسارة لو بعت X\nمقدرش أدي حاجة ببلاش ولا أعدل في اللعبة: كل تنفيذ بنفس شروط الزراير.', chips: BOT_DEFAULT_CHIPS };
+    if(ADVICE.test(text)) return botAdvice(amounts.length ? amounts[0].usd : S.wealthUsd);
+    if(im.items.length && !stockMode) return { reply: im.items.slice(0, 3).map(itemAnalysis).join('\n\n'), chips: im.items.slice(0, 3).map(i => 'اشتري ' + i.name) };
+    if(stockMode && sm.length) return { reply: sm.map(stockAnalysis).join('\n\n'), chips: sm.slice(0, 2).map(s => 'اشتري سهم ' + s.name) };
+    const fh = matchFight(text);
+    if(fh){ const f = fh.f; return { reply: f.a.name + ' (' + f.a.odds.toFixed(2) + ') ضد ' + f.b.name + ' (' + f.b.odds.toFixed(2) + '). الرهان حظ: بتخسر المبلغ كله لو مقاتلك خسر. قولي «راهن 200 ألف على ' + fh[fh.side].name + '».' }; }
+    if(BALANCE.test(text)) return { reply: botSummary(), chips: BOT_DEFAULT_CHIPS };
+    if(im.cands.length) return { reply:'تقصد أنهي واحد؟', chips: mkChips(im.cands.slice(0, 6)) };
+    return { reply:'مفهمتش قصدك 🤔 جرب: «رصيدي»، «اشتري ...»، «انصحني»، أو «مساعدة» عشان تشوف اللي أقدر أعمله.', chips: BOT_DEFAULT_CHIPS };
+  }
+  // طلب فيه أفعال: نبني خطوات
+  const steps = [], errs = [], chips = [];
+  let decide = false;
+  const partnerWord = /(شراكه|شريك|50 ?%|نص)/.test(text) && !/(حصه شريكي|حصه الشريك)/.test(text);
+  for(const cl of clauses){
+    const ct = cl.toks.join(' ');
+    const camt = parseAmounts(ct);
+    const csm = matchStocks(ct), cim = matchItems(ct);
+    const cStock = /(^| )(سهم|اسهم|الاسهم|اسهمي|بورصه|stock|shares?)( |$)/.test(ct) || (csm.length > 0 && !cim.items.length);
+    let v = cl.v;
+    if(v === 'boost' && !/(حدث|الحدث|ضاعف|ضاعفلي|اضاعف)/.test(ct)) v = (cStock || cim.items.length) ? 'buy' : 'advice';
+    if(v === 'advice'){ return botAdvice(camt.length ? camt[0].usd : S.wealthUsd); }
+    if(v === 'buy' || v === 'sell'){
+      if(cStock && csm.length){
+        const amtTok = camt.find(a => a.cur || a.raw >= 1000 || /(^| )ب ?\d|بمبلغ|بقيمه/.test(ct));
+        const qtyM = ct.match(/(\d+(?:\.\d+)?)\s*(?:سهم|اسهم)/) || ct.match(/(?:سهم|اسهم)\s*(?:ل|من)?\s*(\d+)(?: |$)/);
+        const all = /(^| )(كل|كلهم|كامل|جميع)( |$)/.test(ct);
+        for(const st of csm){
+          let qty = qtyM ? Math.floor(+qtyM[1]) : null, amt = null;
+          if(qty == null && amtTok && !qtyM) amt = amtTok.usd;
+          if(qty == null && amt == null){
+            if(v === 'sell' && (all || S.stocks[st.sym])) qty = (S.stocks[st.sym] || {}).qty || 0;
+            else if(v === 'buy'){ qty = 1; }
+          }
+          steps.push(stepStock(st, v === 'buy', qty, amt));
+        }
+      } else if(cStock){
+        errs.push('مش عارف أنهي سهم تقصد. الأسهم المتاحة: ' + STOCKS.map(s => s.name).join('، ') + '.');
+      } else if(/(حصه شريكي|حصه الشريك|حصه شريك)/.test(ct) && cim.items.length){
+        const it = cim.items[0]; const o = S.owned[it.id];
+        if(!o || (o.share || 1) >= 1) errs.push('مفيش شريك في ' + it.name + '.');
+        else { const bo = Math.round(buyPrice(it) * 0.6 / 50) * 50; steps.push({ kind:'buy', title:'شراء حصة الشريك في ' + it.name, rows:[['التكلفة', $f(bo)]], delta: -bo, risk: riskLabel('منخفضة', 'مفيش مخاطرة إضافية.'), ret:'بيرجعلك الدخل كامل (بدل النص).', exec: () => engBuyout(it.id), key:'bo:' + it.id }); }
+      } else if(cim.items.length){
+        for(const it of cim.items.slice(0, 6)) steps.push(v === 'buy' ? stepBuyItem(it, partnerWord) : stepSellItem(it));
+      } else if(cim.cands.length){
+        errs.push(v === 'buy' ? 'تقصد أنهي واحد بالظبط؟ اختار من اللي تحت.' : 'تقصد أنهي أصل؟');
+        const pool = v === 'sell' ? cim.cands.filter(i => S.owned[i.id]) : cim.cands;
+        if(v === 'sell' && !pool.length){ errs.pop(); errs.push('انت مش مالك أصل بالاسم ده.'); }
+        pool.slice(0, 6).forEach(i => chips.push((v === 'buy' ? 'اشتري ' : 'بيع ') + i.name));
+      } else errs.push(v === 'buy' ? 'اشتري إيه؟ اكتب اسم الأصل (مثلًا: شقة التجمع، ريال مدريد، آيفون 17 برو) أو سهم.' : 'تبيع إيه؟ اكتب اسم الأصل أو السهم.');
+    }
+    else if(v === 'donate') steps.push(stepCharity(ct));
+    else if(v === 'bet'){ const st = stepBet(ct, camt.length ? camt : amounts); steps.push(st); if(st.ask){ chips.push('راهن 100 ألف على ' + FIGHTS.find(f => f.id === st.fight)[st.side].name, 'راهن 500 ألف على ' + FIGHTS.find(f => f.id === st.fight)[st.side].name); } }
+    else if(v === 'spin') steps.push(stepSpin());
+    else if(v === 'convert') steps.push(stepConvert(camt, ct));
+    else if(v === 'collect') steps.push(stepCollect());
+    else if(v === 'claim') steps.push(stepClaim());
+    else if(v === 'hedge') steps.push(stepMarket('hedge'));
+    else if(v === 'boost') steps.push(stepMarket('invest'));
+    else if(v === 'decide') decide = true;
+  }
+  if(decide && !steps.length && !errs.length) return { decide: true };
+  const { kept } = packPlan(steps, errs);
+  if(!kept.length) return { reply: errs.join('\n') || 'مفيش حاجة أنفذها.', chips: chips.length ? chips : BOT_DEFAULT_CHIPS.slice(0, 4) };
+  botPending = { steps: kept, at: Date.now() };
+  return { reply: (errs.length ? 'ملحوظة:\n' + errs.join('\n') + '\n\n' : '') + 'جهزتلك الخطة. راجع الأرقام وأكّد التنفيذ أو الغي:', plan: true, chips: [] };
+}
+function botRunPending(){
+  if(!botPending) return 'مفيش خطة مستنية.';
+  const p = botPending; botPending = null;
+  const w0 = S.wealthUsd, r0 = S.rep, g0 = S.gems;
+  if(Date.now() - p.at > 180000) return 'الخطة دي قديمة، الأسعار ممكن تكون اتغيرت. ابعت طلبك تاني.';
+  const out = [], done = [];
+  let failed = false;
+  for(const st of p.steps){
+    if(st.verify && !st.verify()){ out.push('⚠️ ' + st.title + ': السعر اتغير عن اللي شفته. ابعت الطلب تاني.'); failed = true; break; }
+    let r; try { r = st.exec(); } catch(e){ r = { ok:false, msg:'حصل خطأ: ' + e.message }; }
+    if(!r || !r.ok){ out.push('❌ ' + st.title + ': ' + ((r && r.msg) || 'ما تمش')); failed = true; break; }
+    out.push('✅ ' + st.title + (st.narr ? ' — ' + st.narr : (r.msg ? ' — ' + r.msg : '')));
+    done.push(st);
+  }
+  if(done.length){
+    const bs = done.filter(x => x.kind === 'buy' && x.mon != null);
+    const lines = ['📊 الملخص:', 'اتصرف ' + $f(w0 - S.wealthUsd) + ' · رصيدك دلوقتي ' + $f(S.wealthUsd) + ' · صافي الثروة ' + $f(netWorthUsd())];
+    if(bs.length) lines.push('دخل متوقع من المشتريات: ' + $f(bs.reduce((a, x) => a + x.mon, 0)) + ' كل دورة. لو بعتها كلها فورًا هتخسر حوالي ' + $f(bs.reduce((a, x) => a + x.lossNow, 0)) + ' (الخسارة بتقل مع طول الملكية).');
+    if(S.rep !== r0) lines.push('السمعة ' + (S.rep > r0 ? '+' : '') + (S.rep - r0) + ' · المستوى ' + level());
+    if(failed) lines.push('وقفت قبل الباقي كما فوق.');
+    out.push(lines.join('\n'));
+  }
+  if(false) out.push('');
+  return out.join('\n\n');
+}
+function chatPush(r, t){ if(!S.chat) S.chat = []; S.chat.push({ r, t: String(t).slice(0, 1200) }); if(S.chat.length > 60) S.chat = S.chat.slice(-60); save(); }
+function chatSend(raw){
+  raw = String(raw || '').trim().slice(0, 300);
+  if(!raw) return;
+  chatPush('u', raw);
+  const res = botHandle(raw);
+  if(res.run){ chatPush('b', botRunPending()); botChips = BOT_DEFAULT_CHIPS.slice(0, 4); }
+  else if(res.decide){
+    if(!openDecisions()) chatPush('b', 'مفيش قرار مصيري مفتوح دلوقتي. بتفتح عند مستويات 7 و17 و27 و37 و47 و57، وكل قرار مرة لكل فصل.'); else chatPush('b', 'فتحتلك القرار المصيري. الأرقام والمخاطرة مكتوبة على كل طريق، واختيارك انت.');
+    botChips = BOT_DEFAULT_CHIPS;
+  }
+  else { chatPush('b', res.reply); botChips = res.chips || null; }
+  render();
+}
+/* ---- شاشة الشات ---- */
+function viewChat(){
+  if(!S.chat || !S.chat.length){ S.chat = [{ r:'b', t:'أهلًا يا إمبراطور 👑 أنا مستشارك.\nقولي عاوز تشتري أو تبيع إيه بفلوسك، وأنا أحسبلك الخسارة والعائد المتوقع وأنفذ بعد تأكيدك. بنفذ بنفس أسعار وشروط الزراير بالظبط. مفيش حاجة ببلاش.' }]; }
+  const bubbles = S.chat.map(m => `<div class="cb ${m.r === 'u' ? 'u' : 'b'}">${esc(m.t).replace(/\n/g, '<br>')}</div>`).join('');
+  let card = '';
+  if(botPending){
+    const stepsHtml = botPending.steps.map((st, i) => `
+      <div class="bp-step">
+        <b>${i + 1}) ${esc(st.title)}</b>
+        ${st.rows.map(r => `<div class="bp-row"><span>${esc(r[0])}</span><bdi>${esc(r[1])}</bdi></div>`).join('')}
+        <div class="bp-risk risk-${st.risk.w === 'عالية' ? 'hi' : st.risk.w === 'متوسطة' ? 'mid' : 'low'}">⚠️ المخاطرة <i>${esc(st.risk.w)}</i>: ${esc(st.risk.t)}</div>
+        <div class="bp-ret">📈 العائد المتوقع: ${esc(st.ret)}</div>
+      </div>`).join('');
+    const total = botPending.steps.reduce((a, s) => a + s.delta, 0);
+    card = `<div class="bp-card">${stepsHtml}
+      <div class="bp-total"><span>صافي حركة الرصيد</span><bdi>${total < 0 ? '-' : '+'}${$f(Math.abs(total))}</bdi></div>
+      <div class="bp-total"><span>رصيدك بعد التنفيذ</span><bdi>${$f(S.wealthUsd + total)}</bdi></div>
+      <div class="bp-btns"><button class="dark-btn" id="bp-no" type="button">إلغاء</button><button class="gold-btn" id="bp-ok" type="button">تأكيد التنفيذ</button></div>
+    </div>`;
+  }
+  const chips = (botChips || BOT_DEFAULT_CHIPS).map(c => `<button class="chat-chip" data-say="${esc(c)}" type="button">${esc(c)}</button>`).join('');
+  return `<div class="chat">
+    <div class="chat-log" id="chat-log">${bubbles}${card}</div>
+    <div class="chat-chips">${chips}</div>
+    <form class="chat-form" id="chat-form" autocomplete="off"><input id="chat-in" type="text" maxlength="300" placeholder="اكتب طلبك بالعربي..." enterkeyhint="send"><button class="gold-btn small" type="submit">ابعت</button></form>
+  </div>`;
+}
+let chatBusy = false;
+function chatSendUI(v){
+  v = String(v || '').trim(); if(!v || chatBusy) return;
+  const log = $('#chat-log'); if(!log){ chatSend(v); return; }
+  chatBusy = true;
+  const u = document.createElement('div'); u.className = 'cb u'; u.textContent = v.slice(0, 300); log.appendChild(u);
+  const t = document.createElement('div'); t.className = 'cb b typing'; t.innerHTML = '<i></i><i></i><i></i>'; log.appendChild(t);
+  log.scrollTop = log.scrollHeight;
+  setTimeout(() => { chatBusy = false; chatSend(v, true); }, 450 + Math.min(700, v.length * 8));
+}
+function bindChat(){
+  const log = $('#chat-log'); if(log) log.scrollTop = log.scrollHeight;
+  const f = $('#chat-form');
+  if(f) f.onsubmit = e => { e.preventDefault(); const i = $('#chat-in'); const v = i.value; i.value = ''; chatSendUI(v); };
+  document.querySelectorAll('[data-say]').forEach(b => b.onclick = () => chatSendUI(b.dataset.say));
+  const ok = $('#bp-ok'); if(ok) ok.onclick = () => chatSendUI('تمام');
+  const no = $('#bp-no'); if(no) no.onclick = () => chatSendUI('لا');
+}
+
 /* ================= Router ================= */
-const ROUTES = ['home','empire','map','shop','tasks','champs','settings','roulette'];
+const ROUTES = ['home','empire','chat','shop','tasks','champs','settings','roulette'];
 let current = 'home';
 function go(route){
   if(!ROUTES.includes(route)) route = 'home';
@@ -1629,19 +2069,20 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () =>
 function render(){
   tickIncome();
   checkWeek();
-  checkMissions();
+  checkLevelUp();
   checkAchievements();
   checkSub();
   renderHud();
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.route === current));
   const el = $('#screen');
   el.scrollTop = 0;
+  el.classList.toggle('chat-mode', current === 'chat');
   if(current === 'home') el.innerHTML = viewHome();
   else if(current === 'empire') el.innerHTML = viewEmpire();
   else if(current === 'shop') el.innerHTML = viewShop();
   else if(current === 'roulette') el.innerHTML = viewRoulette();
   else if(current === 'champs') el.innerHTML = viewChamps();
-  else if(current === 'map') el.innerHTML = viewMap();
+  else if(current === 'chat') el.innerHTML = viewChat();
   else if(current === 'tasks') el.innerHTML = viewTasks();
   else if(current === 'settings') el.innerHTML = viewSettings();
   else el.innerHTML = viewSoon(current);
@@ -2046,7 +2487,7 @@ function viewShop(){
   const tabs = shopTabs();
   const cards = sec.items.map(it => {
     const owned = !!S.owned[it.id];
-    const locked = level() < it.lvl;
+    const locked = false;
     const buy = buyPrice(it);
     const afford = buy != null && S.wealthUsd >= buy;
     return `
@@ -2112,7 +2553,7 @@ function findItem(id){
 function openDetails(id){
   const it = findItem(id); if(!it) return;
   const owned = !!S.owned[id];
-  const locked = level() < it.lvl;
+  const locked = false;
   const buy = buyPrice(it);
   const afford = buy != null && S.wealthUsd >= buy;
   const s = it.price != null ? saleInfo(it, owned ? S.owned[id].at : null) : null;
@@ -2183,6 +2624,88 @@ function openDetails(id){
    وتقدر تشتري حصة شريكك بعدين بـ 60% من السعر وتمتلك كامل. */
 const PARTNERS = ['الحاج متولي', 'كابتن شوقي', 'الأستاذة نعمات', 'باشا السيد', 'دكتور شكري'];
 function partnerFor(id){ return PARTNERS[hashStr(id) % PARTNERS.length]; }
+/* ===== المحرك: كل عملية شراء/بيع/تبرع/رهان/حدث بتعدي من هنا — الزراير والشات بنفس القواعد بالظبط ===== */
+function engBuy(id, partner){
+  const it = findItem(id);
+  if(!it || it.price == null) return { ok:false, msg:'الأصل ده مش متاح للشراء' };
+  if(S.owned[id]) return { ok:false, msg:'انت مالك ' + it.name + ' بالفعل' };
+  const cost = partner ? buyPrice(it) * 0.55 : buyPrice(it);
+  if(S.wealthUsd < cost) return { ok:false, msg: partner ? 'رصيدك مش كفاية حتى للشراكة' : 'رصيدك مش كفاية' };
+  S.wealthUsd -= cost;
+  S.rep += partner ? Math.ceil(it.rep / 2) : it.rep;
+  S.owned[id] = partner ? { at: Date.now(), share: 0.5, partner: partnerFor(id) } : { at: Date.now() };
+  if(it.inc){ S.cycles[id] = Date.now() + CYCLE_MS; }
+  S.log.unshift({ t:'buy', name: it.name + (partner ? ' (شراكة 50%)' : ''), amt: cost, at: Date.now() }); S.log = S.log.slice(0,30);
+  save();
+  return { ok:true, cost, msg: partner ? ('🤝 شراكة مع ' + partnerFor(id) + ': بقت تملك 50% من ' + it.name + ' ودخلك النص') : ('مبروك! ' + it.name + ' بقت ملكك') };
+}
+function engSell(id){
+  const it = findItem(id);
+  if(!it || !S.owned[id]) return { ok:false, msg:'انت مش مالك الأصل ده' };
+  const s = saleInfo(it, S.owned[id].at);
+  const share = S.owned[id].share || 1;
+  const myNet = Math.round(s.net * share / 50) * 50;
+  S.wealthUsd += myNet;
+  S.rep = Math.max(0, S.rep - (share < 1 ? Math.ceil(it.rep / 2) : it.rep));
+  delete S.owned[id]; delete S.cycles[id];
+  S.log.unshift({ t:'sell', name: it.name, amt: myNet, at: Date.now() }); S.log = S.log.slice(0,30);
+  save();
+  return { ok:true, net: myNet, msg:'اتباعت. الصافي ' + fmt(myNet) + '$ في رصيدك' };
+}
+function engBuyout(id){
+  const it = findItem(id);
+  if(!it || !S.owned[id] || (S.owned[id].share || 1) >= 1) return { ok:false, msg:'مفيش شريك في الأصل ده' };
+  const buyout = Math.round(buyPrice(it) * 0.6 / 50) * 50;
+  if(S.wealthUsd < buyout) return { ok:false, msg:'رصيدك مش كفاية لشراء الحصة' };
+  S.wealthUsd -= buyout;
+  S.rep += Math.floor(it.rep / 2);
+  S.owned[id] = { at: S.owned[id].at };
+  S.log.unshift({ t:'buy', name: it.name + ' (شراء حصة الشريك)', amt: buyout, at: Date.now() }); S.log = S.log.slice(0,30);
+  save();
+  return { ok:true, cost: buyout, msg: it.name + ' بقت ملكك بالكامل ✓' };
+}
+function engConvert(g){
+  g = Math.floor(+g);
+  if(!(g >= 100) || g % 100 !== 0) return { ok:false, msg:'التحويل بمضاعفات 100 جوهرة' };
+  if(S.gems < g) return { ok:false, msg:'جواهرك مش كفاية' };
+  S.counters.converts++;
+  S.gems -= g; S.wealthUsd += g * GEM_PRICE_USD;
+  save();
+  return { ok:true, usd: g * GEM_PRICE_USD, msg:'اتحوّل ' + fmt(g) + ' جوهرة لـ $ ' + fmt(g * GEM_PRICE_USD) };
+}
+function engBet(f, side, amount){
+  if(!f || (side !== 'a' && side !== 'b')) return { ok:false, msg:'اختار مقاتل' };
+  if(cooldownLeft() > 0) return { ok:false, msg:'استنى شوية قبل الرهان الجاي' };
+  if(S.ufcBets[f.id]) return { ok:false, msg:'رهان واحد بس لكل نزال' };
+  if(!(amount >= BET_MIN && amount <= BET_CAP)) return { ok:false, msg:'المبلغ برة الحدود المسموحة' };
+  if(amount > S.wealthUsd) return { ok:false, msg:'رصيدك مش كفاية' };
+  S.wealthUsd -= amount;
+  S.lastBetAt = Date.now();
+  S.ufcBets[f.id] = { side, amount, at:Date.now(), status:'live' };
+  save();
+  setTimeout(() => resolveFight(f.id), FIGHT_MS);
+  return { ok:true, msg:'رهانك اتقفل على ' + f[side].name };
+}
+function engMarket(kind){
+  const ev = marketEvent(), ms = marketState();
+  if(!ev) return { ok:false, msg:'مفيش حدث سوق النهارده' };
+  if(ms.decided) return { ok:false, msg:'قررت في حدث النهارده خلاص' };
+  if(kind === 'hedge'){
+    if(ev.kind !== 'crisis') return { ok:false, msg:'التحوّط للأزمات بس' };
+    const hc = marketHedgeCost();
+    if(S.wealthUsd < hc) return { ok:false, msg:'رصيدك مش كفاية للتحوّط' };
+    S.wealthUsd -= hc; ms.hedge = true; ms.decided = true; save();
+    return { ok:true, cost: hc, msg:'تحوّطت ✓ — خسارة الحدث اتلغت' };
+  }
+  if(kind === 'invest'){
+    if(ev.kind !== 'boom') return { ok:false, msg:'المضاعفة للطفرات بس' };
+    const ic = marketInvestCost();
+    if(S.wealthUsd < ic) return { ok:false, msg:'رصيدك مش كفاية للاستثمار' };
+    S.wealthUsd -= ic; ms.invest = true; ms.decided = true; save();
+    return { ok:true, cost: ic, msg:'استثمرت في الحدث ✓ — المكسب اتضاعف' };
+  }
+  return { ok:false, msg:'قرار غير معروف' };
+}
 function openBuy(id){
   const it = findItem(id); if(!it || it.price == null) return;
   const buy = buyPrice(it);
@@ -2207,27 +2730,14 @@ function openBuy(id){
     </div>`);
   $('#m-cancel').onclick = closeModal;
   $('#m-partner').onclick = () => {
-    if(S.owned[it.id]){ closeModal(); return; }
-    const cost = buyPrice(it) * 0.55;
-    if(S.wealthUsd < cost){ toast('رصيدك مش كفاية حتى للشراكة', true); closeModal(); return; }
-    S.wealthUsd -= cost;
-    S.rep += Math.ceil(it.rep / 2);
-    S.owned[it.id] = { at: Date.now(), share: 0.5, partner: partnerFor(it.id) };
-    if(it.inc){ S.cycles[it.id] = Date.now() + CYCLE_MS; }
-    S.log.unshift({ t:'buy', name:it.name + ' (شراكة 50%)', amt:cost, at:Date.now() }); S.log = S.log.slice(0,30);
-    save(); closeModal(); render();
-    toast('🤝 شراكة مع ' + partnerFor(it.id) + ': بقت تملك 50% من ' + it.name + ' ودخلك النص');
+    const r = engBuy(id, true); closeModal();
+    if(r.ok) render();
+    toast(r.msg, !r.ok);
   };
   $('#m-confirm').onclick = () => {
-    if(S.owned[it.id]){ closeModal(); return; }
-    if(S.wealthUsd < buyPrice(it)){ toast('رصيدك مش كفاية', true); closeModal(); return; }
-    S.wealthUsd -= buyPrice(it);
-    S.rep += it.rep;
-    S.owned[it.id] = { at: Date.now() };
-    if(it.inc){ S.cycles[it.id] = Date.now() + CYCLE_MS; }
-    S.log.unshift({ t:'buy', name:it.name, amt:buy, at:Date.now() }); S.log = S.log.slice(0,30);
-    save(); closeModal(); render();
-    toast('مبروك! ' + it.name + ' بقت ملكك');
+    const r = engBuy(id, false); closeModal();
+    if(r.ok) render();
+    toast(r.msg, !r.ok);
   };
 }
 function openSell(id){
@@ -2256,21 +2766,14 @@ function openSell(id){
   $('#m-cancel').onclick = closeModal;
   const bo = $('#m-buyout');
   if(bo) bo.onclick = () => {
-    if(S.wealthUsd < buyout){ toast('رصيدك مش كفاية لشراء الحصة', true); return; }
-    S.wealthUsd -= buyout;
-    S.rep += Math.floor(it.rep / 2);
-    S.owned[id] = { at: S.owned[id].at };
-    S.log.unshift({ t:'buy', name:it.name + ' (شراء حصة الشريك)', amt:buyout, at:Date.now() }); S.log = S.log.slice(0,30);
-    save(); closeModal(); render();
-    toast(it.name + ' بقت ملكك بالكامل ✓');
+    const r = engBuyout(id);
+    if(r.ok){ closeModal(); render(); }
+    toast(r.msg, !r.ok);
   };
   $('#m-confirm').onclick = () => {
-    S.wealthUsd += myNet;
-    S.rep = Math.max(0, S.rep - (share < 1 ? Math.ceil(it.rep / 2) : it.rep));
-    delete S.owned[id]; delete S.cycles[id];
-    S.log.unshift({ t:'sell', name:it.name, amt:myNet, at:Date.now() }); S.log = S.log.slice(0,30);
-    save(); closeModal(); render();
-    toast('اتباعت. الصافي ' + fmt(myNet) + '$ في رصيدك');
+    const r = engSell(id);
+    closeModal(); if(r.ok) render();
+    toast(r.msg, !r.ok);
   };
 }
 function openConvert(){
@@ -2292,13 +2795,10 @@ function openConvert(){
     </div>`);
   $('#m-cancel').onclick = closeModal;
   document.querySelectorAll('.cv').forEach(b => b.onclick = () => {
-    const g = +b.dataset.g;
-    const usd = g * GEM_PRICE_USD;
-    if(S.gems < g){ toast('جواهرك مش كفاية', true); return; }
-    S.counters.converts++;
-    S.gems -= g; S.wealthUsd += usd;
-    save(); closeModal(); render();
-    toast('+$ ' + fmt(usd) + ' في رصيدك');
+    const r = engConvert(+b.dataset.g);
+    if(!r.ok){ toast(r.msg, true); return; }
+    closeModal(); render();
+    toast('+$ ' + fmt(r.usd) + ' في رصيدك');
   });
 }
 
@@ -2542,28 +3042,7 @@ function bind(route){
     document.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => openBuy(b.dataset.buy));
     document.querySelectorAll('[data-sell]').forEach(b => b.onclick = () => openSell(b.dataset.sell));
   }
-  if(route === 'map'){
-    const cur = level();
-    document.querySelectorAll('[data-node]').forEach(g => g.onclick = () => {
-      const lvl = +g.dataset.node;
-      const c = chapterOf(lvl), base = c * 10, idx = lvl - base;
-      const target = nodeClickTarget(lvl, cur, S.mapChoices[base + 7] != null);
-      if(target === 'locked'){ toast('مقفل — محتاج توصل للمستوى ' + lvl + ' (عندك ' + cur + ')', true); return; }
-      if(target === 'choice'){ openBranchChoice(base + 7); return; }
-      if(target === 'outcome'){
-        const ch = S.mapChoices[base + 7];
-        toast(ch != null ? 'نتيجة اختيارك: ' + CHAPTERS[c].outcomes[ch] + ' — كمّل المهام عشان تتقدم' : 'بتتحدد بعد ما تختار طريقك');
-        go('tasks');
-        return;
-      }
-      if(target === 'tasks'){ openMission(lvl); return; }
-      toast('مكتملة ✓');
-    });
-    const mm = $('#mm-go'); if(mm) mm.onclick = () => openMission();
-    // auto-scroll to the current node
-    const sc = $('#map-scroll'), curEl = document.querySelector('[data-cur]');
-    if(sc && curEl) sc.scrollTop = Math.max(0, curEl.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - sc.clientHeight * 0.35);
-  }
+  if(route === 'chat') bindChat();
   if(route === 'tasks'){
     document.querySelectorAll('[data-claim]').forEach(b => b.onclick = () => claimTask(b.dataset.claim));
     const dc = $('#daily-claim'); if(dc) dc.onclick = claimDaily;
@@ -2650,10 +3129,6 @@ if(S.started){
   const r = location.hash.replace('#/','');
   go(ROUTES.includes(r) ? r : 'home');
   checkLevelUp(); renderHud();
-  const parked = level();
-  if(parked % 10 === 7 && parked <= 57 && S.mapChoices[parked] == null){
-    setTimeout(() => openBranchChoice(parked), 800);
-  }
 }
 // passive income ticker
 setInterval(() => { tickIncome(); tickStocks(); if(current === 'home' || current === 'empire') render(); }, 30000);

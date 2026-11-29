@@ -1219,3 +1219,41 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .poster-wrap .fight-poster{aspect-ratio:422/211;border-radius:0}
 .poster-wrap.big .poster-names{font-size:15px}
 .poster-wrap .fight-poster.big{aspect-ratio:auto;margin-top:0}
+
+/* ===== المستشار (الشات) ===== */
+.screen.chat-mode{overflow:hidden;display:flex;flex-direction:column;padding-bottom:calc(var(--bar-h) + 26px)}
+.chat{display:flex;flex-direction:column;flex:1;min-height:0;gap:6px}
+.chat-log{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px 6px;scrollbar-width:none}
+.chat-log::-webkit-scrollbar{display:none}
+.cb{max-width:88%;padding:9px 12px;border-radius:14px;font-size:13.5px;line-height:1.65;unicode-bidi:plaintext;overflow-wrap:anywhere;word-break:break-word}
+.cb.b{align-self:flex-start;background:linear-gradient(180deg,#171e2b,#0f141d);border:1px solid rgba(217,180,94,.4);color:var(--text);border-end-start-radius:4px}
+.cb.u{align-self:flex-end;background:linear-gradient(180deg,#f0c968,#c8963a);color:#1b1305;font-weight:700;border-end-end-radius:4px}
+.bp-card{align-self:stretch;background:linear-gradient(180deg,#121a26,#0b1018);border:1px solid var(--panel-border);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.bp-step{border-bottom:1px dashed rgba(217,180,94,.25);padding-bottom:8px;font-size:12.5px;line-height:1.6}
+.bp-step>b{display:block;color:var(--gold-text);font-size:13.5px;margin-bottom:3px}
+.bp-row{display:flex;justify-content:space-between;gap:8px;color:var(--text-muted)}
+.bp-row bdi{color:var(--text);font-weight:700;text-align:end}
+.bp-risk{margin-top:4px;color:#f0c9c4}
+.bp-risk i{font-style:normal;font-weight:800}
+.bp-risk.risk-hi i{color:#ff7a70}.bp-risk.risk-mid i{color:#ffcf6b}.bp-risk.risk-low i{color:#9fe6a0}
+.bp-ret{margin-top:2px;color:#cfe9d0}
+.bp-total{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--gold-dim)}
+.bp-total bdi{color:var(--text)}
+.bp-btns{display:flex;gap:8px}.bp-btns .dark-btn{flex:0 0 32%}.bp-btns .gold-btn{flex:1;width:auto}
+.chat-chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0;scrollbar-width:none;flex:0 0 auto}
+.chat-chips::-webkit-scrollbar{display:none}
+.chat-chip{flex:0 0 auto;white-space:nowrap;background:#141b27;border:1px solid rgba(217,180,94,.45);color:var(--gold-text);border-radius:999px;padding:6px 12px;font:inherit;font-size:12px;cursor:pointer}
+.chat-form{display:flex;gap:8px;align-items:center;flex:0 0 auto}
+.chat-form input{flex:1;min-width:0;background:#0b1018;border:1px solid var(--panel-border);color:var(--text);border-radius:12px;padding:11px 12px;font:inherit;font-size:14px;outline:none;unicode-bidi:plaintext}
+.chat-form .gold-btn{width:auto;flex:0 0 auto;padding:10px 16px}
+/* QA v49: UFC grid on narrow screens */
+.fight-grid,.fights-grid,.fight-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fight-card,.fight-grid>*{min-width:0}
+
+.fight-card{overflow:hidden}
+.poster-wrap{min-width:0;max-width:100%}
+.fight-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cb.typing{display:inline-flex;gap:4px;align-items:center;padding:12px 14px}
+.cb.typing i{width:6px;height:6px;border-radius:50%;background:#e6c273;opacity:.4;animation:tdot 1s infinite}
+.cb.typing i:nth-child(2){animation-delay:.2s}.cb.typing i:nth-child(3){animation-delay:.4s}
+@keyframes tdot{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}

@@ -28,7 +28,7 @@
     const res = { choices: choices.join(','), ok: false, days: 0, errors: [], trace: [], routeErrors: [] };
     const t0 = window.__now();
     let day = 0, lastRep = -1, stale = 0;
-    const routes = ['home','empire','shop','roulette','champs','map','tasks'];
+    const routes = ['home','empire','shop','roulette','champs','chat','tasks'];
     try {
       while(level() < 60 && day < 90){
         day++;
@@ -74,7 +74,7 @@
         while(bought && guard++ < 300){
           bought = false;
           const cand = allItems()
-            .filter(it => !S.owned[it.id] && it.price != null && (it.lvl || 1) <= level() && buyPrice(it) <= S.wealthUsd)
+            .filter(it => !S.owned[it.id] && it.price != null && buyPrice(it) <= S.wealthUsd)
             .sort((a, b) => buyPrice(a) - buyPrice(b))[0];
           if(cand){
             try {
@@ -114,12 +114,6 @@
               btn.click();
               if(S.mapChoices[d] !== choices[c]) res.errors.push('choice not saved ch'+(c+1));
               else res.trace.push('ch'+(c+1)+' -> branch '+choices[c]+' ('+CHAPTERS[c].branches[choices[c]].name+')');
-              // after choosing, exactly one node must be "current" on the map
-              go('map');
-              const hereCount = document.querySelectorAll('.mn-here').length;
-              if(hereCount !== 1) res.errors.push('map shows '+hereCount+' «أنت هنا» tags after ch'+(c+1)+' choice (expected 1)');
-              const curChosen = document.querySelectorAll('.map-node.cur[data-path]').length;
-              if(curChosen > 1) res.errors.push('map shows '+curChosen+' current branch/outcome nodes after ch'+(c+1)+' choice (expected <=1)');
             } catch(e){ res.errors.push('branch ch'+(c+1)+' day '+day+': '+e.message); }
           }
         }
@@ -157,7 +151,7 @@
     for(const r of routes){
       try { go(r); } catch(e){ res.routeErrors.push('final '+r+': '+e.message); }
     }
-    try { go('map'); } catch(e){}
+    try { go('chat'); } catch(e){}
     return res;
   };
 })();

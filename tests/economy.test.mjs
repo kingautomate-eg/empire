@@ -104,7 +104,7 @@ t('gem price is $100', E.GEM_PRICE_USD === 100);
 // 7. One-way conversion: gems -> money only (rule change: no money-to-gems path anywhere)
 t('no money-to-gems copy in app', !src.includes('تحويل دولار لجواهر') && !src.includes('حوّل دولار لجواهر'));
 t('no wealth->gems mutation remains', !/S\.wealthUsd -= [^;]+;\s*S\.gems \+=/.test(src));
-t('gems->money mutation exists', /S\.gems -= g; S\.wealthUsd \+= usd/.test(src));
+t('gems->money mutation exists', /S\.gems -= g; S\.wealthUsd \+= g \* GEM_PRICE_USD/.test(src));
 t('convert modal is gems-to-money', src.includes('تحويل جواهر لدولار'));
 
 // 8. First 3 tasks easy so the decisions map unlocks quickly (first diamond at level 7 => rep 12)
@@ -120,24 +120,10 @@ t('convert modal is gems-to-money', src.includes('تحويل جواهر لدول
   t('first 3 tasks + 1 asset reach the first decision (rep ' + total + ' >= 12)', total >= firstDiamondRep);
 }
 
-// 9. Level missions: every non-fork level 1..60 has a real objective with a positive goal
-{
-  const block = src.match(/const MISSIONS = \{[\s\S]*?\n\};/);
-  t('MISSIONS table exists', !!block);
-  if(block){
-    const keys = new Set([...block[0].matchAll(/^\s*(\d+):\{/gm)].map(m => +m[1]));
-    let missing = [];
-    for(let l = 1; l <= 60; l++){
-      const idx = (l - 1) % 10 + 1;
-      if(idx === 7) continue; // fork levels are the branch choice itself
-      if(!keys.has(l)) missing.push(l);
-    }
-    t('all 54 non-fork levels have missions', missing.length === 0 && keys.size === 54);
-    const goals = [...block[0].matchAll(/g:MS_(?:W|OWN|ALL|CNT|UFC)\(([^)]*)\)/g)].map(m => m[1]);
-    t('every mission goal carries a numeric target', goals.length === 54 && goals.every(g => /\d+/.test(g)));
-  }
-  t('mission completion hook wired into render', /function render\(\)\{[\s\S]{0,120}?checkMissions\(\);/.test(src));
-  t('mission reward is rep 2 + level money', src.includes('function missionReward(l){ return { rep:2, money:levelMoney(l) }; }'));
+// 9. Open progression (chat advisor replaced the map/missions)
+t('missions table removed', !/const MISSIONS = \{/.test(src));
+t('level derives from rep only', src.includes('min(60, 1 + Math.floor(S.rep / 2))') || /function level\(\)\{[^}]*Math\.floor\(S\.rep \/ 2\)/.test(src));
+t('level-up reward capped by net worth', /checkLevelUp[\s\S]{0,900}netWorthUsd\(\)\s*\*\s*0\.05/.test(src));
 }
 
 console.log(fails ? `\n${fails} FAILURES` : '\nall tests passed');

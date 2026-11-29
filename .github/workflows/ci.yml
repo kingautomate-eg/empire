@@ -14,6 +14,8 @@ jobs:
         run: node qa/playthrough.mjs
       - name: Gauntlet (25 varied seeded playthroughs)
         run: node qa/gauntlet.mjs
+      - name: Chat bot cheat and parity checks
+        run: node qa/bot-check.mjs
       - name: Sell modal holding-period tiers
         run: node qa/sell-modal-check.mjs
       - name: First-run and level-60 load checks
