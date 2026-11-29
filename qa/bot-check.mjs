@@ -249,5 +249,11 @@ const CHEATS = [
   ok('safe path pays at most 0.5% net worth (cap 100K)', w2.__ev('S.wealthUsd') <= 1000 + 100000 && w2.__ev('S.wealthUsd') <= 1000 * 1.01 + 50);
   w.close(); w2.close();
 }
+{
+  const w = boot({ wealthUsd: 60000, gems: 0, rep: 6 });
+  w.__ev("chatSend('انصحني')");
+  ok('advice lists cheapest rep per dollar', w.__ev("S.chat[S.chat.length-1].t").includes('أرخص سمعة'));
+  w.close();
+}
 console.log(fails ? fails + ' FAILED' : 'all bot checks passed');
 process.exit(fails ? 1 : 0);

@@ -1878,6 +1878,16 @@ function fmtEta(min){
   if(min < 60 * 36) return 'حوالي ' + (min / 60).toFixed(1) + ' ساعة';
   return 'حوالي ' + (min / 1440).toFixed(1) + ' يوم';
 }
+function repBestLine(){
+  const cash = S.wealthUsd + S.incomePoolUsd; let best = null;
+  for(const sec of Object.values(SHOP)) for(const it of sec.items){
+    if(it.price == null || S.owned[it.id] || !(it.rep > 0)) continue;
+    const buy = buyPrice(it); if(buy > cash) continue;
+    const sc = it.rep / buy; if(!best || sc > best.sc) best = { it, buy, sc };
+  }
+  if(!best) return '';
+  return '\n⭐ أرخص سمعة بالنسبة للفلوس: ' + best.it.name + ' بـ ' + $f(best.buy) + ' يدي +' + best.it.rep + ' سمعة (' + $f(best.buy / best.it.rep) + ' لكل نقطة سمعة)، بس خسارتك لو بعته فورًا كبيرة.';
+}
 function botSaveUpPlan(){
   const inc = monthlyIncomeUsd() + (S.incomePoolUsd > 0 ? 0 : 0); // دخل الدورة (دقيقة)
   const cash = S.wealthUsd + S.incomePoolUsd;
@@ -1895,7 +1905,7 @@ function botSaveUpPlan(){
     lines.push((i + 1) + ') ' + r.it.name + ': ' + $f(r.buy) + ' (ناقصك ' + $f(gap) + ') — ' + (inc > 0 ? 'بدخلك الحالي ' + $f(inc) + ' كل دورة (دقيقة) توصله خلال ' + fmtEta(gap / inc) : 'محتاج دخل الأول') + (r.mon > 0 ? ' · يجيب ' + $f(r.mon) + ' للدورة' : ' · +' + r.it.rep + ' سمعة'));
   });
   lines.push('ومعاك: هدية يومية (جواهر) تتحول لفلوس، وتحصيل الدخل كل دقيقة، والأسهم لو قبلت مخاطرة (مش مضمونة)، وأرخص تبرع بيدي سمعة. الدخل بيتجمع حتى وانت بره اللعبة.');
-  return { reply: lines.join('\n'), chips: ['رصيدي', 'تحصيل الدخل', 'اشتري سهم كوكاكولا', 'اتبرع ببئر'] };
+  return { reply: lines.join('\n') + repBestLine(), chips: ['رصيدي', 'تحصيل الدخل', 'اشتري سهم كوكاكولا', 'اتبرع ببئر'] };
 }
 function botAdvice(budget){
   const rows = [];
@@ -1908,7 +1918,7 @@ function botAdvice(budget){
   const top = rows.slice(0, 3);
   if(!top.length) return botSaveUpPlan();
   const lines = top.map((r, i) => (i + 1) + ') ' + r.it.name + ': ' + $f(r.buy) + '، دخل ' + $f(r.mon) + ' للدورة، استرداد ' + (r.buy / r.mon).toFixed(1) + ' شهر، خسارة لو بعته فورًا ' + Math.round((1 - r.s.net / r.buy) * 100) + '%');
-  return { reply:'أفضل اختيارات بدخل ضمن ' + $f(Math.min(budget, S.wealthUsd)) + ' (مرتبة بأسرع استرداد):\n' + lines.join('\n') + '\nالأرقام تقدير من أسعار اللعبة الحالية. اختار واحد وأنا أحسبلك الصفقة.', chips: top.map(r => 'اشتري ' + r.it.name) };
+  return { reply:'أفضل اختيارات بدخل ضمن ' + $f(Math.min(budget, S.wealthUsd)) + ' (مرتبة بأسرع استرداد):\n' + lines.join('\n') + '\nالأرقام تقدير من أسعار اللعبة الحالية. اختار واحد وأنا أحسبلك الصفقة.' + repBestLine(), chips: top.map(r => 'اشتري ' + r.it.name) };
 }
 function packPlan(steps, errs){
   const kept = [], seen = new Set();
