@@ -735,12 +735,34 @@ function viewSubCard(){
 function openSubFlow(tierId){
   const t = SUB_TIERS.find(x => x.id === tierId);
   if(!t) return;
+  // Step 1: Messenger first. TODO(owner): paste the real Messenger page URL here when Shehab sends it.
+  const MESSENGER_URL = ''; // TODO: رابط صفحة ماسنجر — لسه مستني من المالك
   openModal(`
     <div class="modal-title">${t.name} — <bdi>${fmt(t.price)}</bdi> ج.م / شهر</div>
-    <div class="modal-sub">طريقة الاشتراك:<br>1) ابعتلنا على ماسنجر أو حوّل <bdi>${fmt(t.price)}</bdi> ج.م بمحفظة اتصالات كاش<br>2) المالك يراجع ويبعتلك كود يُستخدم مرة واحدة<br>3) ارجع هنا واضغط «عندي كود» واكتبه</div>
-    <div class="modal-sub gold-dim">رقم المحفظة وصفحة ماسنجر هتتأكد قريبًا — الاشتراك مش متاح لسه في البيتا</div>
-    <div class="modal-btns"><button class="dark-btn" id="m-cancel" type="button">قفل</button></div>`);
+    <div class="modal-sub"><b>الخطوة 1 من 3:</b> كلّمنا على صفحة ماسنجر وقول إنك عايز تشترك في ${t.name}</div>
+    <div class="modal-btns">
+      <button class="gold-btn" id="sub-msg" type="button">فتح صفحة ماسنجر</button>
+      <button class="dark-btn" id="sub-done" type="button">تواصلت على ماسنجر ✓</button>
+      <button class="dark-btn" id="m-cancel" type="button">قفل</button>
+    </div>
+    <div class="modal-sub gold-dim" style="margin-top:6px">رابط الصفحة هيتحدد قريبًا — الزرار شغال فور الإضافة</div>`);
   $('#m-cancel').onclick = closeModal;
+  $('#sub-msg').onclick = () => {
+    if(MESSENGER_URL){ window.open(MESSENGER_URL, '_blank'); }
+    else toast('رابط صفحة ماسنجر لسه بيتأكد — جرّب تاني قريب', true);
+  };
+  $('#sub-done').onclick = () => openSubWalletStep(t);
+}
+function openSubWalletStep(t){
+  // Step 2: wallet number revealed ONLY here, after the player confirmed Messenger contact.
+  openModal(`
+    <div class="modal-title">${t.name} — <bdi>${fmt(t.price)}</bdi> ج.م / شهر</div>
+    <div class="modal-sub"><b>الخطوة 2 من 3:</b> حوّل <bdi>${fmt(t.price)}</bdi> ج.م بمحفظة اتصالات كاش على الرقم ده:</div>
+    <div class="wallet-box"><bdi class="wallet-num">01155390820</bdi><button class="chip-btn sm" id="wallet-copy" type="button">نسخ</button></div>
+    <div class="modal-sub">بعد التحويل ابعت صورة التحويل على ماسنجر.<br><b>الخطوة 3:</b> المالك يراجع ويبعتلك كود يُستخدم مرة واحدة — ارجع هنا واضغط «عندي كود».</div>
+    <div class="modal-btns"><button class="dark-btn" id="m-cancel" type="button">تمام</button></div>`);
+  $('#m-cancel').onclick = closeModal;
+  $('#wallet-copy').onclick = () => { try{ navigator.clipboard.writeText('01155390820'); }catch(e){} toast('الرقم اتنسخ'); };
 }
 
 /* ================= Settings (الإعدادات) ================= */

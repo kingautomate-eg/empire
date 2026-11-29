@@ -639,3 +639,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .map-mission .gold-btn{width:auto !important;flex-shrink:0}
 .mm-txt{min-width:0}
 .mm-txt b,.mm-txt span{white-space:normal;overflow-wrap:anywhere}
+
+/* ---- wallet reveal box ---- */
+.wallet-box{display:flex;align-items:center;justify-content:center;gap:10px;background:#101010;border:1px dashed rgba(212,175,55,.5);border-radius:12px;padding:14px;margin:10px 0}
+.wallet-num{font-size:22px;font-weight:800;letter-spacing:2px;color:#e8c861}
