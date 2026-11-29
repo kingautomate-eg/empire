@@ -194,6 +194,8 @@ const defaultState = () => ({
   kingPass:false,   // legacy -> migrated to sub
   sub:null,          // {tier:'pass'|'plus'|'royal', at}
   mapChoices:{},     // branchLevel -> pathIdx 0..3
+  stocks:{},         // sym -> {qty, avg}
+  stockMkt:{},       // sym -> {px, candles:[[o,h,l,c]...], t}
   lastLevel:0,
   notif:{bets:true, tasks:true, shop:false},
   accCode:'',
@@ -225,7 +227,9 @@ function checkLevelUp(){
     let g = 0;
     for(let x = prev + 1; x <= l; x++) g += levelGems(x);
     S.gems += g; S.lastLevel = l; save();
-    toast('مستوى ' + l + '! جائزة المستوى: +' + fmt(g) + ' جوهرة');
+    toast(l > prev + 1
+      ? 'مستوى ' + l + '! (+' + (l - prev) + ' مستويات) جوائزهم: +' + fmt(g) + ' جوهرة'
+      : 'مستوى ' + l + '! جائزة المستوى: +' + fmt(g) + ' جوهرة');
     // وصلت لقرار مصيري؟ الاختيار بيفتح لوحده — الطريق مش بيكمّل من غيره
     for(let d = 7; d <= 57; d += 10){
       if(prev < d && l >= d && S.mapChoices[d] == null){ openBranchChoice(d); break; }
@@ -1171,11 +1175,11 @@ function propertyMap(ownedItems){
   const placed = [];
   for (const p of pts) placed.push({ x1: p.x - 8, x2: p.x + 8, y1: p.y - 16, y2: p.y + 8 });
   const labelOf = (p) => {
-    const w = Math.max(34, p.it.name.length * 3.6);
+    const w = Math.max(44, p.it.name.length * 4.8);
     const cx = Math.min(Math.max(p.x, w / 2 + 4), 800 - w / 2 - 4);
-    const cands = [p.y - 21, p.y - 33, p.y - 45, p.y + 16, p.y - 57, p.y + 26, p.y - 69, p.y + 36];
+    const cands = [p.y - 24, p.y - 38, p.y - 52, p.y + 18, p.y - 66, p.y + 30, p.y - 80, p.y + 42];
     for (const cy of cands){
-      const box = { x1: cx - w/2, x2: cx + w/2, y1: cy - 8, y2: cy + 2 };
+      const box = { x1: cx - w/2, x2: cx + w/2, y1: cy - 10, y2: cy + 2 };
       if (box.y1 < 3 || box.y2 > 357) continue;
       if (!placed.some(b => box.x1 < b.x2 && box.x2 > b.x1 && box.y1 < b.y2 && box.y2 > b.y1)){
         placed.push(box); return { x: cx, y: cy, direct: cy === p.y - 21 };
@@ -1184,6 +1188,7 @@ function propertyMap(ownedItems){
     placed.push({ x1: cx - w/2, x2: cx + w/2, y1: p.y + 44, y2: p.y + 54 });
     return { x: cx, y: p.y + 46, direct: false };
   };
+  pts.sort((a, b) => toUsd(b.it.price, b.it.cur) - toUsd(a.it.price, a.it.cur));
   const pins = pts.map((p, i) => {
     const top = toUsd(p.it.price, p.it.cur) === maxVal;
     const lp = labelOf(p);
@@ -1266,10 +1271,193 @@ function viewEmpire(){
 
 /* ---- Shop ---- */
 let shopCat = 'houses';
+
+/* ================= Stock Exchange (البورصة) ================= */
+/* أسماء شركات حقيقية بأسعار محاكاة داخل اللعبة — مش أسعار السوق الحقيقية */
+const STOCKS = [
+  { sym:'AAPL', name:'أبل',                 base:232,  vol:0.012, drift:0.0004 },
+  { sym:'TSLA', name:'تسلا',                base:248,  vol:0.028, drift:0.0002 },
+  { sym:'NVDA', name:'إنفيديا',             base:131,  vol:0.030, drift:0.0006 },
+  { sym:'MSFT', name:'مايكروسوفت',          base:428,  vol:0.010, drift:0.0003 },
+  { sym:'AMZN', name:'أمازون',              base:197,  vol:0.016, drift:0.0003 },
+  { sym:'GOOG', name:'ألفابت (جوجل)',        base:176,  vol:0.013, drift:0.0003 },
+  { sym:'META', name:'ميتا',                 base:563,  vol:0.018, drift:0.0003 },
+  { sym:'NFLX', name:'نتفليكس',              base:762,  vol:0.020, drift:0.0004 },
+  { sym:'AMD',  name:'إيه إم دي',            base:138,  vol:0.024, drift:0.0002 },
+  { sym:'2222', name:'أرامكو السعودية',      base:27.4, vol:0.006, drift:0.0001 },
+  { sym:'COMI', name:'CIB — البنك التجاري الدولي', base:1.62, vol:0.009, drift:0.0002 },
+  { sym:'KO',   name:'كوكاكولا',             base:62,   vol:0.005, drift:0.0001 },
+];
+const STOCK_TICK_MS = 20000; // شمعة جديدة كل 20 ثانية
+const CANDLES_MAX = 48;
+function nextCandle(px, vol, drift, rnd){
+  const o = px;
+  const z = (rnd() + rnd() + rnd() - 1.5) / 1.5;
+  const c = Math.max(0.01, px * (1 + drift + vol * z));
+  const h = Math.max(o, c) * (1 + rnd() * vol * 0.5);
+  const l = Math.min(o, c) * (1 - rnd() * vol * 0.5);
+  return [o, h, l, c];
+}
+function stockPL(pos, px){
+  const val = pos.qty * px, cost = pos.qty * pos.avg;
+  return { val: val, cost: cost, pl: val - cost, pct: cost > 0 ? (val - cost) / cost * 100 : 0 };
+}
+function stockBySym(sym){ return STOCKS.find(s => s.sym === sym); }
+function ensureMkt(){
+  const now = Date.now();
+  for(const st of STOCKS){
+    if(!S.stockMkt[st.sym]){
+      // ابني تاريخ 48 شمعة راجع من السعر الأساسي
+      let px = st.base, candles = [];
+      for(let i = 0; i < CANDLES_MAX; i++){ const cd = nextCandle(px, st.vol, st.drift, Math.random); candles.unshift(cd); px = cd[0]; }
+      candles.reverse();
+      S.stockMkt[st.sym] = { px: candles[candles.length - 1][3], candles: candles, t: now };
+    }
+  }
+}
+function tickStocks(){
+  const now = Date.now();
+  ensureMkt();
+  let changed = false;
+  for(const st of STOCKS){
+    const m = S.stockMkt[st.sym];
+    let guard = 0;
+    while(m.t + STOCK_TICK_MS <= now && guard++ < CANDLES_MAX){
+      const cd = nextCandle(m.px, st.vol, st.drift, Math.random);
+      m.candles.push(cd); if(m.candles.length > CANDLES_MAX) m.candles.shift();
+      m.px = cd[3]; m.t += STOCK_TICK_MS; changed = true;
+    }
+    if(now - m.t > CANDLES_MAX * STOCK_TICK_MS) m.t = now; // لا تلحق أكثر من سعة الشارت
+  }
+  if(changed) save();
+}
+function stockPx(sym){ return S.stockMkt[sym] ? S.stockMkt[sym].px : stockBySym(sym).base; }
+function stockChange(sym){
+  const m = S.stockMkt[sym]; if(!m || !m.candles.length) return 0;
+  return (m.px - m.candles[0][0]) / m.candles[0][0] * 100;
+}
+function buyStock(sym, qty){
+  const px = stockPx(sym), cost = qty * px;
+  if(qty <= 0 || S.wealthUsd < cost){ toast('رصيدك مش كفاية', true); return false; }
+  S.wealthUsd -= cost;
+  const pos = S.stocks[sym] || { qty: 0, avg: 0 };
+  pos.avg = (pos.avg * pos.qty + cost) / (pos.qty + qty);
+  pos.qty += qty;
+  S.stocks[sym] = pos;
+  S.log.unshift({ t:'buy', name: stockBySym(sym).name + ' ×' + qty, amt: cost, at: Date.now() }); S.log = S.log.slice(0, 30);
+  save(); render();
+  toast('اشتريت ' + qty + ' سهم ' + stockBySym(sym).name);
+  return true;
+}
+function sellStock(sym, qty){
+  const pos = S.stocks[sym];
+  if(!pos || pos.qty <= 0) return false;
+  qty = Math.min(qty, pos.qty);
+  const px = stockPx(sym), proceeds = qty * px;
+  S.wealthUsd += proceeds;
+  pos.qty -= qty;
+  if(pos.qty <= 0) delete S.stocks[sym];
+  S.log.unshift({ t:'sell', name: stockBySym(sym).name + ' ×' + qty, amt: proceeds, at: Date.now() }); S.log = S.log.slice(0, 30);
+  save(); render();
+  toast('بعت ' + qty + ' سهم — نزلوا في رصيدك');
+  return true;
+}
+function drawCandles(cv, candles, opts){
+  opts = opts || {};
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  if(!candles.length) return;
+  const hi = Math.max.apply(null, candles.map(c => c[1]));
+  const lo = Math.min.apply(null, candles.map(c => c[2]));
+  const rng = (hi - lo) || 1;
+  const y = v => 6 + (hi - v) / rng * (H - 12);
+  const n = candles.length, step = W / n, bw = Math.max(1.5, step * 0.55);
+  candles.forEach((c, i) => {
+    const up = c[3] >= c[0];
+    ctx.strokeStyle = ctx.fillStyle = up ? '#2fd27e' : '#ff5f5f';
+    const x = i * step + step / 2;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, y(c[1])); ctx.lineTo(x, y(c[2])); ctx.stroke();
+    const top = y(Math.max(c[0], c[3])), bot = y(Math.min(c[0], c[3]));
+    ctx.fillRect(x - bw / 2, top, bw, Math.max(1, bot - top));
+  });
+  if(opts.line !== false){
+    const last = candles[candles.length - 1][3];
+    ctx.strokeStyle = 'rgba(212,175,55,.5)'; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(0, y(last)); ctx.lineTo(W, y(last)); ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+let stockSel = 'AAPL', stockQty = 1;
+function viewStocks(){
+  tickStocks();
+  const tabs = shopTabs();
+  const rows = STOCKS.map(st => {
+    const px = stockPx(st.sym), chg = stockChange(st.sym), up = chg >= 0;
+    const pos = S.stocks[st.sym];
+    return `<div class="stk-row ${stockSel === st.sym ? 'sel' : ''}" data-stk="${st.sym}">
+      <div class="stk-id"><b>${st.name}</b><span class="stk-sym">${st.sym}</span></div>
+      <canvas class="stk-spark" data-spark="${st.sym}" width="120" height="36"></canvas>
+      <div class="stk-px"><b class="${up ? 'up' : 'down'}">$ ${fmt(px, 2)}</b><span class="${up ? 'up' : 'down'}"><bdi>${up ? '+' : ''}${chg.toFixed(2)}%</bdi></span></div>
+      ${pos ? `<div class="stk-pos">${pos.qty} سهم</div>` : ''}
+    </div>`;
+  }).join('');
+  const st = stockBySym(stockSel) || STOCKS[0];
+  const m = S.stockMkt[st.sym], px = stockPx(st.sym), chg = stockChange(st.sym), up = chg >= 0;
+  const pos = S.stocks[st.sym];
+  const pl = pos ? stockPL(pos, px) : null;
+  const portfolio = Object.entries(S.stocks).map(([sym, p]) => {
+    const s2 = stockBySym(sym), l = stockPL(p, stockPx(sym));
+    return { s2, p, l };
+  });
+  const totVal = portfolio.reduce((a, x) => a + x.l.val, 0), totCost = portfolio.reduce((a, x) => a + x.l.cost, 0);
+  const totPL = totVal - totCost;
+  return `
+  <div class="panel">
+    <div class="panel-head">
+      <div><div class="panel-title">البورصة <span style="font-size:12px;color:var(--gold-dim)">/ STOCKS</span></div>
+      <div class="panel-sub">أسعار محاكاة بتتحرك مع الوقت · شراء وبيع فوري من رصيدك · AI concept</div></div>
+      <div style="text-align:start"><div class="balance-line">رصيدك</div><b>${money(S.wealthUsd)}</b></div>
+    </div>
+    ${portfolio.length ? `<div class="stk-port">
+      <div class="stk-port-head"><b>محفظتك</b><span class="${totPL >= 0 ? 'up' : 'down'}">${totPL >= 0 ? '+' : ''}${money(Math.abs(totPL)).replace('$ ', totPL >= 0 ? '$ +' : '$ -')} (${totCost ? (totPL / totCost * 100).toFixed(1) : 0}%)</span></div>
+      ${portfolio.map(x => `<div class="stk-port-row">
+        <span>${x.s2.name} × ${x.p.qty}</span>
+        <span>متوسط <bdi>$ ${fmt(x.p.avg, 2)}</bdi> · دلوقتي <bdi>$ ${fmt(x.l.val, 2)}</bdi></span>
+        <b class="${x.l.pl >= 0 ? 'up' : 'down'}">${x.l.pl >= 0 ? '+' : '−'} $ ${fmt(Math.abs(x.l.pl), 2)} (<bdi>${x.l.pct.toFixed(1)}%</bdi>)</b>
+      </div>`).join('')}
+    </div>` : ''}
+    <div class="shop-tabs">${tabs}</div>
+    <div class="stk-detail">
+      <div class="stk-d-head">
+        <div><b class="stk-d-name">${st.name}</b> <span class="stk-sym">${st.sym}</span></div>
+        <div class="stk-d-px ${up ? 'up' : 'down'}">$ ${fmt(px, 2)} <span>${up ? '▲' : '▼'} <bdi>${Math.abs(chg).toFixed(2)}%</bdi></span></div>
+      </div>
+      <canvas id="stk-chart" width="640" height="240"></canvas>
+      ${pl ? `<div class="stk-mine">عندك ${pos.qty} سهم · متوسط شراء <bdi>$ ${fmt(pos.avg, 2)}</bdi> · الربح/الخسارة: <b class="${pl.pl >= 0 ? 'up' : 'down'}">${pl.pl >= 0 ? '+' : '−'} $ ${fmt(Math.abs(pl.pl), 2)} (<bdi>${pl.pct.toFixed(1)}%</bdi>)</b></div>` : ''}
+      <div class="stk-trade">
+        <div class="stk-qty">
+          <button class="step-btn" id="stk-minus" type="button">−</button>
+          <b><bdi>${stockQty}</bdi> سهم</b>
+          <button class="step-btn" id="stk-plus" type="button">+</button>
+        </div>
+        <button class="dark-btn" id="stk-buy" type="button" ${S.wealthUsd < stockQty * px ? 'disabled' : ''}>شراء · $ ${fmt(stockQty * px, 2)}</button>
+        <button class="dark-btn" id="stk-sell" type="button" ${!pos ? 'disabled' : ''}>بيع · $ ${fmt(stockQty * px, 2)}</button>
+      </div>
+    </div>
+    <div class="stk-list">${rows}</div>
+  </div>`;
+}
+
+function shopTabs(){
+  return Object.entries(SHOP).map(([k,v]) =>
+    `<button class="shop-tab ${k===shopCat?'active':''}" data-cat="${k}" type="button">${v.label}</button>`).join('')
+    + `<button class="shop-tab ${shopCat==='stocks'?'active':''}" data-cat="stocks" type="button">البورصة 📈</button>`;
+}
 function viewShop(){
+  if(shopCat === 'stocks') return viewStocks();
   const sec = SHOP[shopCat];
-  const tabs = Object.entries(SHOP).map(([k,v]) =>
-    `<button class="shop-tab ${k===shopCat?'active':''}" data-cat="${k}" type="button">${v.label}</button>`).join('');
+  const tabs = shopTabs();
   const cards = sec.items.map(it => {
     const owned = !!S.owned[it.id];
     const locked = level() < it.lvl;
@@ -1711,6 +1899,26 @@ function bind(route){
   }
   if(route === 'shop'){
     document.querySelectorAll('.shop-tab').forEach(b => b.onclick = () => { shopCat = b.dataset.cat; render(); });
+    if(shopCat === 'stocks'){
+      const dc = $('#stk-chart');
+      if(dc && S.stockMkt[stockSel]) drawCandles(dc, S.stockMkt[stockSel].candles);
+      document.querySelectorAll('[data-spark]').forEach(cv => {
+        const mm = S.stockMkt[cv.dataset.spark];
+        if(mm) drawCandles(cv, mm.candles.slice(-24), { line: false });
+      });
+      document.querySelectorAll('[data-stk]').forEach(r => r.onclick = () => { stockSel = r.dataset.stk; stockQty = 1; render(); });
+      const qm = $('#stk-minus'), qp = $('#stk-plus');
+      if(qm) qm.onclick = () => { stockQty = Math.max(1, stockQty - 1); render(); };
+      if(qp) qp.onclick = () => { stockQty = Math.min(1000, stockQty + 1); render(); };
+      const sb = $('#stk-buy'), ss = $('#stk-sell');
+      if(sb) sb.onclick = () => buyStock(stockSel, stockQty);
+      if(ss) ss.onclick = () => sellStock(stockSel, stockQty);
+      if(window.stTicker) clearInterval(window.stTicker);
+      window.stTicker = setInterval(() => {
+        if(current !== 'shop' || shopCat !== 'stocks'){ clearInterval(window.stTicker); window.stTicker = null; return; }
+        tickStocks(); render();
+      }, 5000);
+    }
     document.querySelectorAll('[data-detail]').forEach(b => b.onclick = () => openDetails(b.dataset.detail));
     document.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => openBuy(b.dataset.buy));
     document.querySelectorAll('[data-sell]').forEach(b => b.onclick = () => openSell(b.dataset.sell));
@@ -1824,4 +2032,4 @@ if(S.started){
   }
 }
 // passive income ticker
-setInterval(() => { tickIncome(); if(current === 'home' || current === 'empire') render(); }, 30000);
+setInterval(() => { tickIncome(); tickStocks(); if(current === 'home' || current === 'empire') render(); }, 30000);

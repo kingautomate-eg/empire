@@ -195,3 +195,21 @@ t('level 60 pays 1,000,000 gems', src.includes("if(l >= 60) return 1000000;"));
 t('level-up pays every crossed level', src.includes('for(let x = prev + 1; x <= l; x++) g += levelGems(x);'));
 // fmt/trim: whole numbers keep their zeros (QA #10)
 t('trim keeps integer zeros', src.includes("s.includes('.') ? s.replace"));
+
+// Stock exchange math (pure)
+const STK = new Function(extract('nextCandle') + '\n' + extract('stockPL') + '\nreturn { nextCandle, stockPL };')();
+{
+  let px = 100;
+  let seq = 0.1;
+  const rnd = () => { seq = (seq * 9301 + 0.21) % 1; return seq; };
+  for(let i = 0; i < 200; i++){
+    const cd = STK.nextCandle(px, 0.03, 0.0003, rnd);
+    t('candle ' + i + ' bounds', cd[1] >= Math.max(cd[0], cd[3]) - 1e-9 && cd[2] <= Math.min(cd[0], cd[3]) + 1e-9 && cd[3] > 0);
+    if(i > 20) break;
+    px = cd[3];
+  }
+  const pl = STK.stockPL({ qty: 10, avg: 100 }, 120);
+  t('stock P/L +20%', pl.pl === 200 && Math.abs(pl.pct - 20) < 1e-9);
+  const pl2 = STK.stockPL({ qty: 5, avg: 200 }, 100);
+  t('stock P/L -50%', pl2.pl === -500 && Math.abs(pl2.pct + 50) < 1e-9);
+}
