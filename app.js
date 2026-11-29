@@ -485,8 +485,10 @@ function viewRoulette(){
       <div class="luck-today">حظّك اليوم<br><b><bdi>${luckToday()}%</bdi></b></div>
     </div>
     <div class="wheel-wrap">
-      <img class="wheel-img" src="wheel.webp" alt="لفّة الحظ">
-      <canvas id="wheel" width="1464" height="701"></canvas>
+      <div class="wheel-stage">
+        <img class="wheel-img" src="wheel.webp" alt="لفّة الحظ">
+        <canvas id="wheel" width="1464" height="701"></canvas>
+      </div>
     </div>
     <div class="rarity-row">
       <div class="rarity-box"><div class="p"><bdi>62%</bdi></div><div class="t">شائع</div></div>
