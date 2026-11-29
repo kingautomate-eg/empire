@@ -1,0 +1,11 @@
+{
+  "name": "empire-game",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/economy.test.mjs && node qa/playthrough.mjs",
+    "test:smoke": "playwright test qa/smoke.spec.mjs"
+  },
+  "dependencies": { "jsdom": "^27.0.0" },
+  "devDependencies": { "@playwright/test": "^1.49.0" }
+}
