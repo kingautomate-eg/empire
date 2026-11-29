@@ -643,3 +643,25 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 /* ---- wallet reveal box ---- */
 .wallet-box{display:flex;align-items:center;justify-content:center;gap:10px;background:#101010;border:1px dashed rgba(212,175,55,.5);border-radius:12px;padding:14px;margin:10px 0}
 .wallet-num{font-size:22px;font-weight:800;letter-spacing:2px;color:#e8c861}
+
+/* ---- product images + market price note ---- */
+.art-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.product-art{position:relative;overflow:hidden}
+.ai-tag{position:absolute;bottom:4px;inset-inline-start:6px;font-size:9px;color:rgba(255,255,255,.55);background:rgba(0,0,0,.45);border-radius:6px;padding:1px 5px;z-index:2}
+.product-mkt{font-size:10px;color:var(--text-muted)}
+
+/* ---- asset timer rows ---- */
+.asset-row{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid rgba(255,255,255,.05);font-size:13px}
+.asset-row:last-child{border-bottom:none}
+.ar-name{flex:1}
+.ar-inc{color:#8fd18f;font-size:11px}
+.ar-timer{font-variant-numeric:tabular-nums;color:#e8c861;font-weight:700;min-width:48px;text-align:end}
+.ar-timer.ready{color:#8fd18f}
+
+/* ---- property map ---- */
+.prop-map{width:100%;border-radius:12px;border:1px solid rgba(212,175,55,.2);margin-top:8px}
+.pm-label{fill:#7a7a6a;font-size:11px}
+.pm-water{fill:#2a4a63;font-size:12px}
+.pp-dot{fill:#d4af37;stroke:#0d0b08;stroke-width:1.5;cursor:pointer}
+.pp-num{fill:#1a1206;font-size:8px;font-weight:700;pointer-events:none}
+.prop-pin{cursor:pointer}

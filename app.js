@@ -16,6 +16,9 @@ const ICONS = {
   bike: '<svg viewBox="0 0 24 24"><circle cx="6" cy="17" r="3.4"/><circle cx="18" cy="17" r="3.4"/><path d="M6 17 9 10h5l4 7M9 10 8 7h3"/></svg>',
   car: '<svg viewBox="0 0 24 24"><path d="M4 16v-3l2-5h12l2 5v3"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/><path d="M2 16h3.5M11 16h3.5M18.5 16H22"/></svg>',
   plane: '<svg viewBox="0 0 24 24"><path d="M2.5 12.5 21 5l-6.5 8L21 15.5l-13-1-2.5 4-1.5-1.5L6 13.5z"/></svg>',
+  phone: '<svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>',
+  laptop: '<svg viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="11" rx="1.5"/><path d="M2 19.5h20"/></svg>',
+  bank: '<svg viewBox="0 0 24 24"><path d="M3 9.5 12 4l9 5.5M4 10v8M8 10v8M12 10v8M16 10v8M20 10v8M2.5 21h19"/></svg>',
   gem: '<svg viewBox="0 0 24 24"><path d="M7 3h10l4 6-9 12L3 9z M3 9h18M12 21 8.5 9l2-6M12 21 15.5 9l-2-6"/></svg>',
   cash: '<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9.5v.01M18 14.5v.01"/></svg>',
   club: '<svg viewBox="0 0 24 24"><path d="M6 3.5h12V9a6 6 0 0 1-12 0z M6 4.5H3.5A2.5 2.5 0 0 0 6.2 9M18 4.5h2.5A2.5 2.5 0 0 1 17.8 9M12 15v3M9 21h6"/></svg>',
@@ -66,12 +69,79 @@ const SHOP = {
     { id:'v13', name:'جت Gulfstream G700',  spec:'طائرات · مدى 13,900 كم',  icon:'plane', kind:'plane', price:80000000, cur:'usd', inc:null, lvl:36, rep:55 },
     { id:'v14', name:'بوينغ BBJ 787',       spec:'طائرات · 40 مقعد VIP',    icon:'plane', kind:'plane', price:400000000,cur:'usd', inc:null, lvl:45, rep:80 },
   ]},
+  phones: { label: 'الهواتف', items: [
+    { id:'p1', name:'ردمي نوت 14',        spec:'شاشة 120Hz · بطارية يومين',   icon:'phone', kind:'phone', price:8500,   cur:'egp', inc:null, lvl:1, rep:1 },
+    { id:'p2', name:'جالاكسي A16',        spec:'كاميرا 50MP · مقاومة مية',    icon:'phone', kind:'phone', price:14000,  cur:'egp', inc:null, lvl:1, rep:1 },
+    { id:'p3', name:'هونر X9c',           spec:'جسم ضد الكسر · شحن سريع',     icon:'phone', kind:'phone', price:21000,  cur:'egp', inc:null, lvl:2, rep:1 },
+    { id:'p4', name:'بيكسل 9a',           spec:'كاميرا AI · تحديثات 7 سنين',  icon:'phone', kind:'phone', price:27000,  cur:'egp', inc:null, lvl:2, rep:1 },
+    { id:'p5', name:'شاومي 14T',          spec:'عدسات لايكا · 144Hz',         icon:'phone', kind:'phone', price:38000,  cur:'egp', inc:null, lvl:3, rep:1 },
+    { id:'p6', name:'آيفون 16',           spec:'شريحة A18 · زر الكاميرا',     icon:'phone', kind:'phone', price:52000,  cur:'egp', inc:null, lvl:3, rep:2 },
+    { id:'p7', name:'جالاكسي S25',        spec:'Snapdragon Elite · Galaxy AI', icon:'phone', kind:'phone', price:68000, cur:'egp', inc:null, lvl:4, rep:2 },
+    { id:'p8', name:'آيفون 17 برو',       spec:'تيتانيوم · تبريد بخاري',      icon:'phone', kind:'phone', price:82000,  cur:'egp', inc:null, lvl:5, rep:2 },
+    { id:'p9', name:'جالاكسي S26 ألترا',  spec:'زوم 100x · قلم S Pen',        icon:'phone', kind:'phone', price:95000,  cur:'egp', inc:null, lvl:5, rep:3 },
+  ]},
+  laptops: { label: 'اللابتوبات', items: [
+    { id:'l1', name:'لينوفو IdeaPad Slim', spec:'Ryzen 5 · شغل خفيف',         icon:'laptop', kind:'laptop', price:450,  cur:'usd', inc:{v:4.5,  u:'usd', per:'شهر', t:'بونص دخل'}, lvl:2, rep:1 },
+    { id:'l2', name:'إتش بي بافيليون 15',  spec:'Core i5 · شاشة IPS',         icon:'laptop', kind:'laptop', price:700,  cur:'usd', inc:{v:7,    u:'usd', per:'شهر', t:'بونص دخل'}, lvl:3, rep:1 },
+    { id:'l3', name:'ديل انسبايرون 14',    spec:'Core Ultra · جسم معدن',      icon:'laptop', kind:'laptop', price:950,  cur:'usd', inc:{v:9.5,  u:'usd', per:'شهر', t:'بونص دخل'}, lvl:4, rep:1 },
+    { id:'l4', name:'أسوس فيفوبوك برو',    spec:'OLED · RTX 4050',            icon:'laptop', kind:'laptop', price:1300, cur:'usd', inc:{v:13,   u:'usd', per:'شهر', t:'بونص دخل'}, lvl:5, rep:1 },
+    { id:'l5', name:'ماك بوك اير M4',      spec:'بطارية 18 ساعة · صامت',      icon:'laptop', kind:'laptop', price:1800, cur:'usd', inc:{v:18,   u:'usd', per:'شهر', t:'بونص دخل'}, lvl:6, rep:2 },
+    { id:'l6', name:'لينوفو ليجيون 5',     spec:'RTX 4070 · تبريد مزدوج',     icon:'laptop', kind:'laptop', price:2400, cur:'usd', inc:{v:24,   u:'usd', per:'شهر', t:'بونص دخل'}, lvl:7, rep:2 },
+    { id:'l7', name:'ماك بوك برو 14 M4',   spec:'شاشة XDR · 24GB رام',        icon:'laptop', kind:'laptop', price:3200, cur:'usd', inc:{v:32,   u:'usd', per:'شهر', t:'بونص دخل'}, lvl:8, rep:2 },
+    { id:'l8', name:'أسوس ROG Strix 18',   spec:'RTX 4080 · 240Hz',           icon:'laptop', kind:'laptop', price:4100, cur:'usd', inc:{v:41,   u:'usd', per:'شهر', t:'بونص دخل'}, lvl:9, rep:3 },
+    { id:'l9', name:'وركستيشن ZBook Fury', spec:'RTX 5000 Ada · 128GB رام',   icon:'laptop', kind:'laptop', price:5500, cur:'usd', inc:{v:55,   u:'usd', per:'شهر', t:'بونص دخل'}, lvl:10, rep:3 },
+  ]},
+  clubs: { label: 'الأندية', items: [
+    { id:'c1',  name:'ريال مدريد',        spec:'إسبانيا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:6600000000, cur:'usd', inc:{v:132000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:45, rep:53 },
+    { id:'c2',  name:'مانشستر سيتي',      spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:5400000000, cur:'usd', inc:{v:113000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:42, rep:43 },
+    { id:'c3',  name:'مانشستر يونايتد',   spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:5100000000, cur:'usd', inc:{v:112000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:41, rep:41 },
+    { id:'c4',  name:'برشلونة',           spec:'إسبانيا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:4900000000, cur:'usd', inc:{v:113000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:40, rep:39 },
+    { id:'c5',  name:'ليفربول',           spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:4700000000, cur:'usd', inc:{v:113000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:39, rep:38 },
+    { id:'c6',  name:'بايرن ميونخ',       spec:'ألمانيا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:4300000000, cur:'usd', inc:{v:108000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:38, rep:34 },
+    { id:'c7',  name:'باريس سان جيرمان',  spec:'فرنسا · قيمة ترانسفرماركت (مرجع)',   icon:'club', kind:'club', price:4100000000, cur:'usd', inc:{v:108000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:37, rep:33 },
+    { id:'c8',  name:'أرسنال',            spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:3900000000, cur:'usd', inc:{v:105000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:36, rep:31 },
+    { id:'c9',  name:'تشيلسي',            spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:3400000000, cur:'usd', inc:{v:96000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:34, rep:27 },
+    { id:'c10', name:'توتنهام',           spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:2900000000, cur:'usd', inc:{v:84000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:32, rep:23 },
+    { id:'c11', name:'يوفنتوس',           spec:'إيطاليا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:2400000000, cur:'usd', inc:{v:72000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:30, rep:19 },
+    { id:'c12', name:'إنتر ميلان',        spec:'إيطاليا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:2200000000, cur:'usd', inc:{v:68000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:29, rep:18 },
+    { id:'c13', name:'إيه سي ميلان',      spec:'إيطاليا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:2000000000, cur:'usd', inc:{v:64000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:28, rep:16 },
+    { id:'c14', name:'بوروسيا دورتموند',  spec:'ألمانيا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:1900000000, cur:'usd', inc:{v:62000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:27, rep:15 },
+    { id:'c15', name:'أتلتيكو مدريد',     spec:'إسبانيا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:1800000000, cur:'usd', inc:{v:60000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:26, rep:14 },
+    { id:'c16', name:'نيوكاسل',           spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:1500000000, cur:'usd', inc:{v:52000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:24, rep:12 },
+    { id:'c17', name:'أستون فيلا',        spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:1200000000, cur:'usd', inc:{v:43000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:22, rep:10 },
+    { id:'c18', name:'وست هام',           spec:'إنجلترا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:1100000000, cur:'usd', inc:{v:40000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:21, rep:9 },
+    { id:'c19', name:'نابولي',            spec:'إيطاليا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:1000000000, cur:'usd', inc:{v:37000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:20, rep:8 },
+    { id:'c20', name:'روما',              spec:'إيطاليا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:950000000,  cur:'usd', inc:{v:36000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:19, rep:8 },
+    { id:'c21', name:'لايبزيج',           spec:'ألمانيا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:900000000,  cur:'usd', inc:{v:35000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:18, rep:7 },
+    { id:'c22', name:'بورتو',             spec:'البرتغال · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:700000000, cur:'usd', inc:{v:29000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:16, rep:6 },
+    { id:'c23', name:'بنفيكا',            spec:'البرتغال · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:650000000, cur:'usd', inc:{v:27000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:15, rep:5 },
+    { id:'c24', name:'أياكس',             spec:'هولندا · قيمة ترانسفرماركت (مرجع)',  icon:'club', kind:'club', price:600000000,  cur:'usd', inc:{v:26000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:14, rep:5 },
+    { id:'c25', name:'سيلتك',             spec:'اسكتلندا · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:500000000, cur:'usd', inc:{v:23000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:13, rep:4 },
+    { id:'c26', name:'الهلال',            spec:'السعودية · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:450000000, cur:'usd', inc:{v:21000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:12, rep:4 },
+    { id:'c27', name:'النصر',             spec:'السعودية · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:400000000, cur:'usd', inc:{v:19000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:11, rep:3 },
+    { id:'c28', name:'الاتحاد',           spec:'السعودية · قيمة ترانسفرماركت (مرجع)', icon:'club', kind:'club', price:350000000, cur:'usd', inc:{v:18000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:10, rep:3 },
+    { id:'c29', name:'الزمالك',           spec:'مصر · قيمة ترانسفرماركت (مرجع)',     icon:'club', kind:'club', price:300000000,  cur:'usd', inc:{v:16000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:9,  rep:2 },
+    { id:'c30', name:'الأهلي',            spec:'مصر · قيمة ترانسفرماركت (مرجع)',     icon:'club', kind:'club', price:280000000,  cur:'usd', inc:{v:15000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:8,  rep:2 },
+    { id:'c31', name:'بيراميدز',          spec:'مصر · قيمة ترانسفرماركت (مرجع)',     icon:'club', kind:'club', price:200000000,  cur:'usd', inc:{v:14000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:7,  rep:2 },
+    { id:'c32', name:'العين',             spec:'الإمارات · القيمة غير متاحة على ترانسفرماركت', icon:'club', kind:'club', price:null, cur:'usd', inc:null, lvl:99, rep:0 },
+  ]},
+  banks: { label: 'البنوك', items: [
+    { id:'b1', name:'جي بي مورجان',        spec:'أمريكا · أرباح 2025: $ 57B (مرجع)',  icon:'bank', kind:'bank', price:910400000000, cur:'usd', inc:{v:9100000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:55, rep:90 },
+    { id:'b2', name:'بنك أوف أمريكا',      spec:'أمريكا · قيمة سوقية (مرجع)',          icon:'bank', kind:'bank', price:380000000000, cur:'usd', inc:{v:4560000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:50, rep:60 },
+    { id:'b3', name:'ICBC الصين',          spec:'الصين · قيمة سوقية (مرجع)',           icon:'bank', kind:'bank', price:330000000000, cur:'usd', inc:{v:4300000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:48, rep:55 },
+    { id:'b4', name:'إتش إس بي سي',        spec:'بريطانيا · قيمة سوقية (مرجع)',        icon:'bank', kind:'bank', price:240000000000, cur:'usd', inc:{v:3400000000, u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:45, rep:45 },
+    { id:'b5', name:'بنك قطر الوطني QNB',  spec:'قطر · قيمة سوقية (مرجع)',             icon:'bank', kind:'bank', price:45000000000,  cur:'usd', inc:{v:810000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:36, rep:25 },
+    { id:'b6', name:'البنك الأهلي المصري', spec:'مصر · قيمة سوقية (مرجع)',             icon:'bank', kind:'bank', price:18000000000,  cur:'usd', inc:{v:396000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:30, rep:15 },
+    { id:'b7', name:'بنك مصر',             spec:'مصر · قيمة سوقية (مرجع)',             icon:'bank', kind:'bank', price:12000000000,  cur:'usd', inc:{v:288000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:27, rep:12 },
+    { id:'b8', name:'البنك التجاري الدولي CIB', spec:'مصر · قيمة سوقية (مرجع)',        icon:'bank', kind:'bank', price:9000000000,   cur:'usd', inc:{v:234000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:24, rep:10 },
+  ]},
 };
 
 // sale loss by kind, fresh ownership (<3 months). {min,max} shown; applied at mid.
 const SALE_LOSS = {
   apt:40, villa:45, palace:50, island:70,
   fsmall:45, fbig:55, bike:40, car:50, plane:60,
+  phone:40, laptop:45, club:55, bank:50,
 };
 const SALE_FEE_PCT = 3;
 
@@ -99,6 +169,7 @@ const defaultState = () => ({
   owned:{},          // id -> {at: timestamp}
   incomePoolUsd:0,   // uncollected income
   lastTick:Date.now(),
+  cycles:{},         // itemId -> readyAt (collection timer per asset)
   spins:[],          // {cat, text, at}
   spinsToday:0,
   ufcBets:{},       // fightId -> {side:'a'|'b', amount, at, status:'live'|'won'|'lost', payout?, net?}
@@ -134,8 +205,9 @@ function checkLevelUp(){
   } else S.lastLevel = Math.max(S.lastLevel || 1, l);
 }
 function toUsd(v, cur){ return cur === 'egp' ? v / EGP_PER_USD : v; }
-function buyPrice(it){ return toUsd(it.price, it.cur) * 1.2; }
+function buyPrice(it){ if(it.price == null) return null; return toUsd(it.price, it.cur) * 1.2; }
 function saleInfo(it){
+  if(it.price == null) return { market:0, loss:0, fee:0, net:0 };
   const market = toUsd(it.price, it.cur);
   const loss = SALE_LOSS[it.kind] || 45;
   const fee = market * (1 - loss/100) * SALE_FEE_PCT/100;
@@ -145,14 +217,28 @@ function saleInfo(it){
 function monthlyIncomeUsd(){
   let m = 0;
   for(const sec of Object.values(SHOP)) for(const it of sec.items){
-    if(S.owned[it.id] && it.inc) m += toUsd(it.inc.v, it.inc.u) / (it.inc.per === 'سنة' ? 12 : 1);
+    if(S.owned[it.id]) m += itemMonthly(it);
   }
   return m;
 }
+/* Collection timer: every income asset runs a visible cycle; when the cycle
+   ends its income drops into the collectable pool and the cycle restarts.
+   CYCLE_MS is a beta pacing constant (one cycle pays one in-game month). */
+const CYCLE_MS = 3 * 60 * 1000;
+function itemMonthly(it){ return it.inc ? toUsd(it.inc.v, it.inc.u) / (it.inc.per === 'سنة' ? 12 : 1) : 0; }
 function tickIncome(){
   const now = Date.now();
-  const mins = (now - (S.lastTick || now)) / 60000;
-  if(mins > 0){ S.incomePoolUsd += monthlyIncomeUsd() * (mins / (30*24*60)); S.lastTick = now; save(); }
+  if(!S.cycles) S.cycles = {};
+  let changed = false;
+  for(const sec of Object.values(SHOP)) for(const it of sec.items){
+    if(!S.owned[it.id] || !it.inc) continue;
+    let ready = S.cycles[it.id];
+    if(!ready){ S.cycles[it.id] = now + CYCLE_MS; changed = true; continue; }
+    while(now >= ready){ S.incomePoolUsd += itemMonthly(it); ready += CYCLE_MS; changed = true; }
+    S.cycles[it.id] = ready;
+  }
+  S.lastTick = now;
+  if(changed) save();
 }
 
 /* ================= Helpers ================= */
@@ -170,15 +256,20 @@ function fmt(n, dp){
 function trim(v, dp){ return v.toFixed(dp).replace(/\.?0+$/,''); }
 function money(usd){ return '<bdi>$ ' + fmt(usd) + '</bdi>'; }
 function priceLine(it){
-  const v = '<bdi>' + Math.round(it.price).toLocaleString('en-US') + '</bdi>';
+  if(it.price == null) return '<span class="cur">—</span>';
+  const buy = it.price * 1.2; // card shows what actually leaves the wallet (market + 20%)
+  const v = '<bdi>' + Math.round(buy).toLocaleString('en-US') + '</bdi>';
+  const market = '<div class="product-mkt">قيمة السوق <bdi>' + Math.round(it.price).toLocaleString('en-US') + '</bdi> ' + (it.cur === 'egp' ? 'ج.م' : '$') + ' + 20%</div>';
   if(it.cur === 'egp'){
-    return v + ' <span class="cur">ج.م</span>';
+    return v + ' <span class="cur">ج.م</span>' + market;
   }
-  return '<span class="cur">$</span> ' + v;
+  return '<span class="cur">$</span> ' + v + market;
 }
 function eqLine(it){
-  if(it.cur === 'egp') return '<div class="product-eq">≈ ' + money(toUsd(it.price,it.cur)) + ' · سعر 50</div>';
-  return '<div class="product-eq">≈ <bdi>' + Math.round(it.price*EGP_PER_USD).toLocaleString('en-US') + '</bdi> ج.م</div>';
+  if(it.price == null) return '';
+  const buy = it.price * 1.2;
+  if(it.cur === 'egp') return '<div class="product-eq">≈ ' + money(toUsd(buy,it.cur)) + ' · سعر 50</div>';
+  return '<div class="product-eq">≈ <bdi>' + Math.round(buy*EGP_PER_USD).toLocaleString('en-US') + '</bdi> ج.م</div>';
 }
 function incLine(it){
   if(!it.inc) return '<div class="product-income">بدون دخل · مركبة</div>';
@@ -937,6 +1028,60 @@ function viewHome(){
 }
 
 /* ---- Empire ---- */
+function hashStr(s){ let h = 0; for(let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+/* Deterministic spot on the property map per asset, zoned by kind. */
+function itemPos(it){
+  const h = hashStr(it.id);
+  const zones = {
+    apt:    [70, 330, 40, 110], villa:  [80, 320, 45, 115], palace: [90, 310, 40, 110], island: [40, 90, 20, 55],
+    fsmall: [50, 190, 175, 235], fbig:  [50, 190, 170, 235],
+    bike:   [230, 350, 155, 205], car:  [225, 355, 150, 205], plane: [315, 375, 25, 65],
+    phone:  [255, 325, 115, 155], laptop:[255, 325, 115, 155],
+    club:   [65, 165, 130, 180], bank:  [185, 265, 90, 140],
+  };
+  const z = zones[it.kind] || [100, 300, 80, 160];
+  const x = z[0] + (h % 1000) / 1000 * (z[1] - z[0]);
+  const y = z[2] + ((h >> 10) % 1000) / 1000 * (z[3] - z[2]);
+  return { x: Math.round(x), y: Math.round(y) };
+}
+function propertyMap(ownedItems){
+  const pins = ownedItems.map((o, i) => {
+    const p = itemPos(o.it);
+    return `<g class="prop-pin" data-pinname="${o.it.name}" data-pinval="${toUsd(o.it.price, o.it.cur)}">
+      <circle cx="${p.x}" cy="${p.y}" r="7" class="pp-dot"/>
+      <text x="${p.x}" y="${p.y + 3}" text-anchor="middle" class="pp-num">${i + 1}</text>
+    </g>`;
+  }).join('');
+  return `<svg class="prop-map" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid meet">
+    <rect width="400" height="260" fill="#0c1117"/>
+    <path d="M 60 0 Q 90 80 55 150 T 85 260 L 35 260 Q 55 160 25 90 T 30 0 Z" fill="#12293b"/>
+    <text x="47" y="140" class="pm-water" transform="rotate(-83 47 140)">النيل</text>
+    <text x="200" y="30" class="pm-label">وسط البلد</text>
+    <text x="290" y="80" class="pm-label">التجمع</text>
+    <text x="140" y="120" class="pm-label">زايد</text>
+    <text x="115" y="255" class="pm-label">المنطقة الصناعية</text>
+    <text x="345" y="20" class="pm-label">المطار</text>
+    <text x="105" y="195" class="pm-label">المدرجات</text>
+    ${pins}
+  </svg>`;
+}
+function assetRows(ownedItems){
+  if(!ownedItems.length) return '';
+  const rows = ownedItems.map(o => {
+    const it = o.it;
+    if(!it.inc) return `<div class="asset-row"><span class="ar-name">${it.name}</span><span class="ar-timer">بدون دخل</span></div>`;
+    const ready = (S.cycles && S.cycles[it.id]) || 0;
+    return `<div class="asset-row" data-asset="${it.id}">
+      <span class="ar-name">${it.name}</span>
+      <span class="ar-inc">+${money(itemMonthly(it))} / دورة</span>
+      <span class="ar-timer cd-t" data-ready="${ready}">--:--</span>
+    </div>`;
+  }).join('');
+  return `<div class="set-card" style="margin-top:12px">
+    <div class="set-title">عدّادات التحصيل <span class="set-sub" style="display:inline">· كل دورة 3 دقايق (ضبط بيتا)</span></div>
+    ${rows}
+  </div>`;
+}
 function viewEmpire(){
   const ownedItems = [];
   for(const sec of Object.values(SHOP)) for(const it of sec.items)
@@ -971,6 +1116,8 @@ function viewEmpire(){
     </div>
     ${ownedItems.length === 0 ? '<div class="soon" style="margin-top:24px"><b>لسه مفيش أصول</b>ابدأ من المتجر — أرخص أصل هو خطوتك الأولى من الشارع.</div>' : sectors}
     ${best ? `<div class="best-project"><span>أغلى أصل</span><b>${best.it.name} · ${money(toUsd(best.it.price,best.it.cur))}</b></div>` : ''}
+    ${assetRows(ownedItems)}
+    ${ownedItems.length ? `<div class="set-card" style="margin-top:12px"><div class="set-title">خريطة الأملاك</div><div class="set-sub">أماكن أصولك على الخريطة · دوس على أي علامة</div>${propertyMap(ownedItems)}</div>` : ''}
   </div>`;
 }
 
@@ -984,11 +1131,13 @@ function viewShop(){
     const owned = !!S.owned[it.id];
     const locked = level() < it.lvl;
     const buy = buyPrice(it);
-    const afford = S.wealthUsd >= buy;
+    const afford = buy != null && S.wealthUsd >= buy;
     return `
     <div class="product">
       <div class="product-art" style="background:${artBg(it.kind)}">
         ${ICONS[it.icon]}
+        <img class="art-img" src="img/items/${it.id}.webp" alt="${it.name} — AI concept" loading="lazy" onerror="this.remove()">
+        <span class="ai-tag">AI concept</span>
         ${owned ? '<span class="owned-chip">مِلكك</span>' : (locked ? `<span class="lvl-chip">مستوى <bdi>${it.lvl}</bdi></span>` : '')}
       </div>
       <div class="product-body">
@@ -1028,6 +1177,8 @@ function artBg(kind){
     fsmall:'linear-gradient(150deg,#26201a,#0d1017)', fbig:'linear-gradient(150deg,#1a2430,#0d1017)',
     bike:'linear-gradient(150deg,#241d20,#0d1017)', car:'linear-gradient(150deg,#152430,#0d1017)',
     plane:'linear-gradient(150deg,#101d2e,#0d1017)',
+    phone:'linear-gradient(150deg,#1c1c26,#0d1017)', laptop:'linear-gradient(150deg,#16202b,#0d1017)',
+    club:'linear-gradient(150deg,#12241a,#0d1017)', bank:'linear-gradient(150deg,#242014,#0d1017)',
   };
   return m[kind] || 'linear-gradient(150deg,#1a2029,#0d1017)';
 }
@@ -1039,7 +1190,7 @@ function findItem(id){
 
 /* ---- Buy / sell modals ---- */
 function openBuy(id){
-  const it = findItem(id); if(!it) return;
+  const it = findItem(id); if(!it || it.price == null) return;
   const buy = buyPrice(it);
   const s = saleInfo(it);
   const payback = it.inc ? (buy / (toUsd(it.inc.v, it.inc.u) / (it.inc.per==='سنة'?12:1))).toFixed(1) : null;
@@ -1065,6 +1216,7 @@ function openBuy(id){
     S.wealthUsd -= buyPrice(it);
     S.rep += it.rep;
     S.owned[it.id] = { at: Date.now() };
+    if(it.inc){ S.cycles[it.id] = Date.now() + CYCLE_MS; }
     S.log.unshift({ t:'buy', name:it.name, amt:buy, at:Date.now() }); S.log = S.log.slice(0,30);
     save(); closeModal(); render();
     toast('مبروك! ' + it.name + ' بقت ملكك');
@@ -1091,7 +1243,7 @@ function openSell(id){
   $('#m-confirm').onclick = () => {
     S.wealthUsd += s.net;
     S.rep = Math.max(0, S.rep - it.rep);
-    delete S.owned[id];
+    delete S.owned[id]; delete S.cycles[id];
     S.log.unshift({ t:'sell', name:it.name, amt:s.net, at:Date.now() }); S.log = S.log.slice(0,30);
     save(); closeModal(); render();
     toast('اتباعت. الصافي ' + fmt(s.net) + '$ في رصيدك');
@@ -1315,6 +1467,27 @@ function bind(route){
       save(); render(); toast('اتحصّل ' + fmt(v) + '$');
     };
     document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+    document.querySelectorAll('.prop-pin').forEach(g => g.onclick = () => {
+      toast(g.dataset.pinname + ' · ' + money(+g.dataset.pinval));
+    });
+  }
+  if(route === 'empire' || route === 'home'){
+    if(window.cdTicker) clearInterval(window.cdTicker);
+    window.cdTicker = setInterval(() => {
+      const els = document.querySelectorAll('.cd-t');
+      if(!els.length){ clearInterval(window.cdTicker); window.cdTicker = null; return; }
+      const now = Date.now();
+      els.forEach(el => {
+        const ready = +el.dataset.ready;
+        if(!ready){ el.textContent = '...'; return; }
+        const left = ready - now;
+        if(left <= 0){ el.textContent = 'جاهز ✓'; el.classList.add('ready'); }
+        else {
+          const s = Math.ceil(left / 1000);
+          el.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+        }
+      });
+    }, 1000);
   }
   if(route === 'shop'){
     document.querySelectorAll('.shop-tab').forEach(b => b.onclick = () => { shopCat = b.dataset.cat; render(); });
@@ -1424,4 +1597,4 @@ if(S.started){
   go(ROUTES.includes(r) ? r : 'home');
 }
 // passive income ticker
-setInterval(() => { tickIncome(); if(current === 'home') render(); }, 30000);
+setInterval(() => { tickIncome(); if(current === 'home' || current === 'empire') render(); }, 30000);
