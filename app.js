@@ -191,6 +191,10 @@ const defaultState = () => ({
   lastBetAt:0,
   counters:{collects:0, converts:0, spins:0, taskClaims:0, stockTrades:0},
   missionsDone:{},     // level -> true (مهمة المستوى اتصرفت)
+  daily:null,          // {streak, last} — هدية الدخول اليومية
+  ach:{},              // achievementId -> timestamp
+  charityDone:{},      // projectId -> timestamp
+  charityDay:'', charityCount:0,
   taskDay:'', taskClaimed:{},
   usedCodes:[],
   kingPass:false,   // legacy -> migrated to sub
@@ -1080,8 +1084,153 @@ function viewTasks(){
         <div class="panel-sub">مهام يومية · بتتجدد كل يوم · المكافآت سمعة وجواهر</div>
       </div>
     </div>
+    ${viewDailyReward()}
     <div class="task-list">${rows}</div>
+    ${viewAchievements()}
+    ${viewCharity()}
   </div>`;
+}
+
+/* ================= Daily reward (هدية اليوم) ================= */
+/* 100 جوهرة كل يوم متواصل، واليوم السابع من السلسلة = 1,000 جوهرة */
+function dailyState(){
+  if(!S.daily) S.daily = { streak:0, last:'' };
+  return S.daily;
+}
+function dailyRewardToday(){ const st = dailyState().streak; return ((st + 1) % 7 === 0) ? 1000 : 100; }
+function viewDailyReward(){
+  const d = dailyState();
+  const today = new Date().toDateString();
+  const claimed = d.last === today;
+  const next = dailyRewardToday();
+  return `<div class="set-card" style="margin-bottom:10px">
+    <div class="set-title">🎁 هدية اليوم</div>
+    <div class="set-sub">ادخل كل يوم وخد هديتك: 100 جوهرة يوميًا، ولو كمّلت 7 أيام ورا بعض اليوم السابع بـ 1,000 جوهرة.</div>
+    <div class="daily-row">
+      <span>سلسلتك: <b><bdi>${d.streak}</bdi> يوم</b> ${d.streak > 0 && !claimed ? '⚠️ متدخلش النهارده = بتتصفر' : ''}</span>
+      ${claimed
+        ? '<span class="owned-chip">اتصرفت النهارده ✓</span>'
+        : `<button class="gold-btn sm" id="daily-claim" type="button">اصرف +<bdi>${fmt(next)}</bdi> جوهرة</button>`}
+    </div>
+  </div>`;
+}
+function claimDaily(){
+  const d = dailyState();
+  const today = new Date().toDateString();
+  if(d.last === today){ toast('صرفت هدية النهارده خلاص — ارجع بكرة', true); return; }
+  const y = new Date(Date.now() - 86400000).toDateString();
+  d.streak = (d.last === y) ? d.streak + 1 : 1;
+  d.last = today;
+  const reward = (d.streak % 7 === 0) ? 1000 : 100;
+  S.gems += reward;
+  save(); render();
+  toast(reward === 1000
+    ? 'أسبوع كامل! 🎉 هدية اليوم السابع: +1,000 جوهرة'
+    : 'هدية اليوم: +100 جوهرة (سلسلة ' + d.streak + (7 - (d.streak % 7) === 1 ? ' — بكرة الـ 1,000!' : ' أيام)'));
+}
+
+/* ================= Achievements (الإنجازات) ================= */
+const ACHIEVEMENTS = [
+  { id:'a1',  icon:'🏠', name:'أول خطوة',      desc:'امتلك أول أصل',                 cond:() => Object.keys(S.owned).length >= 1 },
+  { id:'a2',  icon:'🏗️', name:'تاجر',          desc:'امتلك 10 أصول',                 cond:() => Object.keys(S.owned).length >= 10 },
+  { id:'a3',  icon:'🏙️', name:'إمبراطور عقارات', desc:'امتلك 30 أصل',                cond:() => Object.keys(S.owned).length >= 30 },
+  { id:'a4',  icon:'💵', name:'أول مليون',     desc:'وصّل ثروتك مليون دولار',        cond:() => S.wealthUsd >= 1000000 },
+  { id:'a5',  icon:'💰', name:'مئة مليون',     desc:'وصّل ثروتك 100 مليون',          cond:() => S.wealthUsd >= 100000000 },
+  { id:'a6',  icon:'💎', name:'ملياردير',      desc:'وصّل ثروتك مليار دولار',        cond:() => S.wealthUsd >= 1000000000 },
+  { id:'a7',  icon:'🥊', name:'أول نزال',      desc:'اكسب أول رهان UFC',             cond:() => Object.values(S.ufcBets).filter(b => b.status === 'won').length >= 1 },
+  { id:'a8',  icon:'🏆', name:'وحش الحلبة',    desc:'اكسب 10 رهانات UFC',            cond:() => Object.values(S.ufcBets).filter(b => b.status === 'won').length >= 10 },
+  { id:'a9',  icon:'📈', name:'تاجر السوق',    desc:'نفّذ 10 صفقات أسهم',            cond:() => (S.counters.stockTrades || 0) >= 10 },
+  { id:'a10', icon:'🎰', name:'عجلة الحظ',     desc:'العب الروليت 25 مرة',           cond:() => (S.counters.spins || 0) >= 25 },
+  { id:'a11', icon:'🔥', name:'أسبوع نار',     desc:'سلسلة دخول 7 أيام',             cond:() => dailyState().streak >= 7 },
+  { id:'a12', icon:'🏭', name:'الصنايعي',      desc:'امتلك أول مصنع',                cond:() => Object.keys(S.owned).some(id => { const it = findItem(id); return it && (it.kind === 'fsmall' || it.kind === 'fbig'); }) },
+  { id:'a13', icon:'⚽', name:'رئيس نادي',     desc:'امتلك نادي كورة',               cond:() => Object.keys(S.owned).some(id => { const it = findItem(id); return it && it.kind === 'club'; }) },
+  { id:'a14', icon:'🏦', name:'صاحب بنك',      desc:'امتلك بنك',                     cond:() => Object.keys(S.owned).some(id => { const it = findItem(id); return it && it.kind === 'bank'; }) },
+  { id:'a15', icon:'🏝️', name:'ملك الجزر',     desc:'امتلك جزيرة خاصة',              cond:() => Object.keys(S.owned).some(id => { const it = findItem(id); return it && it.kind === 'island'; }) },
+  { id:'a16', icon:'🤝', name:'يد العون',      desc:'تبرّع لأول مشروع خيري',         cond:() => (S.counters.charity || 0) >= 1 },
+  { id:'a17', icon:'⭐', name:'نصف الطريق',    desc:'وصّل للمستوى 30',               cond:() => level() >= 30 },
+  { id:'a18', icon:'👑', name:'الإمبراطور',    desc:'وصّل للمستوى 60',               cond:() => level() >= 60 },
+];
+function checkAchievements(){
+  if(!S.ach) S.ach = {};
+  let fresh = 0;
+  for(const a of ACHIEVEMENTS){
+    if(!S.ach[a.id] && a.cond()){ S.ach[a.id] = Date.now(); fresh++; toast('إنجاز جديد ' + a.icon + ' ' + a.name); }
+  }
+  if(fresh) save();
+}
+function viewAchievements(){
+  const unlocked = ACHIEVEMENTS.filter(a => S.ach && S.ach[a.id]).length;
+  const grid = ACHIEVEMENTS.map(a => {
+    const on = S.ach && S.ach[a.id];
+    return `<div class="ach ${on ? 'on' : ''}" title="${a.desc}">
+      <span class="ach-icon">${a.icon}</span>
+      <span class="ach-name">${a.name}</span>
+      <span class="ach-desc">${on ? a.desc : '🔒 ' + a.desc}</span>
+    </div>`;
+  }).join('');
+  return `<div class="set-card" style="margin-top:10px">
+    <div class="set-title">الإنجازات <span class="set-sub">(${unlocked} / ${ACHIEVEMENTS.length})</span></div>
+    <div class="ach-grid">${grid}</div>
+  </div>`;
+}
+
+/* ================= Charity (الخير والمشاريع) ================= */
+/* تبرع = سمعة. مشاريع كبيرة لمرة واحدة + تبرع يومي متكرر (حد 3 مرات/يوم) */
+const CHARITY_PROJECTS = [
+  { id:'ch1', name:'بئر مياه لقرية',     costL:3,  rep:2,  desc:'مياه شرب نظيفة لقرية كاملة' },
+  { id:'ch2', name:'ترميم مدرسة',        costL:6,  rep:5,  desc:'فصول جديدة لـ 200 طالب' },
+  { id:'ch3', name:'وحدة غسيل كلوي',     costL:12, rep:10, desc:'أجهزة تنقذ مرضى كل شهر' },
+  { id:'ch4', name:'مستشفى خيري',        costL:20, rep:18, desc:'علاج مجاني لآلاف الأسر' },
+];
+function charityCost(p){ return levelMoney(level()) * p.costL; }
+function viewCharity(){
+  const today = new Date().toDateString();
+  const todayCount = S.charityDay === today ? (S.charityCount || 0) : 0;
+  const projects = CHARITY_PROJECTS.map(p => {
+    const done = S.charityDone && S.charityDone[p.id];
+    const cost = charityCost(p);
+    return `<div class="task-row ${done ? 'claimed' : ''}">
+      <div class="task-info"><b>${p.name}</b><span>${p.desc} · +${p.rep} سمعة</span></div>
+      ${done ? '<span class="owned-chip">تم ✓</span>'
+        : `<button class="gold-btn sm" data-charity="${p.id}" type="button" ${S.wealthUsd >= cost ? '' : 'disabled'}>تبرّع <bdi>$ ${fmt(cost)}</bdi></button>`}
+    </div>`;
+  }).join('');
+  const quickCost = levelMoney(level()) * 2;
+  return `<div class="set-card" style="margin-top:10px">
+    <div class="set-title">🤲 الخير والمشاريع</div>
+    <div class="set-sub">التبرع بيرفع سمعتك في المدينة. التكلفة بتكبر مع مستواك — والسمعة بتفتح مستويات.</div>
+    ${projects}
+    <div class="task-row">
+      <div class="task-info"><b>صدقة اليوم</b><span>+1 سمعة · متاح <bdi>${Math.max(0, 3 - todayCount)}</bdi>/3 النهارده</span></div>
+      <button class="dark-btn sm" id="charity-quick" type="button" ${todayCount < 3 && S.wealthUsd >= quickCost ? '' : 'disabled'}>تبرّع <bdi>$ ${fmt(quickCost)}</bdi></button>
+    </div>
+  </div>`;
+}
+function donateCharity(id){
+  const p = CHARITY_PROJECTS.find(x => x.id === id);
+  if(!p || (S.charityDone && S.charityDone[p.id])) return;
+  const cost = charityCost(p);
+  if(S.wealthUsd < cost){ toast('رصيدك مش كفاية للتبرع ده', true); return; }
+  S.wealthUsd -= cost;
+  S.rep += p.rep;
+  if(!S.charityDone) S.charityDone = {};
+  S.charityDone[p.id] = Date.now();
+  S.counters.charity = (S.counters.charity || 0) + 1;
+  save(); checkLevelUp(); render();
+  toast('تبرعت بـ ' + p.name + ' 🤲 — +' + p.rep + ' سمعة. ربنا يباركلك.');
+}
+function donateQuick(){
+  const today = new Date().toDateString();
+  if(S.charityDay !== today){ S.charityDay = today; S.charityCount = 0; }
+  if((S.charityCount || 0) >= 3){ toast('وصلت للحد اليومي (3 تبرعات)', true); return; }
+  const cost = levelMoney(level()) * 2;
+  if(S.wealthUsd < cost){ toast('رصيدك مش كفاية', true); return; }
+  S.wealthUsd -= cost;
+  S.rep += 1;
+  S.charityCount++;
+  S.counters.charity = (S.counters.charity || 0) + 1;
+  save(); checkLevelUp(); render();
+  toast('صدقتك وصلت 🤲 — +1 سمعة');
 }
 function claimTask(id){
   taskDayReset();
@@ -1308,6 +1457,7 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () =>
 function render(){
   tickIncome();
   checkMissions();
+  checkAchievements();
   checkSub();
   renderHud();
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.route === current));
@@ -2209,6 +2359,9 @@ function bind(route){
   }
   if(route === 'tasks'){
     document.querySelectorAll('[data-claim]').forEach(b => b.onclick = () => claimTask(b.dataset.claim));
+    const dc = $('#daily-claim'); if(dc) dc.onclick = claimDaily;
+    document.querySelectorAll('[data-charity]').forEach(b => b.onclick = () => donateCharity(b.dataset.charity));
+    const cq = $('#charity-quick'); if(cq) cq.onclick = donateQuick;
   }
   if(route === 'settings'){
     const cc = $('#copy-code'); if(cc) cc.onclick = () => { try{ navigator.clipboard.writeText(S.accCode); }catch(e){} toast('الكود اتنسخ'); };

@@ -11031,3 +11031,12 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .br-req{display:block;font-size:11px;opacity:.9;margin:2px 0}
 .br-req.ok{color:#9fe6a0}
 .br-req.no{color:#e88a8a}
+
+/* v37: daily reward, achievements, charity */
+.daily-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:13px}
+.ach-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.ach{background:#131a24;border:1px solid #232c3a;border-radius:12px;padding:8px 6px;text-align:center;opacity:.55}
+.ach.on{opacity:1;border-color:#c8993c66;box-shadow:0 0 12px #c8993c22}
+.ach-icon{font-size:20px;display:block}
+.ach-name{display:block;font-size:12px;font-weight:700;color:#f3d894;margin-top:2px}
+.ach-desc{display:block;font-size:10px;color:#8b95a5;margin-top:2px;line-height:1.4}
