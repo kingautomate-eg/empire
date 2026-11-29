@@ -155,3 +155,22 @@ for (const it of SHOP.landmarks.items) {
   assert(Math.abs(prevRoi - 15) < 0.2, `top laptop ROI ~15% (got ${prevRoi.toFixed(2)})`);
 }
 console.log('ok - balancing ramps (clubs/banks share 20->70%, laptop bonus 6->15%)');
+
+// Branch-map progression (bug 34013274): map must never dead-end after a fork choice.
+const NCT = new Function(extract('nodeClickTarget') + '\nreturn nodeClickTarget;')();
+for(let base = 0; base < 60; base += 10){
+  for(const choice of [0, 1, 2, 3]){
+    // after choosing a path, tapping the current branch/outcome node routes to tasks, not a dead-end toast
+    t(`fork base=${base} choice=${choice}: branch node current -> tasks`, NCT(base + 8, base + 8, true) === 'tasks');
+    t(`fork base=${base} choice=${choice}: outcome node current -> outcome (routes to tasks)`, NCT(base + 9, base + 9, true) === 'outcome');
+    t(`fork base=${base} choice=${choice}: next node still locked`, NCT(base + 10, base + 9, true) === 'locked');
+    t(`fork base=${base} choice=${choice}: diamond done after choice`, NCT(base + 7, base + 9, true) === 'done');
+  }
+  // before choosing, branch nodes reopen the chooser
+  t(`fork base=${base}: diamond at decision level -> choice`, NCT(base + 7, base + 7, false) === 'choice');
+  t(`fork base=${base}: branch node without choice -> choice`, NCT(base + 8, base + 8, false) === 'choice');
+}
+// linear chain still routes current node to tasks, past nodes to done
+t('linear current -> tasks', NCT(5, 5, false) === 'tasks');
+t('linear past -> done', NCT(3, 5, false) === 'done');
+t('converge current -> tasks', NCT(10, 10, true) === 'tasks');

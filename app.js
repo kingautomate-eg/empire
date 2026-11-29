@@ -599,6 +599,15 @@ const CHAPTERS = [
 ];
 const CH_XS = [55, 145, 255, 345];
 function chapterOf(l){ return Math.min(5, Math.floor((l - 1) / 10)); }
+// أين يقود الضغط على نود في خريطة التفرع: locked | choice | tasks | outcome | done
+function nodeClickTarget(lvl, cur, choiceMade){
+  if(lvl > cur) return 'locked';
+  const idx = (lvl - 1) % 10 + 1;
+  if(idx === 7) return choiceMade ? 'done' : 'choice';               // المعين: القرار المصيري
+  if(idx === 8) return choiceMade ? (lvl === cur ? 'tasks' : 'done') : 'choice'; // نود الطريق
+  if(idx === 9) return lvl === cur ? 'outcome' : 'done';             // نود النتيجة
+  return lvl === cur ? 'tasks' : 'done';
+}
 function nodeState(l, cur){
   if(l < cur) return 'done';
   if(l === cur) return 'cur';
@@ -607,7 +616,8 @@ function nodeState(l, cur){
 function mapNode(lvl, x, y, name, opts){
   opts = opts || {};
   const cur = level();
-  const st = nodeState(lvl, cur);
+  let st = nodeState(lvl, cur);
+  if(opts.dim && st === 'cur') st = 'locked'; // المسارات غير المختارة لا تكون حالية أبدًا
   const r = st === 'cur' ? 23 : 16;
   const inner = st === 'done' ? '<text class="mn-txt" x="'+x+'" y="'+(y+5)+'" text-anchor="middle">✓</text>'
     : '<text class="mn-txt" x="'+x+'" y="'+(y+5)+'" text-anchor="middle"><tspan>'+lvl+'</tspan></text>';
@@ -679,7 +689,7 @@ function viewMap(){
   if(idx <= 6) mission = ch.missions[idx - 1];
   else if(idx === 7) mission = 'قرار مصيري';
   else if(idx === 8) mission = S.mapChoices[base + 7] != null ? ch.branches[S.mapChoices[base + 7]].name : 'اختر طريقك';
-  else if(idx === 9) mission = S.mapChoices[base + 7] != null ? ch.outcomes[S.mapChoices[base + 7]] : 'نتيجة اختيارك';
+  else if(idx === 9) mission = S.mapChoices[base + 7] != null ? ch.outcomes[S.mapChoices[base + 7]] + ' — كمّل مهام عشان تتقدم' : 'نتيجة اختيارك';
   else mission = ch.converge;
   const nextDia = base + 7;
   const hint = cur < nextDia ? 'أتممها لتفتح «قرار مصيري» عند المستوى ' + nextDia : (idx === 7 ? 'اختار طريقك — كل طريق له مخاطرة وعائد معلن' : 'كمّل على طريقك للمستوى الجاي');
@@ -1671,14 +1681,16 @@ function bind(route){
     document.querySelectorAll('[data-node]').forEach(g => g.onclick = () => {
       const lvl = +g.dataset.node;
       const c = chapterOf(lvl), base = c * 10, idx = lvl - base;
-      if(lvl > cur){ toast('مقفل — محتاج توصل للمستوى ' + lvl + ' (عندك ' + cur + ')', true); return; }
-      if(idx === 7 || idx === 8){ openBranchChoice(base + 7); return; }
-      if(idx === 9){
+      const target = nodeClickTarget(lvl, cur, S.mapChoices[base + 7] != null);
+      if(target === 'locked'){ toast('مقفل — محتاج توصل للمستوى ' + lvl + ' (عندك ' + cur + ')', true); return; }
+      if(target === 'choice'){ openBranchChoice(base + 7); return; }
+      if(target === 'outcome'){
         const ch = S.mapChoices[base + 7];
-        toast(ch != null ? 'نتيجة اختيارك: ' + CHAPTERS[c].outcomes[ch] : 'بتتحدد بعد ما تختار طريقك');
+        toast(ch != null ? 'نتيجة اختيارك: ' + CHAPTERS[c].outcomes[ch] + ' — كمّل المهام عشان تتقدم' : 'بتتحدد بعد ما تختار طريقك');
+        go('tasks');
         return;
       }
-      if(lvl === cur){ go('tasks'); return; }
+      if(target === 'tasks'){ go('tasks'); return; }
       toast('مكتملة ✓');
     });
     const mm = $('#mm-go'); if(mm) mm.onclick = () => go('tasks');
