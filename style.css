@@ -631,3 +631,11 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .br-card span{font-size:12px;color:#cbb}
 .br-reward{color:#8fd18f !important}
 .risk-hi{color:#e88}.risk-mid{color:#e8c861}.risk-low{color:#8fd18f}
+
+/* ---- map width fixes ---- */
+.map-svg{max-width:430px;margin:0 auto}
+.chapter-banner{max-width:430px;margin:0 auto}
+.map-legend{max-width:430px;margin:6px auto 10px}
+.map-mission .gold-btn{width:auto !important;flex-shrink:0}
+.mm-txt{min-width:0}
+.mm-txt b,.mm-txt span{white-space:normal;overflow-wrap:anywhere}

@@ -488,9 +488,15 @@ function mapNode(lvl, x, y, name, opts){
     : '<text class="mn-txt" x="'+x+'" y="'+(y+5)+'" text-anchor="middle"><tspan>'+lvl+'</tspan></text>';
   const curTag = st === 'cur' ? '<text class="mn-here" x="'+x+'" y="'+(y-32)+'" text-anchor="middle">أنت هنا</text>' : '';
   const dimCls = opts.dim ? ' dim' : '';
-  const label = opts.labelBelow
-    ? '<text class="mn-name below" x="'+x+'" y="'+(y+r+16)+'" text-anchor="middle">'+name+'</text>'
-    : '<text class="mn-name" x="'+(x+r+9)+'" y="'+(y+4)+'">'+name+'</text>';
+  let label;
+  if(opts.labelBelow){
+    label = '<text class="mn-name below" x="'+x+'" y="'+(y+r+16)+'" text-anchor="middle">'+name+'</text>';
+  } else if(opts.side === 'left'){
+    // Arabic RTL: anchor start = visual right edge, so text extends left away from node
+    label = '<text class="mn-name" x="'+(x-r-9)+'" y="'+(y+4)+'" text-anchor="start">'+name+'</text>';
+  } else {
+    label = '<text class="mn-name" x="'+(x+r+9)+'" y="'+(y+4)+'" text-anchor="end">'+name+'</text>';
+  }
   return '<g class="map-node '+st+dimCls+'" data-node="'+lvl+'"'+(opts.path!=null?' data-path="'+opts.path+'"':'')+(st==='cur'?' data-cur="1"':'')+'>'
     + '<circle class="mn-ring" cx="'+x+'" cy="'+y+'" r="'+r+'"/>' + inner + curTag + label + '</g>';
 }
@@ -503,7 +509,7 @@ function mapDiamond(lvl, x, y, cur){
   return '<g class="map-node diamond '+st+'" data-node="'+lvl+'"'+(st==='cur'?' data-cur="1"':'')+'>'
     + '<polygon class="mn-diamond" points="'+pts+'"/>'
     + '<text class="mn-txt" x="'+x+'" y="'+(y+6)+'" text-anchor="middle">'+mark+'</text>' + curTag
-    + '<text class="mn-name" x="'+(x+s+9)+'" y="'+(y+4)+'">قرار مصيري</text></g>';
+    + '<text class="mn-name" x="'+(x+s+9)+'" y="'+(y+4)+'" text-anchor="end">قرار مصيري</text></g>';
 }
 function viewMap(){
   const cur = level();
@@ -535,7 +541,7 @@ function viewMap(){
     // linear chain base+6 .. base+1 (top to bottom)
     for(let i = 6; i >= 1; i--){
       const y = LIN0 + (6 - i) * LIN_STEP;
-      s += mapNode(base + i, 200, y, ch.missions[i - 1]);
+      s += mapNode(base + i, 200, y, ch.missions[i - 1], { side: i % 2 ? 'left' : 'right' });
       if(i < 6) s += '<line class="mn-link" x1="200" y1="'+(y - LIN_STEP + 16)+'" x2="200" y2="'+(y - 16)+'"/>';
       else s += '<line class="mn-link" x1="200" y1="'+(DIA + 24)+'" x2="200" y2="'+(y - 16)+'"/>';
     }
