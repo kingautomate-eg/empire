@@ -569,3 +569,65 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 }
 .set-card.danger{border-color:rgba(238,136,136,.25);text-align:center}
 .log-tag{font-size:9px;font-weight:700;color:var(--gold-text2);background:rgba(212,175,55,.12);border-radius:8px;padding:1px 6px}
+
+/* ---- Subscriptions (3 tiers) ---- */
+.sub-tier{border:1px solid rgba(212,175,55,.22);border-radius:14px;padding:12px;margin-top:10px}
+.sub-tier.on{border-color:#d4af37;background:rgba(212,175,55,.07)}
+.sub-tier-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sub-price{color:#d4af37;font-weight:700}
+.sub-perks{margin:8px 0 10px;padding-inline-start:18px;color:#cbb; font-size:13px;line-height:1.9}
+.sub-on{color:#8fd18f;font-size:13px}
+.gold-dim{color:#caa64a}
+
+/* ---- Champs tabs + leaderboard ---- */
+.champs-tabs{display:flex;gap:8px;margin-bottom:10px}
+.champs-tab{flex:1;padding:9px;border-radius:12px;border:1px solid rgba(212,175,55,.3);background:#141414;color:#cbb;font-family:inherit;font-size:14px;cursor:pointer}
+.champs-tab.on{background:linear-gradient(180deg,#e8c861,#b8912e);color:#1a1206;font-weight:700}
+.lb-row{display:flex;align-items:center;gap:10px;padding:10px 6px;border-bottom:1px solid rgba(255,255,255,.06)}
+.lb-row.me{margin-top:10px;border:1px solid #d4af37;border-radius:12px;background:rgba(212,175,55,.08)}
+.lb-rank{width:34px;height:34px;min-width:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#cbb}
+.lb-rank.gold{background:radial-gradient(circle at 35% 30%,#ffe9a0,#d4af37 60%,#8a6b1d)}
+.lb-rank.silver{background:radial-gradient(circle at 35% 30%,#fff,#c9c9c9 60%,#7d7d7d)}
+.lb-rank.bronze{background:radial-gradient(circle at 35% 30%,#f0c090,#b0703a 60%,#6e421f)}
+.lb-name{flex:1}
+.lb-wealth{color:#d4af37;font-weight:700}
+.you-chip{background:#d4af37;color:#1a1206;border-radius:8px;padding:1px 8px;font-size:11px;font-weight:700;margin-inline-start:6px}
+
+/* ---- Branching level map ---- */
+.map-panel{padding-bottom:0}
+.map-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#cbb;margin:6px 0 10px}
+.lg-dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-inline-end:5px;vertical-align:-1px}
+.lg-dot.done{background:#d4af37}
+.lg-dot.cur{border:2px solid #d4af37;background:transparent}
+.lg-dot.locked{background:#3a3a3a}
+.lg-dia{display:inline-block;width:11px;height:11px;background:transparent;border:2px solid #d4af37;transform:rotate(45deg);margin-inline-end:6px;vertical-align:-1px}
+.map-scroll{max-height:56vh;overflow-y:auto;border-radius:14px;background:radial-gradient(ellipse at 50% 100%,#241c10 0%,#0d0b08 60%);border:1px solid rgba(212,175,55,.15);-webkit-overflow-scrolling:touch}
+.map-chapter{padding:8px 4px 0}
+.chapter-banner{text-align:center;color:#e8c861;font-weight:700;font-size:14px;padding:10px 0 2px}
+.chapter-banner span{color:#8a7a4a;font-weight:400;font-size:12px}
+.map-svg{width:100%;display:block}
+.map-node{cursor:pointer}
+.mn-ring{fill:#202020;stroke:#4a4a4a;stroke-width:2}
+.map-node.done .mn-ring{fill:#d4af37;stroke:#f0d67c}
+.map-node.cur .mn-ring{fill:#141414;stroke:#e8c861;stroke-width:3;filter:drop-shadow(0 0 6px rgba(232,200,97,.7))}
+.map-node.dim{opacity:.28}
+.mn-diamond{fill:#141414;stroke:#d4af37;stroke-width:2.5}
+.map-node.done .mn-diamond{fill:#d4af37}
+.mn-txt{fill:#0d0b08;font-weight:700;font-size:13px;pointer-events:none}
+.map-node.locked .mn-txt,.map-node.cur .mn-txt{fill:#d4af37}
+.map-node.done .mn-txt{fill:#1a1206}
+.mn-name{fill:#cbb;font-size:12px}
+.mn-name.below{font-size:10.5px;fill:#a99}
+.mn-here{fill:#e8c861;font-size:11px;font-weight:700}
+.mn-link{stroke:rgba(212,175,55,.55);stroke-width:2;fill:none}
+.map-mission{position:sticky;bottom:0;display:flex;align-items:center;gap:10px;background:linear-gradient(180deg,rgba(20,16,8,.6),#14100a 30%);border-top:1px solid rgba(212,175,55,.3);padding:12px 4px 14px;margin-top:6px}
+.mm-txt{flex:1;display:flex;flex-direction:column;gap:2px}
+.mm-txt span{font-size:12px;color:#cbb}
+
+/* ---- Branch choice modal ---- */
+.br-grid{display:grid;gap:8px;margin-top:10px}
+.br-card{text-align:right;background:#141414;border:1px solid rgba(212,175,55,.3);border-radius:12px;padding:10px 12px;color:#eee;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;gap:3px}
+.br-card:active{border-color:#d4af37}
+.br-card span{font-size:12px;color:#cbb}
+.br-reward{color:#8fd18f !important}
+.risk-hi{color:#e88}.risk-mid{color:#e8c861}.risk-low{color:#8fd18f}

@@ -105,13 +105,18 @@ const defaultState = () => ({
   lastBetAt:0,
   counters:{collects:0, converts:0},
   taskDay:'', taskClaimed:{},
-  kingPass:false,
+  kingPass:false,   // legacy -> migrated to sub
+  sub:null,          // {tier:'pass'|'plus'|'royal', at}
+  mapChoices:{},     // branchLevel -> pathIdx 0..3
+  lastLevel:0,
   notif:{bets:true, tasks:true, shop:false},
   accCode:'',
   log:[],            // {t:'buy'|'sell'|'bet-win'|'bet-loss', name, amt, at}
 });
 let S = load();
 if(!S.accCode){ S.accCode = 'EMP-' + Math.floor(100000 + Math.random()*900000); save(); }
+if(S.kingPass && !S.sub){ S.sub = { tier:'pass', at:Date.now() }; }
+if(!S.lastLevel){ S.lastLevel = level(); }
 function load(){
   try{ const raw = localStorage.getItem(SAVE_KEY); if(raw){ return Object.assign(defaultState(), JSON.parse(raw)); } }catch(e){}
   return defaultState();
@@ -119,6 +124,15 @@ function load(){
 function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
 
 function level(){ return Math.min(60, 1 + Math.floor(S.rep / 2)); }
+function levelGems(l){ return Math.round(1000 * Math.pow(1.12, l-1) / 50) * 50; }
+function checkLevelUp(){
+  const l = level();
+  if(l > (S.lastLevel || 1)){
+    const g = levelGems(l);
+    S.gems += g; S.lastLevel = l; save();
+    toast('مستوى ' + l + '! جائزة المستوى: +' + fmt(g) + ' جوهرة');
+  } else S.lastLevel = Math.max(S.lastLevel || 1, l);
+}
 function toUsd(v, cur){ return cur === 'egp' ? v / EGP_PER_USD : v; }
 function buyPrice(it){ return toUsd(it.price, it.cur) * 1.2; }
 function saleInfo(it){
@@ -204,7 +218,7 @@ const FIGHTS = [
 ];
 const BET_MIN = 100000, BET_CAP = 1000000, BET_STEP = 100000;
 const COOLDOWN_MS = 30000, FIGHT_MS = 18000;
-let champsSel = { fightId:null, side:null, amount:BET_MIN };
+let champsSel = { tab:'fights', fightId:null, side:null, amount:BET_MIN };
 let ufcTicker = null;
 
 const favSide = f => f.a.odds < f.b.odds ? 'a' : 'b';
@@ -282,7 +296,12 @@ function fighterStats(p){
 }
 
 function viewChamps(){
-  if(champsSel.fightId) return viewFightDetail(fightById(champsSel.fightId));
+  const tabs = `<div class="champs-tabs">
+    <button class="champs-tab ${champsSel.tab==='fights'?'on':''}" data-ctab="fights" type="button">النزالات</button>
+    <button class="champs-tab ${champsSel.tab==='board'?'on':''}" data-ctab="board" type="button">المتصدرين</button>
+  </div>`;
+  if(champsSel.tab === 'board') return tabs + viewLeaderboard();
+  if(champsSel.fightId) return tabs + viewFightDetail(fightById(champsSel.fightId));
   const cards = FIGHTS.map(f => {
     const fav = favSide(f);
     const bet = S.ufcBets[f.id];
@@ -297,7 +316,7 @@ function viewChamps(){
       </div>
     </div>`;
   }).join('');
-  return `
+  return tabs + `
   <div class="panel">
     <div class="panel-head">
       <div>
@@ -399,33 +418,223 @@ function mapSectors(){
     return { key, label: sec.label, min: Math.min(...lvls), max: Math.max(...lvls), count: sec.items.length };
   });
 }
+/* ================= Level Map (الخريطة) ================= */
+/* Chapters: 6 x 10 levels. Per chapter: 6 linear missions, diamond decision (قرار مصيري),
+   4 branch paths, 4 outcomes, converge node. Branch metadata follows the rules doc:
+   every path shows its risk and what it depends on; the information path pays best. */
+const CHAPTERS = [
+  { name:'البداية', missions:['أول شقة','أول عربية','شغلانة جانبية','سمعة المنطقة','أول محل','شبكة معارف'],
+    converge:'رأس المال الأول',
+    branches:[
+      { name:'قرض سريع',     risk:'عالية',  dep:'رأس مال', reward:'+150 جوهرة', gems:150 },
+      { name:'شراكة صغيرة',  risk:'وسط',    dep:'سمعة',    reward:'+100 جوهرة', gems:100 },
+      { name:'توفير صبور',   risk:'منخفضة', dep:'رأس مال', reward:'+50 جوهرة',  gems:50 },
+      { name:'معلومات السوق', risk:'وسط',   dep:'معلومات', reward:'+200 جوهرة', gems:200 } ],
+    outcomes:['سداد مبكر','شريك موثوق','مدخرات آمنة','صفقة مدروسة'] },
+  { name:'الصعود', missions:['أول شركة','توظيف فريق','عقود توريد','مكتب جديد','توسعة المخزن','حملة إعلانات'],
+    converge:'فرع تاني',
+    branches:[
+      { name:'اقتحام سوق جديد', risk:'عالية',  dep:'تسليح',   reward:'+150 جوهرة', gems:150 },
+      { name:'تحالف تجاري',     risk:'منخفضة', dep:'سمعة',    reward:'+50 جوهرة',  gems:50 },
+      { name:'شراء منافس',      risk:'وسط',    dep:'رأس مال', reward:'+100 جوهرة', gems:100 },
+      { name:'دراسة المنافسين', risk:'وسط',    dep:'معلومات', reward:'+200 جوهرة', gems:200 } ],
+    outcomes:['حصة سوقية','عقود كبرى','احتكار صغير','تفوق استراتيجي'] },
+  { name:'التوسع', missions:['صفقة العقارات','أسطول النقل','سلسلة محلات','عقد حكومي','ميناء صغير','علامة تجارية'],
+    converge:'بناء أول فندق',
+    branches:[
+      { name:'قرض بنكي ضخم',  risk:'عالية',  dep:'رأس مال', reward:'+150 جوهرة', gems:150 },
+      { name:'شراكة دولية',   risk:'وسط',    dep:'سمعة',    reward:'+100 جوهرة', gems:100 },
+      { name:'توسع حذر',      risk:'منخفضة', dep:'رأس مال', reward:'+50 جوهرة',  gems:50 },
+      { name:'شبكة معلومات',  risk:'وسط',    dep:'معلومات', reward:'+200 جوهرة', gems:200 } ],
+    outcomes:['ديون متراكمة','أسواق جديدة','نمو ثابت','ضربة استخباراتية'] },
+  { name:'الصراع الكبير', missions:['أول يخت','صفقة اليخوت','توسيع الأسطول','بناء الفنادق','حماية الإمبراطورية','عقد استراتيجي'],
+    converge:'السيطرة على الحي',
+    branches:[
+      { name:'صفقة سرية',   risk:'وسط',    dep:'معلومات', reward:'+200 جوهرة', gems:200 },
+      { name:'تحالف الحي',  risk:'منخفضة', dep:'سمعة',    reward:'+50 جوهرة',  gems:50 },
+      { name:'رشوة الحراس', risk:'وسط',    dep:'رأس مال', reward:'+100 جوهرة', gems:100 },
+      { name:'اقتحام المخزن', risk:'عالية', dep:'تسليح',   reward:'+150 جوهرة', gems:150 } ],
+    outcomes:['ابتزاز بالمعلومات','مشاركة الغنيمة','شراء الولاءات','مواجهة الزعيم'] },
+  { name:'الهيمنة', missions:['عاصمة جديدة','صفقة دولية','بنك خاص','جزيرة خاصة','نادي المليارديرات','إمبراطورية إعلامية'],
+    converge:'قمة المدينة',
+    branches:[
+      { name:'صفقة القرن',    risk:'وسط',    dep:'معلومات', reward:'+200 جوهرة', gems:200 },
+      { name:'تحالف العائلات', risk:'منخفضة', dep:'سمعة',    reward:'+50 جوهرة',  gems:50 },
+      { name:'شراء الذمم',    risk:'وسط',    dep:'رأس مال', reward:'+100 جوهرة', gems:100 },
+      { name:'حرب اقتصادية',  risk:'عالية',  dep:'تسليح',   reward:'+150 جوهرة', gems:150 } ],
+    outcomes:['تاج الصفقات','ولاء العائلات','جيش المحامين','سحق المنافسين'] },
+  { name:'العرش', missions:['قمة العالم','إمبراطورية عالمية','مجلس الأعمال','أسطول الطائرات','جزر الإمبراطور','الإرث'],
+    converge:'المدينة الذهبية',
+    branches:[
+      { name:'وصية العرش',    risk:'وسط',    dep:'معلومات', reward:'+200 جوهرة', gems:200 },
+      { name:'مجلس الإدارة',  risk:'منخفضة', dep:'سمعة',    reward:'+50 جوهرة',  gems:50 },
+      { name:'صندوق سيادي',   risk:'وسط',    dep:'رأس مال', reward:'+100 جوهرة', gems:100 },
+      { name:'المقامرة الكبرى', risk:'عالية', dep:'حظ محسوب', reward:'+150 جوهرة', gems:150 } ],
+    outcomes:['أسطورة حية','سلالة حاكمة','أغنى رجل','كل شيء أو لا شيء'] },
+];
+const CH_XS = [55, 145, 255, 345];
+function chapterOf(l){ return Math.min(5, Math.floor((l - 1) / 10)); }
+function nodeState(l, cur){
+  if(l < cur) return 'done';
+  if(l === cur) return 'cur';
+  return 'locked';
+}
+function mapNode(lvl, x, y, name, opts){
+  opts = opts || {};
+  const cur = level();
+  const st = nodeState(lvl, cur);
+  const r = st === 'cur' ? 23 : 16;
+  const inner = st === 'done' ? '<text class="mn-txt" x="'+x+'" y="'+(y+5)+'" text-anchor="middle">✓</text>'
+    : '<text class="mn-txt" x="'+x+'" y="'+(y+5)+'" text-anchor="middle"><tspan>'+lvl+'</tspan></text>';
+  const curTag = st === 'cur' ? '<text class="mn-here" x="'+x+'" y="'+(y-32)+'" text-anchor="middle">أنت هنا</text>' : '';
+  const dimCls = opts.dim ? ' dim' : '';
+  const label = opts.labelBelow
+    ? '<text class="mn-name below" x="'+x+'" y="'+(y+r+16)+'" text-anchor="middle">'+name+'</text>'
+    : '<text class="mn-name" x="'+(x+r+9)+'" y="'+(y+4)+'">'+name+'</text>';
+  return '<g class="map-node '+st+dimCls+'" data-node="'+lvl+'"'+(opts.path!=null?' data-path="'+opts.path+'"':'')+(st==='cur'?' data-cur="1"':'')+'>'
+    + '<circle class="mn-ring" cx="'+x+'" cy="'+y+'" r="'+r+'"/>' + inner + curTag + label + '</g>';
+}
+function mapDiamond(lvl, x, y, cur){
+  const st = nodeState(lvl, cur);
+  const s = 24;
+  const pts = x+','+(y-s)+' '+(x+s)+','+y+' '+x+','+(y+s)+' '+(x-s)+','+y;
+  const mark = st === 'done' ? '✓' : '؟';
+  const curTag = st === 'cur' ? '<text class="mn-here" x="'+x+'" y="'+(y-s-10)+'" text-anchor="middle">أنت هنا</text>' : '';
+  return '<g class="map-node diamond '+st+'" data-node="'+lvl+'"'+(st==='cur'?' data-cur="1"':'')+'>'
+    + '<polygon class="mn-diamond" points="'+pts+'"/>'
+    + '<text class="mn-txt" x="'+x+'" y="'+(y+6)+'" text-anchor="middle">'+mark+'</text>' + curTag
+    + '<text class="mn-name" x="'+(x+s+9)+'" y="'+(y+4)+'">قرار مصيري</text></g>';
+}
 function viewMap(){
-  const lvl = level();
-  const secs = mapSectors();
-  if(!mapSel || !secs.find(s => s.key === mapSel)) mapSel = secs[0].key;
-  const pins = secs.map((s, i) => {
-    const unlocked = lvl >= s.min;
-    return `<button class="map-pin ${s.key===mapSel?'sel':''} ${unlocked?'':'locked'}" data-pin="${s.key}" type="button">
-      <span class="pin-dot"><bdi>${s.min}</bdi></span>
-      <span class="pin-label">${s.label}</span>
-    </button>`;
+  const cur = level();
+  const W = 400, TOP = 46, ROW = 90, DIA = 306, LIN0 = 376, LIN_STEP = 56;
+  const H = LIN0 + 5 * LIN_STEP + 46;
+  let out = '';
+  for(let c = CHAPTERS.length - 1; c >= 0; c--){
+    const ch = CHAPTERS[c], base = c * 10;
+    const diaLvl = base + 7, brLvl = base + 8, outLvl = base + 9, convLvl = base + 10;
+    const choice = S.mapChoices[diaLvl];
+    let s = '';
+    // converge (top center)
+    s += mapNode(convLvl, 200, TOP, ch.converge);
+    // outcome row
+    CH_XS.forEach((x, i) => {
+      const dim = choice != null && choice !== i;
+      s += mapNode(outLvl, x, TOP + ROW, ch.outcomes[i], { labelBelow:true, dim:dim, path:i });
+      s += '<path class="mn-link" d="M '+x+' '+(TOP + ROW - 16)+' Q '+x+' '+(TOP + 40)+' 200 '+(TOP + 16)+'"/>';
+    });
+    // branch row + links diamond<->branches, branches<->outcomes
+    CH_XS.forEach((x, i) => {
+      const dim = choice != null && choice !== i;
+      s += mapNode(brLvl, x, TOP + ROW * 2, ch.branches[i].name, { labelBelow:true, dim:dim, path:i });
+      s += '<line class="mn-link" x1="'+x+'" y1="'+(TOP + ROW + 16)+'" x2="'+x+'" y2="'+(TOP + ROW * 2 - 16)+'"/>';
+      s += '<path class="mn-link" d="M 200 '+(DIA - 24)+' Q '+((200 + x) / 2)+' '+((DIA + TOP + ROW * 2) / 2)+' '+x+' '+(TOP + ROW * 2 + 16)+'"/>';
+    });
+    // diamond
+    s += mapDiamond(diaLvl, 200, DIA, cur);
+    // linear chain base+6 .. base+1 (top to bottom)
+    for(let i = 6; i >= 1; i--){
+      const y = LIN0 + (6 - i) * LIN_STEP;
+      s += mapNode(base + i, 200, y, ch.missions[i - 1]);
+      if(i < 6) s += '<line class="mn-link" x1="200" y1="'+(y - LIN_STEP + 16)+'" x2="200" y2="'+(y - 16)+'"/>';
+      else s += '<line class="mn-link" x1="200" y1="'+(DIA + 24)+'" x2="200" y2="'+(y - 16)+'"/>';
+    }
+    out += '<div class="map-chapter"><div class="chapter-banner">الفصل '+(c + 1)+': '+ch.name+' <span>· المسار يتفرّع باختياراتك</span></div>'
+      + '<svg class="map-svg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMin meet">' + s + '</svg></div>';
+  }
+  // current mission bar
+  const c = chapterOf(cur), ch = CHAPTERS[c], base = c * 10, idx = cur - base;
+  let mission;
+  if(idx <= 6) mission = ch.missions[idx - 1];
+  else if(idx === 7) mission = 'قرار مصيري';
+  else if(idx === 8) mission = S.mapChoices[base + 7] != null ? ch.branches[S.mapChoices[base + 7]].name : 'اختر طريقك';
+  else if(idx === 9) mission = S.mapChoices[base + 7] != null ? ch.outcomes[S.mapChoices[base + 7]] : 'نتيجة اختيارك';
+  else mission = ch.converge;
+  const nextDia = base + 7;
+  const hint = cur < nextDia ? 'أتممها لتفتح «قرار مصيري» عند المستوى ' + nextDia : (idx === 7 ? 'اختار طريقك — كل طريق له مخاطرة وعائد معلن' : 'كمّل على طريقك للمستوى الجاي');
+  return `
+  <div class="panel map-panel">
+    <div class="panel-head">
+      <div><div class="panel-title">خريطة الإمبراطورية</div><div class="panel-sub">طريقك من البداية للعرش · 60 مستوى · قراراتك بتشكّل المسار</div></div>
+      <div class="luck-today">مستواك<br><b><bdi>${cur}</bdi> / 60</b></div>
+    </div>
+    <div class="map-legend">
+      <span><i class="lg-dot done"></i>مكتملة</span>
+      <span><i class="lg-dot cur"></i>الحالية</span>
+      <span><i class="lg-dia"></i>تتفرّع باختياراتك</span>
+      <span><i class="lg-dot locked"></i>مقفلة</span>
+    </div>
+    <div class="map-scroll" id="map-scroll">${out}</div>
+    <div class="map-mission">
+      <div class="mm-txt"><b>المهمة الحالية: ${mission}</b><span>${hint}</span></div>
+      <button class="gold-btn sm" id="mm-go" type="button">عرض المهمة</button>
+    </div>
+  </div>`;
+}
+function openBranchChoice(diaLvl){
+  const c = chapterOf(diaLvl), ch = CHAPTERS[c];
+  if(S.mapChoices[diaLvl] != null){ toast('اخترت طريقك هنا خلاص'); return; }
+  const cards = ch.branches.map((b, i) => `
+    <button class="br-card" data-br="${i}" type="button">
+      <b>${b.name}</b>
+      <span>مخاطرة: <i class="risk-${b.risk === 'عالية' ? 'hi' : b.risk === 'وسط' ? 'mid' : 'low'}">${b.risk}</i> · يعتمد على: ${b.dep}</span>
+      <span class="br-reward">${b.reward}</span>
+    </button>`).join('');
+  openModal(`
+    <div class="modal-title">قرار مصيري — المستوى <bdi>${diaLvl}</bdi></div>
+    <div class="modal-sub">كل طريق معلن مخاطرته وعائده قبل ما تختار. طريق المعلومات أعلى عائد — بيكافئ اللي بيجمع معلومات. اختيارك نهائي للفصل ده.</div>
+    <div class="br-grid">${cards}</div>
+    <div class="modal-btns"><button class="dark-btn" id="m-cancel" type="button">فكّر شوية</button></div>`);
+  $('#m-cancel').onclick = closeModal;
+  document.querySelectorAll('[data-br]').forEach(b => b.onclick = () => {
+    const i = +b.dataset.br;
+    S.mapChoices[diaLvl] = i;
+    S.gems += ch.branches[i].gems;
+    save(); closeModal(); render();
+    toast('اخترت: ' + ch.branches[i].name + ' — ' + ch.branches[i].reward);
+  });
+}
+
+/* ================= Leaderboard (المتصدرين) ================= */
+const LB_PLAYERS = [
+  { name:'عم رمضان',   wealth: 84200000 },
+  { name:'كابتن مجدي', wealth: 61800000 },
+  { name:'أسطورة_99',  wealth: 47500000 },
+  { name:'ملك الصفقات', wealth: 33900000 },
+  { name:'صائد الفرص', wealth: 22100000 },
+  { name:'باشا الحي',  wealth: 15400000 },
+  { name:'نمر العقارات', wealth: 9800000 },
+  { name:'وحش البورصة', wealth: 5200000 },
+  { name:'دون القاهرة', wealth: 2700000 },
+  { name:'غزال التجارة', wealth: 1400000 },
+];
+function myRank(){
+  const all = LB_PLAYERS.map(p => p.wealth).concat([S.wealthUsd]).sort((a,b) => b - a);
+  return all.indexOf(S.wealthUsd) + 1;
+}
+function viewLeaderboard(){
+  const rows = LB_PLAYERS.map((p, i) => {
+    const r = i + 1;
+    const medal = r === 1 ? 'gold' : r === 2 ? 'silver' : r === 3 ? 'bronze' : '';
+    return `<div class="lb-row">
+      <span class="lb-rank ${medal}">${medal ? '' : '<bdi>'+r+'</bdi>'}</span>
+      <span class="lb-name">${p.name}</span>
+      <span class="lb-wealth"><bdi>$ ${fmt(p.wealth)}</bdi></span>
+    </div>`;
   }).join('');
-  const s = secs.find(x => x.key === mapSel);
-  const unlocked = lvl >= s.min;
+  const mine = myRank();
   return `
   <div class="panel">
     <div class="panel-head">
-      <div>
-        <div class="panel-title">الخريطة</div>
-        <div class="panel-sub">قطاعات الإمبراطورية · كل قطاع بيتفتح بمستواك</div>
-      </div>
-      <div class="luck-today">مستواك<br><b><bdi>${lvl}</bdi> / 60</b></div>
+      <div><div class="panel-title">المتصدرين</div><div class="panel-sub">أعلى ثروة في اللعبة · ترتيب تجريبي (بيانات عينة)</div></div>
     </div>
-    <div class="map-field">${pins}</div>
-    <div class="map-detail">
-      <b>${s.label}</b> · ${s.count} أصول · بيتفتح من المستوى <bdi>${s.min}</bdi> لـ <bdi>${s.max}</bdi>
-      <div class="map-detail-sub">${unlocked ? 'مفتوح عندك — اتقدم فيه من المتجر' : 'لسه مقفل · محتاج سمعة ' + (s.min*2) + ' (عندك ' + S.rep + ')'}</div>
+    ${rows}
+    <div class="lb-row me">
+      <span class="lb-rank">${mine <= 10 ? '' : '<bdi>'+mine+'</bdi>'}${mine===1?'':''}</span>
+      <span class="lb-name">لاعب Empire <span class="you-chip">أنت</span></span>
+      <span class="lb-wealth"><bdi>$ ${fmt(S.wealthUsd)}</bdi></span>
     </div>
+    <div class="ufc-footer">ترتيبك الحالي: <bdi>#${mine}</bdi> · الترتيب بيتحدث مع كل معاملة</div>
   </div>`;
 }
 
@@ -484,8 +693,48 @@ function claimTask(id){
   S.taskClaimed[id] = true;
   if(t.reward.rep) S.rep += t.reward.rep;
   if(t.reward.gems) S.gems += t.reward.gems;
-  save(); render();
+  save(); checkLevelUp(); render();
   toast('مكافأتك وصلت: ' + (t.reward.rep ? '+' + t.reward.rep + ' سمعة ' : '') + (t.reward.gems ? '+' + t.reward.gems + ' جوهرة' : ''));
+}
+
+
+/* ================= Subscriptions (الاشتراكات) ================= */
+const SUB_TIERS = [
+  { id:'pass',  name:'KING PASS',  price:250,
+    perks:['سكنات كروت حصرية','بدون إعلانات','+2 خانة إمبراطورية','اسم ذهبي في المتصدرين'] },
+  { id:'plus',  name:'KING PLUS',  price:500,
+    perks:['كل مميزات KING PASS','ملابس شخصيات حصرية','تقارير مفصلة لأصولك','صندوق شكلي شهري'] },
+  { id:'royal', name:'KING ROYAL', price:1000,
+    perks:['كل مميزات KING PLUS','دخول مبكر 7 أيام للمتجر','إطار ذهبي ملكي للبروفايل','أولوية الدعم'] },
+];
+function subTier(){ return S.sub ? SUB_TIERS.find(t => t.id === S.sub.tier) : null; }
+function viewSubCard(){
+  const active = subTier();
+  const tiers = SUB_TIERS.map(t => {
+    const on = active && active.id === t.id;
+    return `<div class="sub-tier ${on?'on':''}">
+      <div class="sub-tier-head"><b>${t.name}</b><span class="sub-price"><bdi>${fmt(t.price)}</bdi> ج.م / شهر</span></div>
+      <ul class="sub-perks">${t.perks.map(p => `<li>${p}</li>`).join('')}</ul>
+      ${on ? '<div class="sub-on">اشتراكك الحالي ✓ (وضع البيتا)</div>'
+           : `<button class="gold-btn sm" data-sub="${t.id}" type="button">اشترك — <bdi>${fmt(t.price)}</bdi> ج.م</button>`}
+    </div>`;
+  }).join('');
+  return `<div class="set-card">
+    <div class="set-title">الاشتراكات</div>
+    <div class="set-sub">مميزات شكلية وراحة فقط — لا تأثير على الأرباح ولا أفضلية لعب · الدفع يدوي عن طريق المالك</div>
+    ${tiers}
+    <div class="set-sub" style="margin-top:8px">عندك كود اشتراك؟ <button class="chip-btn sm" id="kp-code" type="button">عندي كود</button></div>
+  </div>`;
+}
+function openSubFlow(tierId){
+  const t = SUB_TIERS.find(x => x.id === tierId);
+  if(!t) return;
+  openModal(`
+    <div class="modal-title">${t.name} — <bdi>${fmt(t.price)}</bdi> ج.م / شهر</div>
+    <div class="modal-sub">طريقة الاشتراك:<br>1) ابعتلنا على ماسنجر أو حوّل <bdi>${fmt(t.price)}</bdi> ج.م بمحفظة اتصالات كاش<br>2) المالك يراجع ويبعتلك كود يُستخدم مرة واحدة<br>3) ارجع هنا واضغط «عندي كود» واكتبه</div>
+    <div class="modal-sub gold-dim">رقم المحفظة وصفحة ماسنجر هتتأكد قريبًا — الاشتراك مش متاح لسه في البيتا</div>
+    <div class="modal-btns"><button class="dark-btn" id="m-cancel" type="button">قفل</button></div>`);
+  $('#m-cancel').onclick = closeModal;
 }
 
 /* ================= Settings (الإعدادات) ================= */
@@ -496,7 +745,6 @@ function viewSettings(){
     const sign = e.t === 'buy' || e.t === 'bet-loss' ? '-' : '+';
     return `<div class="log-row"><span><span class="log-tag">${tag}</span> ${e.name}</span><span><bdi>${sign}$ ${fmt(e.amt)}</bdi> · <span class="log-when"><bdi>${new Date(e.at).toLocaleDateString('ar-EG')}</bdi></span></span></div>`;
   }).join('');
-  const kp = S.kingPass;
   return `
   <div class="panel">
     <div class="panel-head"><div><div class="panel-title">الإعدادات</div><div class="panel-sub">حسابك وتفضيلاتك · نسخة بيتا</div></div></div>
@@ -519,16 +767,9 @@ function viewSettings(){
       ${buys || '<div class="set-sub">لا مشتريات بعد</div>'}
     </div>
 
-    <div class="set-card kingpass ${kp?'active':''}">
-      <div class="set-title">KING PASS ${kp?'<span class="kp-on">مشترك ✓</span>':''}</div>
-      <div class="set-sub">اشتراك شهري <bdi>$ 4.99</bdi> · تجربة 7 أيام · مميزات شكلية وراحة فقط — لا تأثير على الأرباح ولا أفضلية لعب</div>
-      <div class="perks">سكنات كروت · ملابس · بدون إعلانات · +2 خانة إمبراطورية · تقارير مفصلة · اسم ذهبي في المتصدرين · صندوق شهري · دخول مبكر 7 أيام للمتجر</div>
-      ${kp ? '<div class="set-sub">اشتراكك شغال (وضع البيتا التجريبي)</div>'
-           : `<div class="modal-btns" style="margin-top:8px">
-                <button class="gold-btn" id="kp-sub" type="button">اشترك — يتفعّل عند الإطلاق</button>
-                <button class="dark-btn" id="kp-code" type="button">عندي كود</button>
-              </div>`}
-    </div>
+    ${viewSubCard()}
+
+
 
     <div class="set-card">
       <div class="set-title">اللاعبين المحظورين</div>
@@ -555,8 +796,8 @@ function viewSettings(){
 function openKingCode(){
   openModal(`
     <div class="modal-title">عندي كود</div>
-    <div class="modal-sub">اكتب كود الاشتراك (كود البيتا التجريبي: <bdi>KING-2026</bdi>)</div>
-    <input class="code-input" id="kp-input" dir="ltr" placeholder="KING-XXXX" autocomplete="off">
+    <div class="modal-sub">اكتب كود الاشتراك اللي وصلك من المالك. كل كود يُستخدم مرة واحدة بس.</div>
+    <input class="code-input" id="kp-input" dir="ltr" placeholder="KING-XXXX-XXXX" autocomplete="off">
     <div class="modal-btns">
       <button class="gold-btn" id="kp-go" type="button">تفعيل</button>
       <button class="dark-btn" id="m-cancel" type="button">قفل</button>
@@ -564,8 +805,9 @@ function openKingCode(){
   $('#m-cancel').onclick = closeModal;
   $('#kp-go').onclick = () => {
     const v = ($('#kp-input').value || '').trim().toUpperCase();
-    if(v === 'KING-2026'){ S.kingPass = true; save(); closeModal(); render(); toast('KING PASS اتفعّل — مبروك'); }
-    else toast('الكود غير صالح', true);
+    if(!/^KING-[A-Z0-9]{4,}$/.test(v)){ toast('صيغة الكود غير صحيحة', true); return; }
+    // Beta: no validation server yet — real codes are issued by the owner after payment.
+    toast('الكود غير صالح أو اتستخدم قبل كده', true);
   };
 }
 
@@ -1052,7 +1294,24 @@ function bind(route){
     document.querySelectorAll('[data-sell]').forEach(b => b.onclick = () => openSell(b.dataset.sell));
   }
   if(route === 'map'){
-    document.querySelectorAll('[data-pin]').forEach(b => b.onclick = () => { mapSel = b.dataset.pin; render(); });
+    const cur = level();
+    document.querySelectorAll('[data-node]').forEach(g => g.onclick = () => {
+      const lvl = +g.dataset.node;
+      const c = chapterOf(lvl), base = c * 10, idx = lvl - base;
+      if(lvl > cur){ toast('مقفل — محتاج توصل للمستوى ' + lvl + ' (عندك ' + cur + ')', true); return; }
+      if(idx === 7 || idx === 8){ openBranchChoice(base + 7); return; }
+      if(idx === 9){
+        const ch = S.mapChoices[base + 7];
+        toast(ch != null ? 'نتيجة اختيارك: ' + CHAPTERS[c].outcomes[ch] : 'بتتحدد بعد ما تختار طريقك');
+        return;
+      }
+      if(lvl === cur){ go('tasks'); return; }
+      toast('مكتملة ✓');
+    });
+    const mm = $('#mm-go'); if(mm) mm.onclick = () => go('tasks');
+    // auto-scroll to the current node
+    const sc = $('#map-scroll'), curEl = document.querySelector('[data-cur]');
+    if(sc && curEl) sc.scrollTop = Math.max(0, curEl.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - sc.clientHeight / 2);
   }
   if(route === 'tasks'){
     document.querySelectorAll('[data-claim]').forEach(b => b.onclick = () => claimTask(b.dataset.claim));
@@ -1060,8 +1319,8 @@ function bind(route){
   if(route === 'settings'){
     const cc = $('#copy-code'); if(cc) cc.onclick = () => { try{ navigator.clipboard.writeText(S.accCode); }catch(e){} toast('الكود اتنسخ'); };
     document.querySelectorAll('[data-notif]').forEach(b => b.onclick = () => { S.notif[b.dataset.notif] = !S.notif[b.dataset.notif]; save(); render(); });
-    const ks = $('#kp-sub'); if(ks) ks.onclick = () => toast('الاشتراك المدفوع يتفعّل عند الإطلاق الرسمي — البيتا مجانية');
     const kc = $('#kp-code'); if(kc) kc.onclick = openKingCode;
+    document.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => openSubFlow(b.dataset.sub));
     const rs = $('#btn-reset'); if(rs) rs.onclick = () => {
       openModal(`<div class="modal-title">إعادة ضبط التقدم</div>
         <div class="modal-sub">هيمسح ثروتك وأصولك وجواهرك ورهاناتك نهائيًا. متأكد؟</div>
@@ -1077,10 +1336,11 @@ function bind(route){
     scheduleLiveFights();
     if(ufcTicker){ clearInterval(ufcTicker); ufcTicker = null; }
     const back = $('#btn-back-champs');
-    if(back) back.onclick = () => { champsSel = { fightId:null, side:null, amount:BET_MIN }; render(); };
+    if(back) back.onclick = () => { champsSel.fightId = null; champsSel.side = null; champsSel.amount = BET_MIN; render(); };
     document.querySelectorAll('[data-fight]').forEach(c => c.onclick = () => {
-      champsSel = { fightId:c.dataset.fight, side:null, amount:BET_MIN }; render();
+      champsSel.fightId = c.dataset.fight; champsSel.side = null; champsSel.amount = BET_MIN; render();
     });
+    document.querySelectorAll('[data-ctab]').forEach(b => b.onclick = () => { champsSel.tab = b.dataset.ctab; render(); });
     document.querySelectorAll('[data-side]').forEach(b => b.onclick = () => { champsSel.side = b.dataset.side; render(); });
     const minus = $('#bet-minus'), plus = $('#bet-plus');
     if(minus) minus.onclick = () => { champsSel.amount = Math.max(BET_MIN, champsSel.amount - BET_STEP); render(); };
