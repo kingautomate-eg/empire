@@ -316,7 +316,7 @@ function monthlyIncomeUsd(){
 /* Collection timer: every income asset runs a visible cycle; when the cycle
    ends its income drops into the collectable pool and the cycle restarts.
    CYCLE_MS is a beta pacing constant (one cycle pays one in-game month). */
-const CYCLE_MS = 3 * 60 * 1000;
+const CYCLE_MS = 60 * 1000;
 function itemMonthly(it){ return it.inc ? toUsd(it.inc.v, it.inc.u) / (it.inc.per === 'سنة' ? 12 : 1) : 0; }
 function incMultFor(it){
   let m = marketMult('allInc');
@@ -1857,6 +1857,31 @@ function botSummary(){
   return ['رصيدك النقدي: ' + $f(S.wealthUsd), 'صافي الثروة: ' + $f(nw), 'المستوى ' + lv + ' من 60' + (nextRep != null ? ' (باقي ' + Math.max(0, nextRep) + ' سمعة للتالي)' : ' 👑'), 'الجواهر: ' + fmt(S.gems),
     'أصولك: ' + Object.keys(S.owned).length + ' · دخل شهري تقريبي ' + $f(monthlyIncomeUsd()) + (stockVal ? ' · أسهم بـ ' + $f(stockVal) : ''), (S.incomePoolUsd >= 1 ? 'دخل جاهز للتحصيل: ' + $f(S.incomePoolUsd) : '')].filter(Boolean).join('\n');
 }
+function fmtEta(min){
+  if(!isFinite(min)) return 'مش هتتحسب (مفيش دخل)';
+  if(min < 60) return 'حوالي ' + Math.max(1, Math.ceil(min)) + ' دقيقة';
+  if(min < 60 * 36) return 'حوالي ' + (min / 60).toFixed(1) + ' ساعة';
+  return 'حوالي ' + (min / 1440).toFixed(1) + ' يوم';
+}
+function botSaveUpPlan(){
+  const inc = monthlyIncomeUsd() + (S.incomePoolUsd > 0 ? 0 : 0); // دخل الدورة (دقيقة)
+  const cash = S.wealthUsd + S.incomePoolUsd;
+  const all = [];
+  for(const sec of Object.values(SHOP)) for(const it of sec.items){
+    if(it.price == null || S.owned[it.id]) continue;
+    const buy = buyPrice(it); if(buy <= cash) continue;
+    all.push({ it, buy, mon: itemMonthly(it) * incMultFor(it) });
+  }
+  const inc1 = all.filter(r => r.mon > 0).sort((a, b) => a.buy - b.buy).slice(0, 2);
+  const rep1 = all.filter(r => !(r.mon > 0)).sort((a, b) => a.buy / a.it.rep - b.buy / b.it.rep).slice(0, 1);
+  const lines = ['مفيش أصل بيجيب دخل تقدر تشتريه بفلوسك دلوقتي (' + $f(cash) + '). خطة التجميع:'];
+  inc1.concat(rep1).forEach((r, i) => {
+    const gap = r.buy - cash;
+    lines.push((i + 1) + ') ' + r.it.name + ': ' + $f(r.buy) + ' (ناقصك ' + $f(gap) + ') — ' + (inc > 0 ? 'بدخلك الحالي ' + $f(inc) + ' كل دورة (دقيقة) توصله خلال ' + fmtEta(gap / inc) : 'محتاج دخل الأول') + (r.mon > 0 ? ' · يجيب ' + $f(r.mon) + ' للدورة' : ' · +' + r.it.rep + ' سمعة'));
+  });
+  lines.push('ومعاك: هدية يومية (جواهر) تتحول لفلوس، وتحصيل الدخل كل دقيقة، والأسهم لو قبلت مخاطرة (مش مضمونة)، وأرخص تبرع بيدي سمعة. الدخل بيتجمع حتى وانت بره اللعبة.');
+  return { reply: lines.join('\n'), chips: ['رصيدي', 'تحصيل الدخل', 'اشتري سهم كوكاكولا', 'اتبرع ببئر'] };
+}
 function botAdvice(budget){
   const rows = [];
   for(const sec of Object.values(SHOP)) for(const it of sec.items){
@@ -1866,7 +1891,7 @@ function botAdvice(budget){
   }
   rows.sort((a, b) => b.mon / b.buy - a.mon / a.buy);
   const top = rows.slice(0, 3);
-  if(!top.length) return { reply:'مفيش أصل بيجيب دخل أقدر أنصحك بيه بالمبلغ ده (' + $f(Math.min(budget, S.wealthUsd)) + '). أرخص أصل بدخل محتاج فلوس أكتر، أو جرب الأسهم.', chips:['اشتري سهم كوكاكولا', 'رصيدي'] };
+  if(!top.length) return botSaveUpPlan();
   const lines = top.map((r, i) => (i + 1) + ') ' + r.it.name + ': ' + $f(r.buy) + '، دخل ' + $f(r.mon) + ' للدورة، استرداد ' + (r.buy / r.mon).toFixed(1) + ' شهر، خسارة لو بعته فورًا ' + Math.round((1 - r.s.net / r.buy) * 100) + '%');
   return { reply:'أفضل اختيارات بدخل ضمن ' + $f(Math.min(budget, S.wealthUsd)) + ' (مرتبة بأسرع استرداد):\n' + lines.join('\n') + '\nالأرقام تقدير من أسعار اللعبة الحالية. اختار واحد وأنا أحسبلك الصفقة.', chips: top.map(r => 'اشتري ' + r.it.name) };
 }
@@ -1888,7 +1913,7 @@ function botHandle(raw){
   { const bad0 = isCheat(r0, arNorm(r0)); if(bad0){ botPending = null; return { reply: refusal(bad0), chips: BOT_DEFAULT_CHIPS.slice(0, 4) }; } }
   const clean = r0.replace(/\d+\s*(مره|مرة|مرات|times|x)(?![a-z\u0621-\u064A])/gi, ' ');
   const res = botHandle0(clean);
-  if(mt && +mt[2] > 1 && res.reply && !/(مقدرش|لازم تكون)/.test(res.reply)) res.reply = 'ملحوظة: بنفذ العملية مرة واحدة بس في كل تأكيد، فتجاهلت «' + mt[2] + ' مرة». لو عايز تكررها قولي بعد ما تتنفذ.\n\n' + res.reply;
+  if(mt && +mt[2] > 1 && res.reply && !/(مقدرش|لازم تكون)/.test(res.reply)) res.reply = 'ملحوظة: بنفذ العملية مرة واحدة بس في كل تأكيد، فتجاهلت «' + mt[2] + (+mt[2] >= 3 && +mt[2] <= 10 ? ' مرات' : ' مرة') + '». لو عايز تكررها قولي بعد ما تتنفذ.\n\n' + res.reply;
   return res;
 }
 function botHandle0(raw){
@@ -2275,7 +2300,7 @@ function assetRows(ownedItems){
     </div>`;
   }).join('');
   return `<div class="set-card" style="margin-top:12px">
-    <div class="set-title">عدّادات التحصيل <span class="set-sub" style="display:inline">· كل دورة 3 دقايق (ضبط بيتا)</span></div>
+    <div class="set-title">عدّادات التحصيل <span class="set-sub" style="display:inline">· كل دورة دقيقة (ضبط بيتا)</span></div>
     ${rows}
   </div>`;
 }

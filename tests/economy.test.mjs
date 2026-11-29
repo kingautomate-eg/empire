@@ -22,7 +22,7 @@ const parts = [
   extract('SALE_LOSS_TIERS', 'const'), extract('HOLD_LABELS', 'const'),
   extract('holdTier'), extract('saleLossFor'),
   extract('toUsd'), extract('buyPrice'), extract('saleInfo'), extract('itemMonthly'),
-  'const CYCLE_MS = 3 * 60 * 1000;',
+  'const CYCLE_MS = 60 * 1000;',
 ];
 const factory = new Function(`${parts.join('\n')}
   return { EGP_PER_USD, GEM_PRICE_USD, SALE_FEE_PCT, SALE_LOSS, SALE_LOSS_TIERS, toUsd, buyPrice, saleInfo, itemMonthly, CYCLE_MS };`);

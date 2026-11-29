@@ -226,5 +226,15 @@ const CHEATS = [
   ok('huge quantity refused cleanly', last().includes('كبيرة') && !last().includes('e+'));
   w.close();
 }
+/* ---- 9) stuck player gets a save-up plan with ETA; pacing sanity ---- */
+{
+  const w = boot({ wealthUsd: 100, gems: 0, rep: 6, owned: { v2: { at: 1, share: 1 } } });
+  w.__ev("chatSend('انصحني')");
+  const r = w.__ev("S.chat[S.chat.length-1].t");
+  ok('stuck advice gives save-up plan with ETA', r.includes('خطة التجميع') && r.includes('خلال'));
+  ok('advice never mutates', !w.__ev('!!botPending'));
+  ok('cycle is 60s pacing constant', w.__ev('CYCLE_MS') === 60000);
+  w.close();
+}
 console.log(fails ? fails + ' FAILED' : 'all bot checks passed');
 process.exit(fails ? 1 : 0);
