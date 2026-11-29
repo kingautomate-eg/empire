@@ -104,6 +104,26 @@ t('convert modal is gems-to-money', src.includes('تحويل جواهر لدول
   t('first 3 tasks + 1 asset reach the first decision (rep ' + total + ' >= 12)', total >= firstDiamondRep);
 }
 
+// 9. Level missions: every non-fork level 1..60 has a real objective with a positive goal
+{
+  const block = src.match(/const MISSIONS = \{[\s\S]*?\n\};/);
+  t('MISSIONS table exists', !!block);
+  if(block){
+    const keys = new Set([...block[0].matchAll(/^\s*(\d+):\{/gm)].map(m => +m[1]));
+    let missing = [];
+    for(let l = 1; l <= 60; l++){
+      const idx = (l - 1) % 10 + 1;
+      if(idx === 7) continue; // fork levels are the branch choice itself
+      if(!keys.has(l)) missing.push(l);
+    }
+    t('all 54 non-fork levels have missions', missing.length === 0 && keys.size === 54);
+    const goals = [...block[0].matchAll(/g:MS_(?:W|OWN|ALL|CNT|UFC)\(([^)]*)\)/g)].map(m => m[1]);
+    t('every mission goal carries a numeric target', goals.length === 54 && goals.every(g => /\d+/.test(g)));
+  }
+  t('mission completion hook wired into render', /function render\(\)\{\s*\n\s*tickIncome\(\);\s*\n\s*checkMissions\(\);/.test(src));
+  t('mission reward is rep 2 + level money', src.includes('function missionReward(l){ return { rep:2, money:levelMoney(l) }; }'));
+}
+
 console.log(fails ? `\n${fails} FAILURES` : '\nall tests passed');
 process.exit(fails ? 1 : 0);
 

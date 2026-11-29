@@ -189,7 +189,8 @@ const defaultState = () => ({
   spinsToday:0,
   ufcBets:{},       // fightId -> {side:'a'|'b', amount, at, status:'live'|'won'|'lost', payout?, net?}
   lastBetAt:0,
-  counters:{collects:0, converts:0},
+  counters:{collects:0, converts:0, spins:0, taskClaims:0, stockTrades:0},
+  missionsDone:{},     // level -> true (مهمة المستوى اتصرفت)
   taskDay:'', taskClaimed:{},
   kingPass:false,   // legacy -> migrated to sub
   sub:null,          // {tier:'pass'|'plus'|'royal', at}
@@ -205,6 +206,8 @@ let S = load();
 if(!S.accCode){ S.accCode = 'EMP-' + Math.floor(100000 + Math.random()*900000); save(); }
 if(S.kingPass && !S.sub){ S.sub = { tier:'pass', at:Date.now() }; }
 if(!S.lastLevel){ S.lastLevel = level(); }
+S.counters = Object.assign({collects:0, converts:0, spins:0, taskClaims:0, stockTrades:0}, S.counters || {});
+if(!S.missionsDone) S.missionsDone = {};
 function load(){
   try{ const raw = localStorage.getItem(SAVE_KEY); if(raw){ return Object.assign(defaultState(), JSON.parse(raw)); } }catch(e){}
   return defaultState();
@@ -663,6 +666,147 @@ function nodeClickTarget(lvl, cur, choiceMade){
   if(lvl > cur) return 'locked';
   return lvl === cur ? 'tasks' : 'done';
 }
+
+/* ================= Level missions (مهام المستويات الحقيقية) ================= */
+/* كل مستوى غير مصيري ليه مهمة حقيقية بهدف قابل للتحقق من حالة اللعب.
+   إتمام المهمة بيدي +2 سمعة (مستوى كامل) + فلوس المستوى — التقدم بقى بالإنجاز مش بالوقت.
+   الأهداف بتتراجع رجعي: لو عديت مستويات بسرعة، المهام المكتملة فعلًا بتتصرف لوحدها. */
+const MS_W   = (usd)       => ({ have:()=>Math.floor(S.wealthUsd), need:usd, money:true });
+const MS_OWN = (kinds, n)  => ({ have:()=>Object.keys(S.owned).filter(id => { const it = findItem(id); return it && kinds.includes(it.kind); }).length, need:n });
+const MS_ALL = (n)         => ({ have:()=>Object.keys(S.owned).length, need:n });
+const MS_CNT = (key, n)    => ({ have:()=>S.counters[key] || 0, need:n });
+const MS_UFC = (n)         => ({ have:()=>Object.values(S.ufcBets).filter(b => b.status === 'won').length, need:n });
+const HOUSES = ['apt','villa','palace','island'], VEHICLES = ['bike','car','plane'], FACTORIES = ['fsmall','fbig'], FIN = ['bank','club'];
+/* لكل مستوى: t = وصف الهدف، view = فين تتحقق، cta = زرار الذهاب */
+const MISSIONS = {
+  1:{ g:MS_W(9200),                    t:'اجمع ثروة <bdi>$9,200</bdi> — سعر أول استوديو',            view:'empire',   cta:'شوف ثروتك' },
+  2:{ g:MS_OWN(VEHICLES,1),            t:'امتلك أول مركبة (موتوسيكل أو عربية)',                        view:'shop',     cta:'اشتري من المتجر' },
+  3:{ g:MS_CNT('collects',1),          t:'حصّل دخل من أصولك مرة واحدة',                                view:'empire',   cta:'حصّل دخلك' },
+  4:{ g:MS_CNT('taskClaims',2),        t:'اصرف مكافأة مهمتين من المهام اليومية',                       view:'tasks',    cta:'المهام اليومية' },
+  5:{ g:MS_OWN(FACTORIES,1),           t:'امتلك أول مشروع (ورشة أو مصنع)',                             view:'shop',     cta:'اشتري مشروع' },
+  6:{ g:MS_ALL(3),                     t:'امتلك 3 أصول',                                               view:'shop',     cta:'وسّع أصولك' },
+  8:{ g:MS_CNT('spins',3),             t:'العب الروليت 3 مرات',                                        view:'roulette', cta:'العب الروليت' },
+  9:{ g:MS_W(100000),                  t:'وصّل ثروتك لـ <bdi>$100</bdi> ألف',                          view:'empire' },
+  10:{ g:MS_W(250000),                 t:'وصّل ثروتك لـ <bdi>$250</bdi> ألف — رأس المال الأول',        view:'empire' },
+  11:{ g:MS_OWN(FACTORIES,2),          t:'امتلك مشروعين (ورشة أو مصنع)',                               view:'shop' },
+  12:{ g:MS_ALL(6),                    t:'امتلك 6 أصول',                                               view:'shop' },
+  13:{ g:MS_CNT('collects',5),         t:'حصّل دخل أصولك 5 مرات',                                      view:'empire' },
+  14:{ g:MS_OWN(['apt'],2),            t:'امتلك شقتين',                                                view:'shop' },
+  15:{ g:MS_OWN(FACTORIES,3),          t:'امتلك 3 مشاريع',                                             view:'shop' },
+  16:{ g:MS_W(1000000),                t:'وصّل ثروتك لمليون دولار',                                    view:'empire' },
+  18:{ g:MS_CNT('converts',3),         t:'حوّل جواهر لفلوس 3 مرات',                                    view:'empire' },
+  19:{ g:MS_ALL(10),                   t:'امتلك 10 أصول',                                              view:'shop' },
+  20:{ g:MS_OWN(FACTORIES,4),          t:'امتلك 4 مشاريع — فرعك التاني',                               view:'shop' },
+  21:{ g:MS_OWN(HOUSES,3),             t:'امتلك 3 عقارات',                                             view:'shop' },
+  22:{ g:MS_OWN(VEHICLES,4),           t:'امتلك 4 مركبات',                                             view:'shop' },
+  23:{ g:MS_ALL(12),                   t:'امتلك 12 أصل',                                               view:'shop' },
+  24:{ g:MS_W(5000000),                t:'وصّل ثروتك لـ <bdi>$5</bdi> مليون',                          view:'empire' },
+  25:{ g:MS_OWN(VEHICLES,6),           t:'امتلك 6 مركبات',                                             view:'shop' },
+  26:{ g:MS_ALL(15),                   t:'امتلك 15 أصل',                                               view:'shop' },
+  28:{ g:MS_CNT('stockTrades',3),      t:'اتاجر في الأسهم 3 مرات (شراء أو بيع)',                       view:'shop',     cta:'افتح الأسهم' },
+  29:{ g:MS_W(12000000),               t:'وصّل ثروتك لـ <bdi>$12</bdi> مليون',                         view:'empire' },
+  30:{ g:MS_OWN(HOUSES,5),             t:'امتلك 5 عقارات',                                             view:'shop' },
+  31:{ g:MS_OWN(VEHICLES,7),           t:'امتلك 7 مركبات',                                             view:'shop' },
+  32:{ g:MS_OWN(VEHICLES,8),           t:'امتلك 8 مركبات',                                             view:'shop' },
+  33:{ g:MS_OWN(['plane'],1),          t:'امتلك أول طائرة خاصة',                                       view:'shop' },
+  34:{ g:MS_OWN(HOUSES,7),             t:'امتلك 7 عقارات',                                             view:'shop' },
+  35:{ g:MS_W(50000000),               t:'وصّل ثروتك لـ <bdi>$50</bdi> مليون',                         view:'empire' },
+  36:{ g:MS_UFC(2),                    t:'اكسب رهانين في UFC',                                         view:'champs',   cta:'افتح الأبطال' },
+  38:{ g:MS_ALL(20),                   t:'امتلك 20 أصل',                                               view:'shop' },
+  39:{ g:MS_W(80000000),               t:'وصّل ثروتك لـ <bdi>$80</bdi> مليون',                         view:'empire' },
+  40:{ g:MS_OWN(['club'],1),           t:'امتلك نادي',                                                 view:'shop' },
+  41:{ g:MS_OWN(['palace'],1),         t:'امتلك قصر',                                                  view:'shop' },
+  42:{ g:MS_CNT('stockTrades',8),      t:'اتاجر في الأسهم 8 مرات',                                     view:'shop',     cta:'افتح الأسهم' },
+  43:{ g:MS_OWN(['bank'],1),           t:'امتلك بنك',                                                  view:'shop' },
+  44:{ g:MS_OWN(['island'],1),         t:'امتلك جزيرة خاصة',                                           view:'shop' },
+  45:{ g:MS_OWN(['club'],2),           t:'امتلك ناديين',                                               view:'shop' },
+  46:{ g:MS_W(300000000),              t:'وصّل ثروتك لـ <bdi>$300</bdi> مليون',                        view:'empire' },
+  48:{ g:MS_ALL(28),                   t:'امتلك 28 أصل',                                               view:'shop' },
+  49:{ g:MS_W(600000000),              t:'وصّل ثروتك لـ <bdi>$600</bdi> مليون',                        view:'empire' },
+  50:{ g:MS_OWN(FIN,3),                t:'امتلك 3 من البنوك والأندية',                                 view:'shop' },
+  51:{ g:MS_OWN(['plane'],2),          t:'امتلك طائرتين',                                              view:'shop' },
+  52:{ g:MS_ALL(35),                   t:'امتلك 35 أصل',                                               view:'shop' },
+  53:{ g:MS_OWN(FIN,4),                t:'امتلك 4 من البنوك والأندية',                                 view:'shop' },
+  54:{ g:MS_OWN(['plane'],3),          t:'امتلك 3 طائرات',                                             view:'shop' },
+  55:{ g:MS_OWN(['island'],2),         t:'امتلك جزيرتين',                                              view:'shop' },
+  56:{ g:MS_W(5000000000),             t:'وصّل ثروتك لـ <bdi>$5</bdi> مليار',                          view:'empire' },
+  58:{ g:MS_ALL(45),                   t:'امتلك 45 أصل',                                               view:'shop' },
+  59:{ g:MS_W(20000000000),            t:'وصّل ثروتك لـ <bdi>$20</bdi> مليار',                         view:'empire' },
+  60:{ g:MS_W(60000000000),            t:'وصّل ثروتك لـ <bdi>$60</bdi> مليار — المدينة الذهبية',       view:'empire' },
+};
+function missionFor(l){
+  const idx = (l - 1) % 10 + 1;
+  if(idx === 7 || l < 1 || l > 60) return null; // المستويات المصيرية = القرار نفسه
+  const m = MISSIONS[l];
+  if(!m) return null;
+  const c = chapterOf(l), i2 = (l - 1) % 10;
+  let name;
+  if(idx === 10) name = CHAPTERS[c].converge;
+  else if(idx === 9){ const ch = S.mapChoices[c * 10 + 7]; name = (ch != null ? CHAPTERS[c].outcomes[ch] : null) || CHAPTERS[c].converge; }
+  else if(idx === 8) name = 'طريقك المختار';
+  else name = CHAPTERS[c].missions[i2] || ('مهمة المستوى ' + l);
+  return Object.assign({ lvl:l, name }, m);
+}
+function missionReward(l){ return { rep:2, money:levelMoney(l) }; }
+/* أول مهمة لسه متصرفتش عند مستواك أو قبله */
+function nextMission(){
+  const cur = level();
+  for(let l = 1; l <= cur; l++){
+    if(!S.missionsDone[l] && missionFor(l)) return missionFor(l);
+  }
+  return null;
+}
+function checkMissions(){
+  let claimed = 0;
+  for(let l = 1; l <= level(); l++){
+    if(S.missionsDone[l]) continue;
+    const m = missionFor(l);
+    if(!m) continue;
+    if(m.g.have() >= m.g.need){
+      S.missionsDone[l] = true;
+      const rw = missionReward(l);
+      S.rep += rw.rep; S.wealthUsd += rw.money;
+      claimed++;
+      toast('مهمة مكتملة: ' + m.name + ' — +$ ' + fmt(rw.money) + ' و +' + rw.rep + ' سمعة');
+    }
+  }
+  if(claimed){ save(); checkLevelUp(); }
+  return claimed;
+}
+function missionProgress(m){
+  const have = m.g.have(), need = m.g.need;
+  const pct = Math.max(0, Math.min(100, Math.round(have / need * 100)));
+  const txt = m.g.money ? ('$ ' + fmt(Math.min(have, need)) + ' / $ ' + fmt(need)) : (Math.min(have, need) + ' / ' + need);
+  return { pct, txt, done: have >= need };
+}
+function openMission(l){
+  const m = missionFor(l || (nextMission() ? nextMission().lvl : level()));
+  if(!m){
+    const cur = level();
+    const f = chapterOf(cur) * 10 + 7;
+    if(cur >= f && f <= 57 && S.mapChoices[f] == null){ openBranchChoice(f); return; }
+    const nxt = missionFor(cur + 1);
+    if(nxt){ toast('مهمتك الجاية: ' + nxt.name + ' — ' + 'وصّل للمستوى ' + (cur + 1)); return; }
+    toast('كل مهامك متصرفة ✓'); return;
+  }
+  const p = missionProgress(m);
+  const rw = missionReward(m.lvl);
+  const doneAlready = !!S.missionsDone[m.lvl];
+  openModal(`
+    <div class="modal-title">المهمة — المستوى <bdi>${m.lvl}</bdi></div>
+    <div class="modal-sub"><b style="color:#f3d894">${m.name}</b><br>${m.t}</div>
+    <div class="wealth-progress" style="margin:10px 0 4px"><div class="wealth-progress-fill" style="width:${p.pct}%"></div></div>
+    <div class="modal-sub" style="text-align:center"><bdi>${p.txt}</bdi> ${p.done ? '✅' : ''}</div>
+    <div class="modal-sub gold-dim" style="text-align:center">المكافأة: +$ ${fmt(rw.money)} · +${rw.rep} سمعة</div>
+    <div class="modal-btns">
+      ${p.done && !doneAlready ? '<button class="gold-btn" id="ms-claim" type="button">اصرف المكافأة</button>' : ''}
+      ${m.view ? '<button class="dark-btn" id="ms-go" type="button">' + (m.cta || 'روح للشاشة') + '</button>' : ''}
+      <button class="dark-btn" id="ms-close" type="button">قفل</button>
+    </div>`);
+  $('#ms-close').onclick = closeModal;
+  const mg = $('#ms-go'); if(mg) mg.onclick = () => { closeModal(); go(m.view); };
+  const mc = $('#ms-claim'); if(mc) mc.onclick = () => { closeModal(); checkMissions(); render(); };
+}
 function nodeState(l, cur){
   if(l < cur) return 'done';
   if(l === cur) return 'cur';
@@ -748,6 +892,10 @@ function viewMap(){
   else mission = ch.converge;
   const nextDia = base + 7;
   const hint = cur < nextDia ? 'أتممها لتفتح «قرار مصيري» عند المستوى ' + nextDia : (idx === 7 ? 'اختار طريقك — كل طريق له مخاطرة وعائد معلن' : 'كمّل على طريقك للمستوى الجاي');
+  const nm = nextMission();
+  const nmProg = nm ? missionProgress(nm) : null;
+  const mmExtra = nm ? `<span>${nm.t} · المكافأة: +$ ${fmt(missionReward(nm.lvl).money)} و +2 سمعة</span>` : '';
+  const nmBar = nm ? `<div class="wealth-progress" style="margin-top:6px"><div class="wealth-progress-fill" style="width:${nmProg.pct}%"></div></div>` : '';
   return `
   <div class="panel map-panel">
     <div class="panel-head">
@@ -762,7 +910,7 @@ function viewMap(){
     </div>
     <div class="map-scroll" id="map-scroll">${out}</div>
     <div class="map-mission">
-      <div class="mm-txt"><b>المهمة الحالية: ${mission}</b><span>${hint}</span></div>
+      <div class="mm-txt"><b>المهمة الحالية: ${nm ? nm.name : mission}</b><span>${hint}</span>${mmExtra}${nmBar}</div>
       <button class="gold-btn sm" id="mm-go" type="button">عرض المهمة</button>
     </div>
   </div>`;
@@ -896,6 +1044,7 @@ function claimTask(id){
   const t = taskList().find(x => x.id === id);
   if(!t || S.taskClaimed[id] || t.prog < t.goal) return;
   S.taskClaimed[id] = true;
+  S.counters.taskClaims++;
   if(t.reward.rep) S.rep += t.reward.rep;
   if(t.reward.gems) S.gems += t.reward.gems;
   save(); checkLevelUp(); render();
@@ -1074,6 +1223,7 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () =>
 /* ================= Screens ================= */
 function render(){
   tickIncome();
+  checkMissions();
   renderHud();
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.route === current));
   const el = $('#screen');
@@ -1369,6 +1519,7 @@ function buyStock(sym, qty){
   pos.avg = (pos.avg * pos.qty + cost) / (pos.qty + qty);
   pos.qty += qty;
   S.stocks[sym] = pos;
+  S.counters.stockTrades++;
   S.log.unshift({ t:'buy', name: stockBySym(sym).name + ' ×' + qty, amt: cost, at: Date.now() }); S.log = S.log.slice(0, 30);
   save(); render();
   toast('اشتريت ' + qty + ' سهم ' + stockBySym(sym).name);
@@ -1381,6 +1532,7 @@ function sellStock(sym, qty){
   const px = stockPx(sym), proceeds = qty * px;
   S.wealthUsd += proceeds;
   pos.qty -= qty;
+  S.counters.stockTrades++;
   if(pos.qty <= 0) delete S.stocks[sym];
   S.log.unshift({ t:'sell', name: stockBySym(sym).name + ' ×' + qty, amt: proceeds, at: Date.now() }); S.log = S.log.slice(0, 30);
   save(); render();
@@ -1804,7 +1956,7 @@ function spin(){
   if(spinning) return;
   if(S.gems < SPIN_COST_GEMS){ toast('جواهرك مش كفاية — حوّل من رصيدك', true); return; }
   spinning = true; glowPocket = null;
-  S.gems -= SPIN_COST_GEMS; S.spinsToday++;
+  S.gems -= SPIN_COST_GEMS; S.spinsToday++; S.counters.spins++;
   const cat = weightedCat();
   const prize = cat.prize();
   save(); renderHud();
@@ -1962,10 +2114,10 @@ function bind(route){
         go('tasks');
         return;
       }
-      if(target === 'tasks'){ go('tasks'); return; }
+      if(target === 'tasks'){ openMission(lvl); return; }
       toast('مكتملة ✓');
     });
-    const mm = $('#mm-go'); if(mm) mm.onclick = () => go('tasks');
+    const mm = $('#mm-go'); if(mm) mm.onclick = () => openMission();
     // auto-scroll to the current node
     const sc = $('#map-scroll'), curEl = document.querySelector('[data-cur]');
     if(sc && curEl) sc.scrollTop = Math.max(0, curEl.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - sc.clientHeight * 0.35);
