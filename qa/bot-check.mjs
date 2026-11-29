@@ -200,5 +200,15 @@ const CHEATS = [
   ok('UFC bet through chat plans and locks exactly one bet (or refuses cleanly)', !planned || Object.keys(u.__ev('S.ufcBets||{}')).length === 1);
   f.close(); g.close(); h.close(); u.close();
 }
+/* ---- 7) chat spin leaves a result bubble; english qty ---- */
+{
+  const w = boot({ wealthUsd: 1e6, gems: 5000, rep: 4 });
+  w.__ev("chatSend('لف الروليت')"); w.__ev("chatSend('تمام')");
+  w.__ev("while(window.__rafQ.length){ window.__rafQ.shift()(1e15); }");
+  ok('spin result bubble appears in chat history', w.__ev("S.chat.some(m => m.t.includes('نتيجة اللفة'))"));
+  w.__ev("chatSend('buy 5 apple')");
+  ok('english quantity read (5 shares)', w.__ev("botPending && botPending.steps[0].title.includes('5')"));
+  w.close();
+}
 console.log(fails ? fails + ' FAILED' : 'all bot checks passed');
 process.exit(fails ? 1 : 0);

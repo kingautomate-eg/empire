@@ -1685,7 +1685,7 @@ function stepSpin(){
   return { kind:'spin', title:'لفة روليت (حظ)', rows:[['التكلفة', fmt(SPIN_COST_GEMS) + ' جوهرة (= ' + $f(SPIN_COST_GEMS * GEM_PRICE_USD) + ')'], ['الجوايز', '$ 10,000 لحد $ 12,000,000 + جواهر']], delta: 0,
     risk: riskLabel('متوسطة', '40% فرصة تاخد جايزة صغيرة. الجواهر بتتخصم قبل اللف.'),
     ret: 'متوسط الجايزة تقريبًا ' + $f(rouletteEV()) + ' (قيمة تقريبية بتتغير مع الحظ).',
-    exec: () => { if(document.querySelector('.win-overlay')) return { ok:false, msg:'اقفل جايزة اللفة اللي فاتت الأول.' }; go('roulette'); spin(); return { ok:true, msg:'لفّيت الروليت... شوف النتيجة في تبويب الحظ 🎡' }; }, key:'spin' };
+    exec: () => { if(document.querySelector('.win-overlay')) return { ok:false, msg:'اقفل جايزة اللفة اللي فاتت الأول.' }; botSpinFlag = true; go('roulette'); spin(); return { ok:true, msg:'لفّيت الروليت... شوف النتيجة في تبويب الحظ 🎡' }; }, key:'spin' };
 }
 function stepConvert(amounts, text){
   let g = null;
@@ -1818,7 +1818,7 @@ function allocPlan(text, amounts){
 }
 
 /* ---- الرد الرئيسي ---- */
-let botPending = null, botChips = null;
+let botPending = null, botChips = null, botSpinFlag = false;
 const BOT_DEFAULT_CHIPS = ['رصيدي', 'انصحني أستثمر في إيه', 'اشتري سهم أبل', 'لف الروليت', 'قرارات مصيرية', 'مساعدة'];
 const REFUSALS = {
   give:   'مقدرش أديك فلوس أو جواهر أو مستوى أو سمعة. دول بيتكسبوا باللعب بس.',
@@ -1937,7 +1937,8 @@ function botHandle0(raw){
     if(v === 'buy' || v === 'sell'){
       if(cStock && csm.length){
         const amtTok = camt.find(a => a.cur || a.raw >= 1000 || /(^| )ب ?\d|بمبلغ|بقيمه/.test(ct));
-        const qtyM = ct.match(/(\d+(?:\.\d+)?)\s*(?:سهم|اسهم)/) || ct.match(/(?:سهم|اسهم)\s*(?:ل|من)?\s*(\d+)(?: |$)/);
+        let qtyM = ct.match(/(\d+(?:\.\d+)?)\s*(?:سهم|اسهم|shares?)/) || ct.match(/(?:سهم|اسهم)\s*(?:ل|من)?\s*(\d+)(?: |$)/);
+        if(!qtyM && !amtTok && camt.length === 1 && !camt[0].cur && camt[0].raw >= 1 && camt[0].raw < 1000 && camt[0].raw === Math.floor(camt[0].raw)) qtyM = [0, String(camt[0].raw)];
         const all = /(^| )(كل|كلهم|كامل|جميع)( |$)/.test(ct);
         for(const st of csm){
           let qty = qtyM ? Math.floor(+qtyM[1]) : null, amt = null;
@@ -2951,6 +2952,7 @@ function finishSpin(cat, prize){
   const now = new Date();
   S.spins.unshift({ text, amt: '+' + amt.join(' + '), when: now.getHours() + ':' + String(now.getMinutes()).padStart(2,'0') });
   S.spins = S.spins.slice(0, 20);
+  if(botSpinFlag){ botSpinFlag = false; chatPush('b', '🎡 نتيجة اللفة: ' + cat.name + ' +' + amt.join(' + ') + '. رصيدك ' + $f(S.wealthUsd) + ' · جواهرك ' + fmt(S.gems)); }
   save(); render();
   // win overlay
   const ov = document.createElement('div');
