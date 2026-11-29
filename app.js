@@ -101,6 +101,8 @@ const defaultState = () => ({
   lastTick:Date.now(),
   spins:[],          // {cat, text, at}
   spinsToday:0,
+  ufcBets:{},       // fightId -> {side:'a'|'b', amount, at, status:'live'|'won'|'lost', payout?, net?}
+  lastBetAt:0,
 });
 let S = load();
 function load(){
@@ -178,6 +180,209 @@ function cardName(lvl){
   return 'كارت 1 - برونز';
 }
 
+/* ================= UFC (البطولات) ================= */
+const FIGHTS = [
+  { id:'f1', cls:'الوزن المتوسط', rounds:3, when:'اليوم · 22:30', img:'fight1.webp',
+    a:{ name:'رستم نوروف',   country:'KZ', rec:'14-2-0', nick:'الذئب',   style:'مصارعة',   odds:2.35, stats:{s:72,d:68,su:75,f:70} },
+    b:{ name:'أندريه فولكوف', country:'RU', rec:'16-5-0', nick:'الدب',    style:'سامبو',    odds:1.62, stats:{s:82,d:78,su:70,f:84} } },
+  { id:'f2', cls:'الوزن الثقيل', rounds:5, when:'اليوم · 21:00', img:'fight2.webp',
+    a:{ name:'طارق بلال',    country:'MA', rec:'9-3-0',  nick:'المطرقة', style:'ملاكمة',   odds:2.10, stats:{s:70,d:65,su:68,f:72} },
+    b:{ name:'كارم عادل',    country:'EG', rec:'11-1-0', nick:'السهم',   style:'كيك بوكسينج', odds:1.85, stats:{s:78,d:74,su:72,f:76} } },
+  { id:'f3', cls:'الوزن الثقيل', rounds:5, when:'غدًا · 23:15', img:'fight3.webp',
+    a:{ name:'يوسف عثمان',   country:'TR', rec:'8-2-0',  nick:'المطرقة', style:'مواي تاي',  odds:1.88, stats:{s:77,d:73,su:70,f:75} },
+    b:{ name:'حسن مرادي',    country:'IR', rec:'7-1-0',  nick:'السهم',   style:'مصارعة',   odds:1.95, stats:{s:74,d:70,su:68,f:73} } },
+  { id:'f4', cls:'وزن الريشة',  rounds:3, when:'غدًا · 20:00', img:'fight4.webp',
+    a:{ name:'ليام أوكيف',   country:'IE', rec:'10-3-0', nick:'الصاعقة', style:'ملاكمة',   odds:1.58, stats:{s:84,d:80,su:76,f:82} },
+    b:{ name:'دييغو سيلفا',  country:'BR', rec:'12-4-0', nick:'الفهد',   style:'جيوجيتسو', odds:2.40, stats:{s:70,d:72,su:74,f:68} } },
+];
+const BET_MIN = 100000, BET_CAP = 1000000, BET_STEP = 100000;
+const COOLDOWN_MS = 30000, FIGHT_MS = 18000;
+let champsSel = { fightId:null, side:null, amount:BET_MIN };
+let ufcTicker = null;
+
+const favSide = f => f.a.odds < f.b.odds ? 'a' : 'b';
+const fightById = id => FIGHTS.find(f => f.id === id);
+
+function resolveFight(fid){
+  const bet = S.ufcBets[fid];
+  if(!bet || bet.status !== 'live') return;
+  const f = fightById(fid);
+  const pa = (1/f.a.odds) / (1/f.a.odds + 1/f.b.odds);
+  const winner = Math.random() < pa ? 'a' : 'b';
+  if(winner === bet.side){
+    const odds = f[bet.side].odds;
+    bet.payout = Math.round(bet.amount * odds);
+    bet.net = bet.payout - bet.amount;
+    S.wealthUsd += bet.payout;
+    bet.status = 'won';
+  } else {
+    bet.status = 'lost';
+  }
+  save();
+  if(current === 'champs'){ render(); showFightResult(f, bet); }
+  else toast(bet.status === 'won' ? ('مقاتلك كسب! +' + fmt(bet.net) + '$') : 'مقاتلك خسر النزال', bet.status !== 'won');
+}
+
+function scheduleLiveFights(){
+  for(const f of FIGHTS){
+    const bet = S.ufcBets[f.id];
+    if(bet && bet.status === 'live'){
+      const left = FIGHT_MS - (Date.now() - bet.at);
+      if(left <= 0) resolveFight(f.id);
+      else setTimeout(() => resolveFight(f.id), left);
+    }
+  }
+}
+
+function showFightResult(f, bet){
+  const mine = f[bet.side];
+  const ov = document.createElement('div');
+  ov.className = 'win-overlay';
+  if(bet.status === 'won'){
+    ov.innerHTML = `<div class="win-card">
+      <div class="cat">🏆 ${mine.name} كسب النزال</div>
+      <div class="prize">$ ${fmt(bet.payout)}</div>
+      <div class="newbal">صافي الربح +$ ${fmt(bet.net)} · ثروتك دلوقتي ${money(S.wealthUsd)}</div>
+      <button class="gold-btn" type="button">تمام</button>
+    </div>`;
+  } else {
+    ov.innerHTML = `<div class="win-card">
+      <div class="cat">${mine.name} خسر النزال</div>
+      <div class="prize" style="color:#e88">-$ ${fmt(bet.amount)}</div>
+      <div class="newbal">ثروتك دلوقتي ${money(S.wealthUsd)}</div>
+      <button class="gold-btn" type="button">تمام</button>
+    </div>`;
+  }
+  ov.querySelector('button').onclick = () => ov.remove();
+  ov.addEventListener('click', e => { if(e.target === ov) ov.remove(); });
+  document.body.appendChild(ov);
+}
+
+function cooldownLeft(){ return Math.max(0, COOLDOWN_MS - (Date.now() - (S.lastBetAt||0))); }
+
+function statBar(label, v){
+  return `<div class="stat-row"><span class="stat-l">${label}</span><div class="stat-bar"><i style="width:${v}%"></i></div><bdi class="stat-v">${v}</bdi></div>`;
+}
+function fighterStats(p){
+  return `<div class="fighter-stats">
+    ${statBar('ضربات', p.stats.s)}
+    ${statBar('دفاع', p.stats.d)}
+    ${statBar('إخضاع', p.stats.su)}
+    ${statBar('لياقة', p.stats.f)}
+    <div class="fighter-style">الأسلوب: ${p.style} · السجل <bdi>${p.rec}</bdi></div>
+  </div>`;
+}
+
+function viewChamps(){
+  if(champsSel.fightId) return viewFightDetail(fightById(champsSel.fightId));
+  const cards = FIGHTS.map(f => {
+    const fav = favSide(f);
+    const bet = S.ufcBets[f.id];
+    const chip = bet ? `<div class="live-chip ${bet.status}">${bet.status==='live'?'النزال جارٍ':bet.status==='won'?'كسبت':'خسرت'}</div>` : '';
+    return `<div class="fight-card" data-fight="${f.id}">
+      <div class="fight-tag"><span>${f.cls} · ${f.rounds} جولات</span><span class="fight-when">${f.when}</span></div>
+      <img class="fight-poster" src="${f.img}" alt="${f.a.name} ضد ${f.b.name}" loading="lazy">
+      ${chip}
+      <div class="odds-row2">
+        <div class="odds-box ${fav==='a'?'fav':''}"><bdi>${f.a.odds.toFixed(2)}</bdi>${fav==='a'?'<span class="fav-tag">المفضّل</span>':''}</div>
+        <div class="odds-box ${fav==='b'?'fav':''}"><bdi>${f.b.odds.toFixed(2)}</bdi>${fav==='b'?'<span class="fav-tag">المفضّل</span>':''}</div>
+      </div>
+    </div>`;
+  }).join('');
+  return `
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <div class="panel-title">نزالات UFC <span class="tag-luck">حظ</span></div>
+        <div class="panel-sub">إحصائيات معلنة تعطيك أفضلية · لكن الفوز غير مضمون أبدًا — رهان حظ</div>
+      </div>
+      <div class="luck-today">رصيدك<br><b>${money(S.wealthUsd)}</b></div>
+    </div>
+    <div class="fight-grid">${cards}</div>
+    <div class="ufc-footer">أقل رهان <bdi>$ 100,000</bdi> · سقف الرهان <bdi>$ 1,000,000</bdi> للنزال · الفوز = الرهان × الأودز</div>
+  </div>`;
+}
+
+function viewFightDetail(f){
+  const fav = favSide(f);
+  const bet = S.ufcBets[f.id];
+  const sel = champsSel;
+  const sidePanel = (key) => {
+    const p = f[key];
+    return `<button class="fo-side ${sel.side===key?'sel':''}" data-side="${key}" type="button" ${bet?'disabled':''}>
+      <div class="fo-name">${p.name}</div>
+      <div class="fo-nick">«${p.nick}» · ${p.country} · <bdi>${p.rec}</bdi></div>
+      <div class="fo-odds"><bdi>${p.odds.toFixed(2)}</bdi>${fav===key?'<span class="fav-tag">المفضّل</span>':''}</div>
+    </button>`;
+  };
+  let betBlock = '';
+  if(bet){
+    if(bet.status === 'live'){
+      const elapsed = Math.min(1, (Date.now()-bet.at)/FIGHT_MS);
+      betBlock = `<div class="bet-box">
+        <div class="bet-locked">رهانك مقفل: ${f[bet.side].name} · <bdi>$ ${fmt(bet.amount)}</bdi> · لا يمكن التعديل أو الإلغاء</div>
+        <div class="rounds-label">النزال جارٍ · <bdi id="round-n">الجولة ${Math.min(f.rounds, 1+Math.floor(elapsed*f.rounds))}</bdi> من <bdi>${f.rounds}</bdi></div>
+        <div class="rounds-bar"><i id="rounds-fill" style="width:${elapsed*100}%"></i></div>
+      </div>`;
+    } else {
+      betBlock = `<div class="bet-box">
+        <div class="bet-locked">${bet.status==='won' ? `كسبت: عائد <bdi>$ ${fmt(bet.payout)}</bdi> · صافي <bdi>+$ ${fmt(bet.net)}</bdi>` : `خسرت: <bdi>-$ ${fmt(bet.amount)}</bdi>`}</div>
+      </div>`;
+    }
+  } else {
+    const odds = sel.side ? f[sel.side].odds : null;
+    const payout = odds ? Math.round(sel.amount * odds) : 0;
+    betBlock = `<div class="bet-box">
+      <div class="bet-row">
+        <button class="step-btn" id="bet-minus" type="button">−</button>
+        <div class="bet-amount"><bdi>$ ${sel.amount.toLocaleString('en-US')}</bdi></div>
+        <button class="step-btn" id="bet-plus" type="button">+</button>
+      </div>
+      <div class="quick-row">
+        ${[100000,250000,500000,1000000].map(v=>`<button class="qbtn ${sel.amount===v?'sel':''}" data-q="${v}" type="button"><bdi>${v>=1e6?'1 مليون':(v/1000)+' ألف'}</bdi></button>`).join('')}
+      </div>
+      <div class="payout-lines">
+        ${sel.side ? `<div>العائد المحتمل: <b><bdi>$ ${payout.toLocaleString('en-US')}</bdi></b> (الرهان × <bdi>${odds.toFixed(2)}</bdi>) · صافي <bdi>+$ ${fmt(payout - sel.amount)}</bdi></div>`
+                   : '<div>اختار المقاتل اللي تراهن عليه</div>'}
+        <div class="bet-min-max">أقل رهان <bdi>$ 100K</bdi> · السقف <bdi>$ 1M</bdi> · رهان واحد للنزال</div>
+      </div>
+      <button class="gold-btn" id="btn-bet" type="button" ${!sel.side || sel.amount > S.wealthUsd ? 'disabled' : ''}>
+        ${sel.amount > S.wealthUsd ? 'رصيدك مش كفاية' : 'تأكيد الرهان · $ ' + sel.amount.toLocaleString('en-US')}
+      </button>
+    </div>`;
+  }
+  return `
+  <div class="panel">
+    <button class="back-btn" id="btn-back-champs" type="button">‹ رجوع للنزالات</button>
+    <div class="panel-head">
+      <div>
+        <div class="panel-title">${f.a.name} × ${f.b.name} <span class="tag-luck">حظ</span></div>
+        <div class="panel-sub">${f.cls} · ${f.rounds} جولات · ${f.when}</div>
+      </div>
+    </div>
+    <img class="fight-poster big" src="${f.img}" alt="${f.a.name} ضد ${f.b.name}">
+    <div class="fo-panels">${sidePanel('a')}${sidePanel('b')}</div>
+    <div class="panel-sub" style="text-align:center;margin:8px 0">إحصائيات معلنة تعطيك أفضلية · لكنها لا تضمن الفوز أبدًا</div>
+    <div class="fo-stats">${fighterStats(f.a)}${fighterStats(f.b)}</div>
+    ${betBlock}
+  </div>`;
+}
+
+function placeBet(f){
+  const sel = champsSel;
+  if(!sel.side) return;
+  if(cooldownLeft() > 0){ toast('استنى شوية قبل الرهان الجاي', true); return; }
+  if(S.ufcBets[f.id]){ toast('رهان واحد بس لكل نزال', true); return; }
+  if(sel.amount < BET_MIN || sel.amount > BET_CAP){ toast('المبلغ برة الحدود المسموحة', true); return; }
+  if(sel.amount > S.wealthUsd){ toast('رصيدك مش كفاية', true); return; }
+  S.wealthUsd -= sel.amount;
+  S.lastBetAt = Date.now();
+  S.ufcBets[f.id] = { side:sel.side, amount:sel.amount, at:Date.now(), status:'live' };
+  save();
+  setTimeout(() => resolveFight(f.id), FIGHT_MS);
+  render();
+}
+
 /* ================= HUD ================= */
 function renderHud(){
   const lvl = level();
@@ -217,12 +422,13 @@ function render(){
   else if(current === 'empire') el.innerHTML = viewEmpire();
   else if(current === 'shop') el.innerHTML = viewShop();
   else if(current === 'roulette') el.innerHTML = viewRoulette();
+  else if(current === 'champs') el.innerHTML = viewChamps();
   else el.innerHTML = viewSoon(current);
   bind(current);
 }
 
 function viewSoon(r){
-  const names = { map:'الخريطة', tasks:'المهام', champs:'البطولات', settings:'الإعدادات' };
+  const names = { map:'الخريطة', tasks:'المهام', settings:'الإعدادات' };
   return '<div class="soon"><div class="big">🏗️</div><b>' + (names[r]||'') + '</b>الشاشة دي في الشريحة الجاية من البناء.<br>المتجر ولفة الحظ والرئيسية شغالين دلوقتي.</div>';
 }
 
@@ -267,7 +473,7 @@ function viewHome(){
     <button class="entry-card" data-go="shop" type="button"><b>المتجر</b><span>منازل · مصانع · مركبات — الأرخص للأغلى</span></button>
     <button class="entry-card" data-go="roulette" type="button"><b>لفّة الحظ <span class="tag-luck">حظ</span></b><span>1,000 جوهرة اللفة · جدول احتمالات معلن</span></button>
     <button class="entry-card" data-go="empire" type="button"><b>إمبراطوريتي</b><span>أصولك وتوزيعها وعائدها</span></button>
-    <button class="entry-card" data-go="champs" type="button"><b>نزالات UFC <span class="tag-luck">حظ</span></b><span>رهانات بالإحصائيات — في الشريحة الجاية</span></button>
+    <button class="entry-card" data-go="champs" type="button"><b>نزالات UFC <span class="tag-luck">حظ</span></b><span>رهان بالإحصائيات والأودز · العائد = الرهان × الأودز</span></button>
   </div>`;
 }
 
@@ -652,6 +858,42 @@ function bind(route){
     document.querySelectorAll('.shop-tab').forEach(b => b.onclick = () => { shopCat = b.dataset.cat; render(); });
     document.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => openBuy(b.dataset.buy));
     document.querySelectorAll('[data-sell]').forEach(b => b.onclick = () => openSell(b.dataset.sell));
+  }
+  if(route === 'champs'){
+    scheduleLiveFights();
+    if(ufcTicker){ clearInterval(ufcTicker); ufcTicker = null; }
+    const back = $('#btn-back-champs');
+    if(back) back.onclick = () => { champsSel = { fightId:null, side:null, amount:BET_MIN }; render(); };
+    document.querySelectorAll('[data-fight]').forEach(c => c.onclick = () => {
+      champsSel = { fightId:c.dataset.fight, side:null, amount:BET_MIN }; render();
+    });
+    document.querySelectorAll('[data-side]').forEach(b => b.onclick = () => { champsSel.side = b.dataset.side; render(); });
+    const minus = $('#bet-minus'), plus = $('#bet-plus');
+    if(minus) minus.onclick = () => { champsSel.amount = Math.max(BET_MIN, champsSel.amount - BET_STEP); render(); };
+    if(plus) plus.onclick = () => { champsSel.amount = Math.min(BET_CAP, champsSel.amount + BET_STEP); render(); };
+    document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { champsSel.amount = +b.dataset.q; render(); });
+    const bb = $('#btn-bet');
+    if(bb) bb.onclick = () => placeBet(fightById(champsSel.fightId));
+    const liveBet = champsSel.fightId && S.ufcBets[champsSel.fightId];
+    if(liveBet && liveBet.status === 'live'){
+      const f = fightById(champsSel.fightId);
+      ufcTicker = setInterval(() => {
+        const fill = $('#rounds-fill'); if(!fill){ clearInterval(ufcTicker); ufcTicker = null; return; }
+        const p = Math.min(1, (Date.now() - liveBet.at)/FIGHT_MS);
+        fill.style.width = (p*100) + '%';
+        const rn = $('#round-n'); if(rn) rn.textContent = 'الجولة ' + Math.min(f.rounds, 1+Math.floor(p*f.rounds));
+      }, 400);
+    }
+    // cooldown display on confirm button
+    if(bb && cooldownLeft() > 0){
+      bb.disabled = true;
+      ufcTicker = setInterval(() => {
+        const left = Math.ceil(cooldownLeft()/1000);
+        if(left <= 0){ clearInterval(ufcTicker); ufcTicker = null; render(); return; }
+        if(!document.body.contains(bb)){ clearInterval(ufcTicker); ufcTicker = null; return; }
+        bb.textContent = 'استنى ' + left + ' ثانية';
+      }, 500);
+    }
   }
   if(route === 'roulette'){
     restBall();
