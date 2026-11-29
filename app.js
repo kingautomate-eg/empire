@@ -1080,76 +1080,84 @@ function itemPos(it){
   const y = z[2] + ((h >> 10) % 1000) / 1000 * (z[3] - z[2]);
   return { x: Math.round(Math.min(Math.max(x, 16), 384)), y: Math.round(Math.min(Math.max(y, 20), 214)) };
 }
+const GEO = { // lon, lat — المواقع الحقيقية
+  w1:[-43.2,-22.9], w2:[10.4,43.7], w3:[151.2,-33.9], w4:[-0.12,51.5], w5:[-0.1,51.52],
+  w6:[78.0,27.2], w7:[12.5,41.9], w8:[-74.0,40.7], w9:[116.0,40.4], w10:[2.3,48.9],
+  w11:[31.1,30.0], w12:[55.3,25.2],
+  c1:[-3.7,40.4], c2:[2.2,41.4], c3:[-2.3,53.5], c4:[-2.1,53.47], c5:[-3.0,53.4], c6:[11.6,48.1],
+  c7:[2.35,48.85], c8:[-0.1,51.55], c9:[-0.2,51.48], c10:[-0.07,51.6], c11:[7.7,45.1], c12:[9.2,45.48],
+  c13:[9.18,45.44], c14:[7.5,51.5], c15:[-3.72,40.44], c16:[-1.6,55.0], c17:[-1.9,52.5], c18:[0.02,51.53],
+  c19:[14.3,40.8], c20:[12.5,41.88], c21:[12.4,51.3], c22:[-8.6,41.2], c23:[-9.1,38.7], c24:[4.9,52.4],
+  c25:[-4.3,55.9], c26:[46.7,24.6], c27:[46.73,24.63], c28:[39.2,21.5], c29:[31.24,30.03], c30:[31.2,30.0],
+  c31:[31.16,29.97], c32:[55.8,24.2],
+  b1:[-74.0,40.72], b2:[-80.8,35.2], b3:[116.4,39.9], b4:[-0.15,51.51], b5:[51.5,25.3],
+  b6:[31.22,30.02], b7:[31.18,29.98], b8:[31.26,30.04],
+};
+function geoPos(it){
+  if(GEO[it.id]) return GEO[it.id];
+  const h = hashStr(it.id);
+  const jx = ((h % 1000) / 1000 - .5) * 12, jy = (((h >> 10) % 1000) / 1000 - .5) * 6;
+  if(it.kind === 'island') return [34.5 + jx * .2, 27.5 + jy * .2]; // البحر الأحمر
+  return [31.2 + jx, 30.0 + jy]; // افتراضي: مدينة المالك (القاهرة)
+}
+const WORLD = [ // قارات مبسطة — ستايل دهبي غامق
+  [[-165,65],[-140,70],[-125,72],[-110,68],[-90,66],[-75,62],[-65,52],[-70,45],[-75,40],[-80,32],[-82,25],[-90,20],[-97,16],[-105,20],[-115,28],[-125,40],[-135,55],[-150,60],[-165,55]],
+  [[-78,7],[-70,11],[-60,5],[-52,0],[-45,-5],[-38,-12],[-40,-22],[-48,-28],[-55,-35],[-62,-42],[-68,-50],[-72,-54],[-75,-45],[-72,-30],[-70,-18],[-77,-8],[-80,0]],
+  [[-17,15],[-10,5],[-5,5],[0,6],[5,4],[8,-1],[12,-10],[15,-22],[18,-32],[25,-34],[32,-28],[35,-20],[40,-12],[43,-5],[48,2],[51,11],[45,15],[38,20],[33,27],[25,32],[15,33],[5,36],[-5,35],[-10,32],[-16,25]],
+  [[-9,37],[-9,43],[-2,44],[0,46],[-4,48],[0,50],[3,53],[8,55],[10,58],[18,56],[20,54],[24,58],[28,65],[35,68],[45,65],[40,60],[35,55],[30,50],[28,45],[23,40],[20,38],[15,38],[10,44],[5,43],[0,40],[-5,36]],
+  [[35,68],[50,70],[70,72],[95,75],[120,72],[140,70],[160,65],[175,62],[170,55],[155,50],[140,45],[130,42],[122,38],[120,30],[110,20],[105,10],[100,5],[98,10],[92,15],[85,20],[75,15],[70,22],[60,25],[52,28],[48,30],[43,35],[38,38],[35,42],[30,45],[35,55],[40,60],[45,65]],
+  [[95,5],[100,0],[105,-5],[110,-7],[115,-8],[120,-10],[125,-8],[120,-5],[115,-2],[110,0],[105,3],[100,2]],
+  [[113,-22],[115,-32],[122,-34],[130,-32],[137,-35],[145,-38],[150,-37],[153,-28],[150,-22],[145,-15],[140,-12],[135,-12],[130,-12],[125,-14],[120,-18]],
+  [[-5,50],[-3,53],[-5,57],[-2,58],[0,53],[1,51]],
+  [[130,31],[133,34],[138,36],[141,39],[142,43],[145,44],[141,45],[139,40],[135,34]],
+];
+const PJ = (lon, lat) => [ (lon + 180) * 800 / 360, (72 - lat) * 340 / 127 + 10 ];
 function propertyMap(ownedItems){
-  // hero-map design language: sepia night backdrop, gold route, numbered gold pins with labels
-  const pts = ownedItems.map(o => { const p = itemPos(o.it); return { ...p, it: o.it }; });
-  const route = pts.length > 1
-    ? `<path d="M ${pts.map(p => `${p.x} ${p.y}`).join(' L ')}" class="pm-route"/>`
-    : '';
+  const land = WORLD.map(poly => `<path d="M ${poly.map(p => PJ(p[0], p[1]).map(n => n.toFixed(1)).join(' ')).join(' L ')} Z" class="pm-land"/>`).join('');
+  const pts = ownedItems.map(o => {
+    const g = geoPos(o.it), xy = PJ(g[0], g[1]);
+    return { x: Math.round(xy[0]), y: Math.round(xy[1]), it: o.it };
+  });
   const maxVal = Math.max(...pts.map(p => toUsd(p.it.price, p.it.cur)));
-  // greedy label placement: no overlaps with labels, pins, or area names; clamped inside
+  // greedy label placement: الاسم فوق الماركر — بدون أي تداخل مع ليبلز أو ماركرز
   const placed = [];
-  // pin circles (incl. top ring) are obstacles
-  for (const p of pts) placed.push({ x1: p.x - 14, x2: p.x + 14, y1: p.y - 14, y2: p.y + 14 });
-  // area name labels are obstacles (approx boxes, matching the <text> below)
-  for (const a of [[200,26,'وسط البلد'],[292,76,'التجمع'],[140,118,'زايد'],[112,282,'المنطقة الصناعية'],[348,20,'المطار'],[108,196,'المدرجات']]){
-    const w = a[2].length * 6.2;
-    placed.push({ x1: a[0] - w/2 - 4, x2: a[0] + w/2 + 4, y1: a[1] - 10, y2: a[1] + 3 });
-  }
+  for (const p of pts) placed.push({ x1: p.x - 8, x2: p.x + 8, y1: p.y - 16, y2: p.y + 8 });
   const labelOf = (p) => {
-    const w = Math.max(30, p.it.name.length * 6.4);
-    const cx = Math.min(Math.max(p.x, w / 2 + 6), 400 - w / 2 - 6);
-    const cands = [p.y + 25, p.y - 17, p.y + 37, p.y - 29, p.y + 49, p.y - 41, p.y + 61, p.y - 53];
+    const w = Math.max(34, p.it.name.length * 3.6);
+    const cx = Math.min(Math.max(p.x, w / 2 + 4), 800 - w / 2 - 4);
+    const cands = [p.y - 21, p.y - 33, p.y - 45, p.y + 16, p.y - 57, p.y + 26, p.y - 69, p.y + 36];
     for (const cy of cands){
-      const box = { x1: cx - w/2, x2: cx + w/2, y1: cy - 9, y2: cy + 3 };
-      if (box.y1 < 4 || box.y2 > 286) continue;
+      const box = { x1: cx - w/2, x2: cx + w/2, y1: cy - 8, y2: cy + 2 };
+      if (box.y1 < 3 || box.y2 > 357) continue;
       if (!placed.some(b => box.x1 < b.x2 && box.x2 > b.x1 && box.y1 < b.y2 && box.y2 > b.y1)){
-        placed.push(box); return { x: cx, y: cy };
+        placed.push(box); return { x: cx, y: cy, direct: cy === p.y - 21 };
       }
     }
-    placed.push({ x1: cx - w/2, x2: cx + w/2, y1: p.y + 71, y2: p.y + 83 });
-    return { x: cx, y: p.y + 73 };
+    placed.push({ x1: cx - w/2, x2: cx + w/2, y1: p.y + 44, y2: p.y + 54 });
+    return { x: cx, y: p.y + 46, direct: false };
   };
   const pins = pts.map((p, i) => {
     const top = toUsd(p.it.price, p.it.cur) === maxVal;
     const lp = labelOf(p);
-    const moved = Math.abs(lp.y - (p.y + 25)) > 2 || Math.abs(lp.x - p.x) > 2;
+    const moved = Math.abs(lp.x - p.x) > 2 || Math.abs(lp.y - (p.y - 21)) > 2;
     return `<g class="prop-pin ${top ? 'top' : ''}" data-pinname="${p.it.name}" data-pinval="${toUsd(p.it.price, p.it.cur)}">
-      ${moved ? `<line x1="${p.x}" y1="${p.y + 10}" x2="${lp.x}" y2="${lp.y - 7}" class="pp-lead"/>` : ''}
-      ${top ? `<circle cx="${p.x}" cy="${p.y}" r="12.5" class="pp-ring"/>` : ''}
-      <circle cx="${p.x}" cy="${p.y}" r="8.5" class="pp-dot"/>
-      <text x="${p.x}" y="${p.y + 3.2}" text-anchor="middle" class="pp-num">${i + 1}</text>
+      ${moved ? `<line x1="${p.x}" y1="${p.y - 15}" x2="${lp.x}" y2="${lp.y + 2}" class="pp-lead"/>` : ''}
+      ${top ? `<circle cx="${p.x}" cy="${p.y - 7}" r="12" class="pp-ring"/>` : ''}
+      <path d="M ${p.x} ${p.y} c -5.5 -5 -7 -8.5 -7 -11.5 a 7 7 0 1 1 14 0 c 0 3 -1.5 6.5 -7 11.5 z" class="pp-marker"/>
+      <circle cx="${p.x}" cy="${p.y - 11.5}" r="2.4" class="pp-hole"/>
       <text x="${lp.x}" y="${lp.y}" text-anchor="middle" class="pp-name">${p.it.name}</text>
     </g>`;
   }).join('');
-  return `<svg class="prop-map" viewBox="0 0 400 290" preserveAspectRatio="xMidYMid meet">
+  return `<svg class="prop-map" viewBox="0 0 800 360" preserveAspectRatio="xMidYMid meet">
     <defs>
-      <radialGradient id="pmGlow" cx="50%" cy="35%" r="75%">
-        <stop offset="0%" stop-color="#2b2119"/>
-        <stop offset="55%" stop-color="#191411"/>
-        <stop offset="100%" stop-color="#0c0a09"/>
+      <radialGradient id="pmGlow" cx="50%" cy="40%" r="80%">
+        <stop offset="0%" stop-color="#211a12"/>
+        <stop offset="100%" stop-color="#0b0908"/>
       </radialGradient>
     </defs>
-    <rect width="400" height="260" fill="url(#pmGlow)"/>
-    <g opacity=".55">
-      <path d="M 60 0 Q 90 80 55 150 T 85 290 L 35 290 Q 55 160 25 90 T 30 0 Z" fill="#233040"/>
-      <text x="47" y="140" class="pm-water" transform="rotate(-83 47 140)">النيل</text>
-    </g>
-    <g class="pm-skyline" opacity=".5" transform="translate(0 30)">
-      <path d="M0 290 L0 266 L18 236 L18 218 L30 218 L30 240 L48 240 L48 210 L62 210 L62 236 L84 236 L84 224 L100 224 L100 244 L130 244 L130 214 L146 214 L146 240 L168 240 L168 228 L188 228 L188 246 L214 246 L214 216 L232 216 L232 238 L254 238 L254 226 L274 226 L274 244 L300 244 L300 212 L318 212 L318 236 L340 236 L340 222 L360 222 L360 242 L380 242 L380 230 L400 260 L400 290 Z" fill="#141017"/>
-    </g>
-    <text x="200" y="26" class="pm-label">وسط البلد</text>
-    <text x="292" y="76" class="pm-label">التجمع</text>
-    <text x="140" y="118" class="pm-label">زايد</text>
-    <text x="112" y="282" class="pm-label">المنطقة الصناعية</text>
-    <text x="348" y="20" class="pm-label">المطار</text>
-    <text x="108" y="196" class="pm-label">المدرجات</text>
-    ${route}
+    <rect width="800" height="360" fill="url(#pmGlow)"/>
+    ${land}
     ${pins}
-    <g class="pm-legend">
-      <circle cx="18" cy="276" r="5" class="pp-dot"/><text x="30" y="280" class="pm-leg">مِلكك</text>
-      <circle cx="88" cy="276" r="5" class="pp-dot"/><circle cx="88" cy="276" r="9" class="pp-ring"/><text x="104" y="280" class="pm-leg">أعلى قيمة</text>
-    </g>
   </svg>`;
 }
 function assetRows(ownedItems){
