@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests/economy.test.mjs && node qa/playthrough.mjs",
+    "test": "node tests/economy.test.mjs && node qa/sell-modal-check.mjs && node qa/playthrough.mjs",
     "test:smoke": "playwright test qa/smoke.spec.mjs"
   },
   "dependencies": { "jsdom": "^27.0.0" },
