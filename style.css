@@ -1205,3 +1205,9 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 }
 .modal-btns .gold-btn{font-size:14px;white-space:nowrap}
 .modal-btns .dark-btn{flex:0 0 auto;padding-inline:18px;white-space:nowrap}
+
+/* v48 fixes */
+.toast{top:auto;bottom:calc(var(--bar-h) + 44px)}
+.ai-pill{inset-inline-start:0;inset-inline-end:0;width:100%;text-align:center;border-radius:0;border-inline:0;bottom:var(--bar-h);padding:2px 0;font-size:9px;pointer-events:none}
+.balance-line,.balance-line+b,.luck-today b,.d-row .v{white-space:nowrap}
+.wealth-label{white-space:nowrap}

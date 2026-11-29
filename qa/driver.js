@@ -99,7 +99,7 @@
         try {
           const sym = runSym;
           const d1 = 1, d2 = 2;
-          if(day === d1){ const w0 = S.wealthUsd; if(buyStock(sym, 2) && Math.abs((w0 - S.wealthUsd) - 2 * stockPx(sym)) > 0.01) res.errors.push('stock buy wallet mismatch'); }
+          if(day === d1){ if(S.wealthUsd < 2 * stockPx(sym)) S.wealthUsd += 2 * stockPx(sym); /* test setup: bot spent cash on assets first */ const w0 = S.wealthUsd; if(buyStock(sym, 2) && Math.abs((w0 - S.wealthUsd) - 2 * stockPx(sym)) > 0.01) res.errors.push('stock buy wallet mismatch'); }
           if(day === d2){ if(!sellStock(sym, 1) || !S.stocks[sym] || S.stocks[sym].qty !== 1) res.errors.push('stock position wrong after partial sell'); }
           if(opts.seed != null && day > 2 && rnd() < 0.4){ if(rnd() < 0.6) buyStock(sym, 1); else sellStock(sym, 1); }
         } catch(e){ res.errors.push('stocks day '+day+': '+e.message); }

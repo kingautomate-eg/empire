@@ -279,7 +279,7 @@ function showFinale(){
       <div class="finale-title">مبروك يا إمبراطور</div>
       <div class="finale-sub">وصلت للمستوى 60 وبنيت إمبراطوريتك من أول جنيه لحد العرش. دي نهاية الرحلة — وبداية أسطورتك.</div>
       <div class="finale-stats">
-        <div><b>${money(S.wealthUsd)}</b><span>ثروتك</span></div>
+        <div><b>${money(netWorthUsd())}</b><span>صافي ثروتك</span></div>
         <div><b><bdi>${assets}</bdi></b><span>أصل تملّكه</span></div>
         <div><b><bdi>${choices}</bdi> / 6</b><span>قرارات مصيرية</span></div>
         <div><b>#<bdi>${rank}</bdi></b><span>ترتيبك</span></div>
@@ -291,6 +291,19 @@ function showFinale(){
   ov.querySelector('#finale-close').onclick = () => ov.remove();
 }
 function toUsd(v, cur){ return cur === 'egp' ? v / EGP_PER_USD : v; }
+/* صافي الثروة = نقد + قيمة السوق للأصول المملوكة + قيمة الأسهم (بحصة الشريك) — الاستثمار مش بيقلل التقدم */
+function netWorthUsd(){
+  let v = S.wealthUsd;
+  for(const sec of Object.values(SHOP)) for(const it of sec.items){
+    const o = S.owned[it.id];
+    if(o && it.price != null) v += toUsd(it.price, it.cur) * (o.share || 1);
+  }
+  for(const sym of Object.keys(S.stocks || {})){
+    const pos = S.stocks[sym];
+    if(pos && pos.qty > 0 && typeof stockPx === 'function') v += pos.qty * stockPx(sym);
+  }
+  return v;
+}
 function buyPrice(it){ if(it.price == null) return null; return toUsd(it.price, it.cur) * 1.2; }
 function saleInfo(it, ownedAt){
   if(it.price == null) return { market:0, loss:0, fee:0, net:0, tier:0 };
@@ -704,7 +717,7 @@ function nodeClickTarget(lvl, cur, choiceMade){
 /* كل مستوى غير مصيري ليه مهمة حقيقية بهدف قابل للتحقق من حالة اللعب.
    إتمام المهمة بيدي +2 سمعة (مستوى كامل) + فلوس المستوى — التقدم بقى بالإنجاز مش بالوقت.
    الأهداف بتتراجع رجعي: لو عديت مستويات بسرعة، المهام المكتملة فعلًا بتتصرف لوحدها. */
-const MS_W   = (usd)       => ({ have:()=>Math.floor(S.wealthUsd), need:usd, money:true });
+const MS_W   = (usd)       => ({ have:()=>Math.floor(netWorthUsd()), need:usd, money:true });
 const MS_OWN = (kinds, n)  => ({ have:()=>Object.keys(S.owned).filter(id => { const it = findItem(id); return it && kinds.includes(it.kind); }).length, need:n });
 const MS_ALL = (n)         => ({ have:()=>Object.keys(S.owned).length, need:n });
 const MS_CNT = (key, n)    => ({ have:()=>S.counters[key] || 0, need:n });
@@ -718,7 +731,7 @@ const MISSIONS = {
   4:{ g:MS_CNT('taskClaims',2),        t:'اصرف مكافأة مهمتين من المهام اليومية',                       view:'tasks',    cta:'المهام اليومية' },
   5:{ g:MS_OWN(FACTORIES,1),           t:'امتلك أول مشروع (ورشة أو مصنع)',                             view:'shop',     cta:'اشتري مشروع' },
   6:{ g:MS_ALL(3),                     t:'امتلك 3 أصول',                                               view:'shop',     cta:'وسّع أصولك' },
-  8:{ g:MS_CNT('spins',3),             t:'العب الروليت 3 مرات',                                        view:'roulette', cta:'العب الروليت' },
+  8:{ g:MS_CNT('spins',1),             t:'لف الروليت مرة واحدة',                                        view:'roulette', cta:'العب الروليت' },
   9:{ g:MS_W(100000),                  t:'وصّل ثروتك لـ <bdi>$100</bdi> ألف',                          view:'empire' },
   10:{ g:MS_W(250000),                 t:'وصّل ثروتك لـ <bdi>$250</bdi> ألف — رأس المال الأول',        view:'empire' },
   11:{ g:MS_OWN(FACTORIES,2),          t:'امتلك مشروعين (ورشة أو مصنع)',                               view:'shop' },
@@ -849,7 +862,7 @@ function mapNode(lvl, x, y, name, opts){
   opts = opts || {};
   const cur = level();
   let st = nodeState(lvl, cur);
-  if(opts.dim && st === 'cur') st = 'locked'; // المسارات غير المختارة لا تكون حالية أبدًا
+  if(opts.dim && (st === 'cur' || st === 'done')) st = 'locked'; // المسارات غير المختارة لا تكون حالية أبدًا
   const r = st === 'cur' ? 23 : 16;
   const inner = st === 'done' ? '<text class="mn-txt" x="'+x+'" y="'+(y+5)+'" text-anchor="middle">✓</text>'
     : '<text class="mn-txt" x="'+x+'" y="'+(y+5)+'" text-anchor="middle"><tspan>'+lvl+'</tspan></text>';
@@ -1278,7 +1291,7 @@ function claimDaily(){
   save(); render();
   toast(reward === 1000
     ? 'أسبوع كامل! 🎉 هدية اليوم السابع: +1,000 جوهرة'
-    : 'هدية اليوم: +100 جوهرة (سلسلة ' + d.streak + (7 - (d.streak % 7) === 1 ? ' — بكرة الـ 1,000!' : ' أيام)'));
+    : 'هدية اليوم: +100 جوهرة (سلسلة ' + d.streak + (7 - (d.streak % 7) === 1 ? ' — بكرة الـ 1,000!' : (d.streak === 1 ? ' يوم)' : d.streak <= 10 ? ' أيام)' : ' يوم)')));
 }
 
 /* ================= Achievements (الإنجازات) ================= */
@@ -1577,13 +1590,14 @@ function renderHud(){
   const lvl = level();
   $('#hud-level').textContent = lvl;
   $('#hud-level-2').textContent = lvl + ' من 60';
-  $('#hud-wealth').textContent = cardTier().n === 1 ? fmt(Math.round(S.wealthUsd * EGP_PER_USD)) + ' ج.م' : '$ ' + fmt(S.wealthUsd);
+  $('#hud-wealth').textContent = '$ ' + fmt(netWorthUsd());
+  const wl = document.querySelector('.wealth-label'); if(wl) wl.textContent = 'صافي الثروة · نقد $ ' + fmt(S.wealthUsd);
   $('#hud-card').textContent = cardName();
   const mc = document.querySelector('.mini-card-img');
   if(mc) mc.src = cardTier().art;
   const nextRep = lvl * 2; // rep needed for next level
-  $('#hud-next').textContent = 'المستوى التالي: سمعة ' + nextRep;
-  $('#hud-progress').style.width = Math.min(100, (S.rep / nextRep) * 100) + '%';
+  $('#hud-next').textContent = lvl >= 60 ? 'وصلت لأقصى مستوى 👑' : 'المستوى التالي: سمعة ' + nextRep;
+  $('#hud-progress').style.width = (lvl >= 60 ? 100 : Math.min(100, (S.rep / nextRep) * 100)) + '%';
   const claimable = taskList().filter(t => t.prog >= t.goal && !(S.taskClaimed && S.taskClaimed[t.id])).length;
   const tb = $('#tasks-badge');
   if(tb){ tb.textContent = claimable; tb.hidden = claimable === 0; }
@@ -2629,6 +2643,7 @@ if(S.started){
   $('#app').classList.remove('hidden');
   const r = location.hash.replace('#/','');
   go(ROUTES.includes(r) ? r : 'home');
+  checkLevelUp(); renderHud();
   const parked = level();
   if(parked % 10 === 7 && parked <= 57 && S.mapChoices[parked] == null){
     setTimeout(() => openBranchChoice(parked), 800);
