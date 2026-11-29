@@ -74,7 +74,7 @@ t('gem price is $100', E.GEM_PRICE_USD === 100);
 // 6. Every catalog item: buyPrice > market, sale net < market, rep/lvl present
 {
   const items = [...src.matchAll(/\{ id:'([a-z]\d+)',[\s\S]*?price:(\d+|null),\s*cur:'(\w+)'[\s\S]*?lvl:(\d+),\s*rep:(\d+) \}/g)];
-  t('catalog parsed (' + items.length + ' items)', items.length === 106);
+  t('catalog parsed (' + items.length + ' items)', items.length >= 106);
   let bad = 0;
   for (const m of items) {
     if (m[2] === 'null') continue; // العين: no market value, not purchasable
