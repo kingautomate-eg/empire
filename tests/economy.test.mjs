@@ -213,3 +213,12 @@ const STK = new Function(extract('nextCandle') + '\n' + extract('stockPL') + '\n
   const pl2 = STK.stockPL({ qty: 5, avg: 200 }, 100);
   t('stock P/L -50%', pl2.pl === -500 && Math.abs(pl2.pct + 50) < 1e-9);
 }
+
+// Money-dominant rewards (34065995): level pays money main + small gems
+const LV = new Function(extract('levelGems') + '\n' + extract('levelMoney') + '\nreturn { levelGems, levelMoney };')();
+t('level 60 gem jackpot stays 1,000,000', LV.levelGems(60) === 1000000);
+t('gems small: level 30 pays < 400 gems', LV.levelGems(30) < 400);
+t('money dominates: level 30 money >> gems value', LV.levelMoney(30) > LV.levelGems(30) * 100);
+t('level money grows', LV.levelMoney(40) > LV.levelMoney(20) && LV.levelMoney(20) > LV.levelMoney(2));
+t('branch rewards show money + gems', src.includes('branchReward') && src.includes('+$ ${fmt(rw.money)} · +${rw.gems} جوهرة'));
+t('checkLevelUp pays money too', src.includes('S.wealthUsd += m;'));

@@ -219,17 +219,17 @@ function gatedLevel(rep, choices){
   }
   return l;
 }
-function levelGems(l){ if(l >= 60) return 1000000; return Math.round(1000 * Math.pow(1.12, l-1) / 50) * 50; }
+function levelGems(l){ if(l >= 60) return 1000000; return 50 + 10 * (l - 1); }
+function levelMoney(l){ return Math.round(2500 * Math.pow(1.2, l-1) / 50) * 50; }
 function checkLevelUp(){
   const prev = S.lastLevel || 1;
   const l = level();
   if(l > prev){
-    let g = 0;
-    for(let x = prev + 1; x <= l; x++) g += levelGems(x);
-    S.gems += g; S.lastLevel = l; save();
-    toast(l > prev + 1
-      ? 'مستوى ' + l + '! (+' + (l - prev) + ' مستويات) جوائزهم: +' + fmt(g) + ' جوهرة'
-      : 'مستوى ' + l + '! جائزة المستوى: +' + fmt(g) + ' جوهرة');
+    let g = 0, m = 0;
+    for(let x = prev + 1; x <= l; x++){ g += levelGems(x); m += levelMoney(x); }
+    S.gems += g; S.wealthUsd += m; S.lastLevel = l; save();
+    toast((l > prev + 1 ? 'مستوى ' + l + '! (+' + (l - prev) + ' مستويات) ' : 'مستوى ' + l + '! ')
+      + 'جائزتك: +$ ' + fmt(m) + ' و +' + fmt(g) + ' جوهرة');
     // وصلت لقرار مصيري؟ الاختيار بيفتح لوحده — الطريق مش بيكمّل من غيره
     for(let d = 7; d <= 57; d += 10){
       if(prev < d && l >= d && S.mapChoices[d] == null){ openBranchChoice(d); break; }
@@ -754,15 +754,22 @@ function viewMap(){
     </div>
   </div>`;
 }
+function branchReward(diaLvl, b){
+  const mult = b.risk === 'عالية' ? 1.5 : b.risk === 'منخفضة' ? 0.6 : (b.dep === 'معلومات' ? 1.2 : 1);
+  return { money: Math.round(levelMoney(diaLvl) * 5 * mult / 50) * 50, gems: b.gems };
+}
 function openBranchChoice(diaLvl){
   const c = chapterOf(diaLvl), ch = CHAPTERS[c];
   if(S.mapChoices[diaLvl] != null){ toast('اخترت طريقك هنا خلاص'); return; }
-  const cards = ch.branches.map((b, i) => `
+  const cards = ch.branches.map((b, i) => {
+    const rw = branchReward(diaLvl, b);
+    return `
     <button class="br-card" data-br="${i}" type="button">
       <b>${b.name}</b>
       <span>مخاطرة: <i class="risk-${b.risk === 'عالية' ? 'hi' : b.risk === 'وسط' ? 'mid' : 'low'}">${b.risk}</i> · يعتمد على: ${b.dep}</span>
-      <span class="br-reward">${b.reward}</span>
-    </button>`).join('');
+      <span class="br-reward">+$ ${fmt(rw.money)} · +${rw.gems} جوهرة</span>
+    </button>`;
+  }).join('');
   openModal(`
     <div class="modal-title">قرار مصيري — المستوى <bdi>${diaLvl}</bdi></div>
     <div class="modal-sub">كل طريق معلن مخاطرته وعائده قبل ما تختار. طريق المعلومات أعلى عائد — بيكافئ اللي بيجمع معلومات. اختيارك نهائي للفصل ده.</div>
@@ -771,10 +778,12 @@ function openBranchChoice(diaLvl){
   $('#m-cancel').onclick = closeModal;
   document.querySelectorAll('[data-br]').forEach(b => b.onclick = () => {
     const i = +b.dataset.br;
+    const rw = branchReward(diaLvl, ch.branches[i]);
     S.mapChoices[diaLvl] = i;
-    S.gems += ch.branches[i].gems;
+    S.wealthUsd += rw.money;
+    S.gems += rw.gems;
     save(); closeModal(); render();
-    toast('اخترت: ' + ch.branches[i].name + ' — ' + ch.branches[i].reward);
+    toast('اخترت: ' + ch.branches[i].name + ' — +$ ' + fmt(rw.money) + ' و +' + rw.gems + ' جوهرة');
   });
 }
 
@@ -1420,7 +1429,7 @@ function viewStocks(){
       <div style="text-align:start"><div class="balance-line">رصيدك</div><b>${money(S.wealthUsd)}</b></div>
     </div>
     ${portfolio.length ? `<div class="stk-port">
-      <div class="stk-port-head"><b>محفظتك</b><span class="${totPL >= 0 ? 'up' : 'down'}">${totPL >= 0 ? '+' : ''}${money(Math.abs(totPL)).replace('$ ', totPL >= 0 ? '$ +' : '$ -')} (${totCost ? (totPL / totCost * 100).toFixed(1) : 0}%)</span></div>
+      <div class="stk-port-head"><b>محفظتك</b><span class="${totPL >= 0 ? 'up' : 'down'}"><bdi>${totPL >= 0 ? '+' : '−'} $ ${fmt(Math.abs(totPL), 2)} (${totCost ? (totPL / totCost * 100).toFixed(1) : 0}%)</bdi></span></div>
       ${portfolio.map(x => `<div class="stk-port-row">
         <span>${x.s2.name} × ${x.p.qty}</span>
         <span>متوسط <bdi>$ ${fmt(x.p.avg, 2)}</bdi> · دلوقتي <bdi>$ ${fmt(x.l.val, 2)}</bdi></span>
