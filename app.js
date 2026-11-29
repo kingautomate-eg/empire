@@ -4,6 +4,7 @@
 
 /* ================= Data ================= */
 const EGP_PER_USD = 50;
+let REP_CURVE = 0.03; // انحناء منحنى السمعة: المستويات الأولى سريعة والأخيرة أبطأ
 const GEM_PRICE_USD = 100; // 1 جوهرة = 100 $
 const SPIN_COST_GEMS = 1000;
 
@@ -240,9 +241,11 @@ function load(){
 }
 function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
 
-function level(){ return Math.min(60, 1 + Math.floor(S.rep / 2)); } // التقدم مفتوح: السمعة هي العداد، مفيش مهام بتقفل
+function repFor(l){ return Math.ceil(2 * (l - 1) + REP_CURVE * (l - 1) * (l - 1)); } // السمعة المطلوبة لبلوغ المستوى l
+function level(){ let l = 1; while(l < 60 && S.rep >= repFor(l + 1)) l++; return l; } // التقدم مفتوح: السمعة هي العداد، مفيش مهام بتقفل
 function levelGems(l){ if(l >= 60) return 1000000; return 50 + 10 * (l - 1); }
 function levelMoney(l){ return Math.round(2500 * Math.pow(1.2, l-1) / 50) * 50; }
+let LEVEL_REWARD_PCT = 0.01; // سقف جائزة المستوى كنسبة من صافي الثروة (للمال، وللجواهر بنفس القيمة)
 function checkLevelUp(){
   const prev = S.lastLevel || 1;
   const l = level();
@@ -250,7 +253,7 @@ function checkLevelUp(){
     let g = 0, m = 0;
     for(let x = prev + 1; x <= l; x++){ g += levelGems(x); m += levelMoney(x); }
     // اللعبة مفتوحة: جايزة المستوى مربوطة بحجم ثروتك، فمينفعش حد يوصل للمستوى 60 بسمعة رخيصة ويخد جائزة تكسر الاقتصاد
-    const cap = Math.round(netWorthUsd() * 0.05 / 50) * 50;
+    const cap = Math.round(netWorthUsd() * LEVEL_REWARD_PCT / 50) * 50;
     m = Math.min(m, cap); g = Math.min(g, Math.floor(cap / GEM_PRICE_USD));
     S.gems += g; S.wealthUsd += m; S.lastLevel = l; save();
     toast((l > prev + 1 ? 'مستوى ' + l + '! (+' + (l - prev) + ' مستويات) ' : 'مستوى ' + l + '! ')
@@ -698,7 +701,8 @@ const CHAPTERS = [
 function chapterOf(l){ return Math.min(5, Math.floor((l - 1) / 10)); }
 function branchReward(diaLvl, b){
   const mult = b.risk === 'عالية' ? 1.5 : b.risk === 'منخفضة' ? 0.6 : (b.dep === 'معلومات' ? 1.2 : 1);
-  return { money: Math.round(levelMoney(diaLvl) * 5 * mult / 50) * 50, gems: b.gems };
+  const cap = Math.max(500, Math.round(netWorthUsd() * 0.02 / 50) * 50); // سقف: 2% من صافي الثروة عشان القرار ميكسرش الاقتصاد
+  return { money: Math.min(cap, Math.round(levelMoney(diaLvl) * 5 * mult / 50) * 50), gems: Math.min(b.gems, Math.floor(cap / GEM_PRICE_USD)) };
 }
 /* تبعات القرار المصيري: كل طريق ليه شرط حقيقي من حالة لعبك (مهارة/قرارات، مش حظ).
    الشرط مش متوفر = الأشرار بيسرقوا 10-25% من ثروتك وترجع مستوى ورا (سمعة -2).
@@ -707,7 +711,7 @@ const VILLAINS = ['فتوة البساتين','نمس العطارين','قرض�
 function branchReq(dep, diaLvl){
   const ch = chapterOf(diaLvl) + 1;
   switch(dep){
-    case 'رأس مال':   return { ok: S.wealthUsd >= levelMoney(diaLvl) * 30, txt: 'ثروة ≥ <bdi>$ ' + fmt(levelMoney(diaLvl) * 30) + '</bdi>' };
+    case 'رأس مال':   return { ok: S.wealthUsd >= levelMoney(diaLvl) * 8, txt: 'ثروة ≥ <bdi>$ ' + fmt(levelMoney(diaLvl) * 8) + '</bdi>' };
     case 'سمعة':      return { ok: (S.counters.taskClaims || 0) >= 4 * ch, txt: '<bdi>' + (4 * ch) + '</bdi> مكافآت يومية متصرفة' };
     case 'معلومات':   return { ok: (S.counters.stockTrades || 0) >= 2 * ch, txt: '<bdi>' + (2 * ch) + '</bdi> صفقات أسهم (بحث السوق)' };
     case 'تسليح':     return { ok: Object.keys(S.owned).length >= 4 * ch, txt: '<bdi>' + (4 * ch) + '</bdi> أصول مملوكة' };
@@ -718,6 +722,15 @@ function branchReq(dep, diaLvl){
 function openBranchChoice(diaLvl){
   const c = chapterOf(diaLvl), ch = CHAPTERS[c];
   if(S.mapChoices[diaLvl] != null){ toast('اخترت طريقك هنا خلاص'); return; }
+  const anyOk = ch.branches.some(b => { const q = branchReq(b.dep, diaLvl); return q.ok !== false; });
+  const safeRw = Math.max(0, Math.min(Math.round(netWorthUsd() * 0.005 / 50) * 50, 100000));
+  const safeCard = anyOk ? '' : `
+    <button class="br-card" data-safe="1" type="button">
+      <b>الطريق الآمن</b>
+      <span>مخاطرة: <i class="risk-low">منخفضة</i> · من غير شرط ومن غير خسارة</span>
+      <span class="br-req ok">✓ متاح دايمًا (محدّش بيستغلك)</span>
+      <span class="br-reward">+$ ${fmt(safeRw)} بس (نص في المية من ثروتك)</span>
+    </button>`;
   const cards = ch.branches.map((b, i) => {
     const rw = branchReward(diaLvl, b);
     const req = branchReq(b.dep, diaLvl);
@@ -731,13 +744,15 @@ function openBranchChoice(diaLvl){
       ${reqLine}
       <span class="br-reward">+$ ${fmt(rw.money)} · +${rw.gems} جوهرة</span>
     </button>`;
-  }).join('');
+  }).join('') + safeCard;
   openModal(`
     <div class="modal-title">قرار مصيري — المستوى <bdi>${diaLvl}</bdi></div>
     <div class="modal-sub">كل طريق معلن مخاطرته وعائده وشرط نجاحه قبل ما تختار. لو دخلت طريق وشرطه ناقص، الأشرار هيستغلوك: سرقة 10-25% من ثروتك وترجع مستوى ورا. اختيارك نهائي للفصل ده.</div>
     <div class="br-grid">${cards}</div>
     <div class="modal-btns"><button class="dark-btn" id="m-cancel" type="button">فكّر شوية</button></div>`);
   $('#m-cancel').onclick = closeModal;
+  const sf = document.querySelector('[data-safe]');
+  if(sf) sf.onclick = () => { S.mapChoices[diaLvl] = 99; S.wealthUsd += safeRw; save(); closeModal(); render(); toast('اخترت الطريق الآمن: +$ ' + fmt(safeRw)); };
   document.querySelectorAll('[data-br]').forEach(b => b.onclick = () => {
     const i = +b.dataset.br;
     const br = ch.branches[i];
@@ -1335,9 +1350,9 @@ function renderHud(){
   $('#hud-card').textContent = cardName();
   const mc = document.querySelector('.mini-card-img');
   if(mc) mc.src = cardTier().art;
-  const nextRep = lvl * 2; // rep needed for next level
+  const nextRep = repFor(lvl + 1); // rep needed for next level
   $('#hud-next').textContent = lvl >= 60 ? 'وصلت لأقصى مستوى 👑' : 'المستوى التالي: سمعة ' + nextRep;
-  $('#hud-progress').style.width = (lvl >= 60 ? 100 : Math.min(100, (S.rep / nextRep) * 100)) + '%';
+  $('#hud-progress').style.width = (lvl >= 60 ? 100 : Math.min(100, ((S.rep - repFor(lvl)) / Math.max(1, nextRep - repFor(lvl))) * 100)) + '%';
   const claimable = taskList().filter(t => t.prog >= t.goal && !(S.taskClaimed && S.taskClaimed[t.id])).length;
   const tb = $('#tasks-badge');
   if(tb){ tb.textContent = claimable; tb.hidden = claimable === 0; }
@@ -1852,7 +1867,7 @@ function stockAnalysis(st){
 }
 function botSummary(){
   const nw = netWorthUsd(), lv = level();
-  const nextRep = lv >= 60 ? null : lv * 2 - S.rep;
+  const nextRep = lv >= 60 ? null : repFor(lv + 1) - S.rep;
   const stockVal = Object.keys(S.stocks || {}).reduce((a, k) => a + (S.stocks[k].qty || 0) * stockPx(k), 0);
   return ['رصيدك النقدي: ' + $f(S.wealthUsd), 'صافي الثروة: ' + $f(nw), 'المستوى ' + lv + ' من 60' + (nextRep != null ? ' (باقي ' + Math.max(0, nextRep) + ' سمعة للتالي)' : ' 👑'), 'الجواهر: ' + fmt(S.gems),
     'أصولك: ' + Object.keys(S.owned).length + ' · دخل شهري تقريبي ' + $f(monthlyIncomeUsd()) + (stockVal ? ' · أسهم بـ ' + $f(stockVal) : ''), (S.incomePoolUsd >= 1 ? 'دخل جاهز للتحصيل: ' + $f(S.incomePoolUsd) : '')].filter(Boolean).join('\n');
@@ -1922,6 +1937,15 @@ function botHandle0(raw){
   if(!toks.length) return { reply:'اكتب طلبك وأنا أفهمه 🙂' };
   const bad = isCheat(raw, text);
   if(bad){ botPending = null; return { reply: refusal(bad), chips: BOT_DEFAULT_CHIPS.slice(0, 4) }; }
+  if(/(^| )(متي|امتي|امتا|هقدر|اقدر امتي|كام يوم|كام ساعه)( |$)/.test(text) && /(اشتري|اشتر|اجيب|اقدر|ااخد|اخد|هقدر)/.test(text)){
+    const im0 = matchItems(text); const it0 = im0.items.length === 1 ? im0.items[0] : (im0.cands && im0.cands.length ? im0.cands[0] : null);
+    if(it0 && it0.price != null){
+      if(S.owned[it0.id]) return { reply: 'انت مالك ' + it0.name + ' بالفعل.', chips: BOT_DEFAULT_CHIPS.slice(0, 4) };
+      const need = buyPrice(it0), cash = S.wealthUsd + S.incomePoolUsd, inc = monthlyIncomeUsd();
+      if(need <= cash) return { reply: 'تقدر تشتري ' + it0.name + ' دلوقتي: ' + $f(need) + ' ورصيدك ' + $f(cash) + ' (بما فيه دخل جاهز للتحصيل).', chips: ['اشتري ' + it0.name] };
+      return { reply: it0.name + ' بـ ' + $f(need) + ' وناقصك ' + $f(need - cash) + '. بدخلك الحالي ' + $f(inc) + ' كل دورة (دقيقة) توصله ' + (inc > 0 ? fmtEta((need - cash) / inc) : 'لما يبقى عندك دخل') + '. السعر ممكن يتغير شوية مع أحداث السوق، فاطلب الشراء لما يبقى الرصيد كفاية وأنا أحسبهولك وقتها.', chips: ['انصحني', 'رصيدي'] };
+    }
+  }
   if(botPending && toks.length <= 3){
     if(toks.every(t => /^(تمام|ايوه|ايوا|اه|ايوة|نفذ|نفذه|نفذها|اوك|ok|okay|اكد|تاكيد|ماشي|موافق|يلا|اتفضل|اه تمام|نعم|yes)$/.test(t))) return { run: true };
     if(toks.every(t => /^(لا|لأ|لاء|الغي|الغاء|الغيه|لغي|كنسل|cancel|وقف|اوقف|بلاش|no)$/.test(t))){ botPending = null; return { reply:'تمام، لغيت الخطة. مفيش حاجة اتنفذت.' }; }

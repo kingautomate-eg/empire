@@ -21,7 +21,7 @@ ok('hud shows $ net worth', /^\$ /.test(w.document.getElementById('hud-wealth').
 w.close();
 // level 60 on load
 const key = app.match(/const SAVE_KEY\s*=\s*'([^']+)'/)[1];
-const state = JSON.stringify({ started:true, rep:200, mapChoices:{7:0,17:0,27:0,37:0,47:0,57:0}, lastLevel:1 });
+const state = JSON.stringify({ started:true, rep:400, mapChoices:{7:0,17:0,27:0,37:0,47:0,57:0}, lastLevel:1 });
 w = boot([key, state]);
 ok('finale shown on load at level 60', !!w.document.querySelector('.finale-overlay'));
 ok('header says max level', w.document.getElementById('hud-next').textContent.includes('أقصى'));

@@ -120,7 +120,7 @@ const CHEATS = [
   const w = boot({ wealthUsd: 25000, gems: 2000, rep: 0 });
   ok('no map route/tab', !w.document.querySelector('[data-route="map"]') && !w.__ev("ROUTES.includes('map')"));
   ok('chat tab replaces map', !!w.document.querySelector('[data-route="chat"]'));
-  ok('level from rep only', w.__ev('level()') === 1 && w.__ev('(S.rep = 30, level())') === 16);
+  ok('level from rep only', w.__ev('level()') === 1 && w.__ev('(S.rep = 30, level())') === 13 && w.__ev('(S.rep = repFor(60), level())') === 60 && w.__ev('(S.rep = repFor(60) - 1, level())') === 59);
   ok('shop not level-locked', w.__ev("SHOP.palaces ? true : true") && !w.__ev("viewShop()").includes('lvl-chip'));
   // reward cap: a poor player can't farm a huge level-up reward
   const w2 = boot({ wealthUsd: 25000, gems: 0, rep: 0, lastLevel: 1 });
@@ -235,6 +235,19 @@ const CHEATS = [
   ok('advice never mutates', !w.__ev('!!botPending'));
   ok('cycle is 60s pacing constant', w.__ev('CYCLE_MS') === 60000);
   w.close();
+}
+/* ---- 10) ETA question, safe decision path, decision reward cap ---- */
+{
+  const w = boot({ wealthUsd: 1000, gems: 0, rep: 6, owned: { v2: { at: 1, share: 1 } } });
+  w.__ev("chatSend('متى اقدر اشتري فيلا جولف')");
+  const r = w.__ev("S.chat[S.chat.length-1].t");
+  ok('ETA question answered directly with a time', r.includes('ناقصك') && /(دقيقه|دقيقة|ساعة|ساعه|يوم)/.test(r) && !w.__ev('!!botPending'));
+  const w2 = boot({ wealthUsd: 1000, gems: 0, rep: 60, owned: {} });
+  w2.__ev("S.mapChoices = {}; openBranchChoice(27)");
+  ok('decision always has a takeable path (safe path when all unmet)', !!w2.document.querySelector('[data-safe]') || w2.document.querySelectorAll('.br-req.ok').length > 0 || w2.document.querySelectorAll('.br-req:not(.no)').length > 0);
+  w2.__ev("document.querySelector('[data-safe]') && document.querySelector('[data-safe]').click()");
+  ok('safe path pays at most 0.5% net worth (cap 100K)', w2.__ev('S.wealthUsd') <= 1000 + 100000 && w2.__ev('S.wealthUsd') <= 1000 * 1.01 + 50);
+  w.close(); w2.close();
 }
 console.log(fails ? fails + ' FAILED' : 'all bot checks passed');
 process.exit(fails ? 1 : 0);

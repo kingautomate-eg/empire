@@ -122,8 +122,8 @@ t('convert modal is gems-to-money', src.includes('تحويل جواهر لدول
 
 // 9. Open progression (chat advisor replaced the map/missions)
 t('missions table removed', !/const MISSIONS = \{/.test(src));
-t('level derives from rep only', src.includes('min(60, 1 + Math.floor(S.rep / 2))') || /function level\(\)\{[^}]*Math\.floor\(S\.rep \/ 2\)/.test(src));
-t('level-up reward capped by net worth', /checkLevelUp[\s\S]{0,900}netWorthUsd\(\)\s*\*\s*0\.05/.test(src));
+t('level derives from rep only (convex curve)', /function repFor\(l\)/.test(src) && /function level\(\)\{ let l = 1; while\(l < 60 && S\.rep >= repFor\(l \+ 1\)\) l\+\+; return l; \}/.test(src));
+t('level-up reward capped by net worth', /LEVEL_REWARD_PCT = 0\.01/.test(src) && /netWorthUsd\(\) \* LEVEL_REWARD_PCT/.test(src));
 
 console.log(fails ? `\n${fails} FAILURES` : '\nall tests passed');
 process.exit(fails ? 1 : 0);
