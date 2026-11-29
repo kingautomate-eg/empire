@@ -1050,6 +1050,9 @@ function renderHud(){
   const nextRep = lvl * 2; // rep needed for next level
   $('#hud-next').textContent = 'المستوى التالي: سمعة ' + nextRep;
   $('#hud-progress').style.width = Math.min(100, (S.rep / nextRep) * 100) + '%';
+  const claimable = taskList().filter(t => t.prog >= t.goal && !(S.taskClaimed && S.taskClaimed[t.id])).length;
+  const tb = $('#tasks-badge');
+  if(tb){ tb.textContent = claimable; tb.hidden = claimable === 0; }
 }
 
 /* ================= Router ================= */
