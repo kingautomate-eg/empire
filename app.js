@@ -156,13 +156,28 @@ const SHOP = {
   ]},
 };
 
-// sale loss by kind, fresh ownership (<3 months). {min,max} shown; applied at mid.
-const SALE_LOSS = {
-  apt:40, villa:45, palace:50, island:70,
-  fsmall:45, fbig:55, bike:40, car:50, plane:60,
-  phone:40, laptop:45, club:55, bank:50,
+// Sale loss. The approved catalog (shop-catalog: "خسارة البيع حسب نوع الأصل ومدة الملكية")
+// tiers the discount by holding period: <3 months, 3–12 months, 1–2 years, >2 years.
+// Kinds the catalog does not tier (phones, laptops, clubs, banks, landmarks) keep one rate.
+const SALE_LOSS = { phone:40, laptop:45, club:55, bank:50, landmark:50 };
+const SALE_LOSS_TIERS = {
+  apt:[40,35,32,30], villa:[45,40,36,32], palace:[50,44,39,35], island:[70,64,59,55],
+  fsmall:[45,42,39,36], fbig:[55,50,45,40], bike:[40,36,33,30], car:[50,44,39,35], plane:[60,55,50,45],
 };
 const SALE_FEE_PCT = 3;
+const HOLD_LABELS = ['أقل من 3 شهور','من 3 لـ12 شهر','من سنة لسنتين','أكتر من سنتين'];
+function holdTier(ownedAt){
+  if(!ownedAt) return 0;
+  const days = (Date.now() - ownedAt) / 86400000;
+  if(days < 90) return 0;
+  if(days < 365) return 1;
+  if(days < 730) return 2;
+  return 3;
+}
+function saleLossFor(it, ownedAt){
+  const tiers = SALE_LOSS_TIERS[it.kind];
+  return tiers ? tiers[holdTier(ownedAt)] : (SALE_LOSS[it.kind] || 45);
+}
 
 /* Roulette: 9 categories, weights sum 100. Prize in usd and/or gems. */
 const ROULETTE = [
@@ -277,13 +292,14 @@ function showFinale(){
 }
 function toUsd(v, cur){ return cur === 'egp' ? v / EGP_PER_USD : v; }
 function buyPrice(it){ if(it.price == null) return null; return toUsd(it.price, it.cur) * 1.2; }
-function saleInfo(it){
-  if(it.price == null) return { market:0, loss:0, fee:0, net:0 };
+function saleInfo(it, ownedAt){
+  if(it.price == null) return { market:0, loss:0, fee:0, net:0, tier:0 };
   const market = toUsd(it.price, it.cur);
-  const loss = SALE_LOSS[it.kind] || 45;
+  const tier = SALE_LOSS_TIERS[it.kind] ? holdTier(ownedAt) : 0;
+  const loss = saleLossFor(it, ownedAt);
   const fee = market * (1 - loss/100) * SALE_FEE_PCT/100;
   const net = market * (1 - loss/100) - fee;
-  return { market, loss, fee, net };
+  return { market, loss, fee, net, tier };
 }
 function monthlyIncomeUsd(){
   let m = 0;
@@ -2079,7 +2095,7 @@ function openDetails(id){
   const locked = level() < it.lvl;
   const buy = buyPrice(it);
   const afford = buy != null && S.wealthUsd >= buy;
-  const s = it.price != null ? saleInfo(it) : null;
+  const s = it.price != null ? saleInfo(it, owned ? S.owned[id].at : null) : null;
   const payback = it.inc && buy ? (buy / (toUsd(it.inc.v, it.inc.u) / (it.inc.per==='سنة'?12:1))).toFixed(1) : null;
   let cycRow = '';
   if(owned && it.inc){
@@ -2113,7 +2129,7 @@ function openDetails(id){
         ${it.inc ? `<div class="d-row"><span class="k">${it.inc.t}</span><span class="v green"><bdi>${fmt(it.inc.v)}</bdi> ${it.inc.u==='egp'?'ج.م':'$'} / ${it.inc.per}</span></div>` : ''}
         ${payback ? `<div class="d-row"><span class="k">فترة الاسترداد</span><span class="v"><bdi>${payback}</bdi> شهر</span></div>` : ''}
         <div class="d-row"><span class="k">سمعة</span><span class="v">+<bdi>${it.rep}</bdi></span></div>
-        ${s ? `<div class="d-row"><span class="k">خسارة البيع لو ندمت</span><span class="v red"><bdi>${s.loss}%</bdi> + رسوم <bdi>${SALE_FEE_PCT}%</bdi></span></div>` : ''}
+        ${s ? `<div class="d-row"><span class="k">خسارة البيع لو ندمت${owned ? ' (ملكية ' + HOLD_LABELS[s.tier] + ')' : ''}</span><span class="v red"><bdi>${s.loss}%</bdi> + رسوم <bdi>${SALE_FEE_PCT}%</bdi></span></div>` : ''}
         <div class="d-row"><span class="k">المستوى المطلوب</span><span class="v"><bdi>${it.lvl}</bdi></span></div>
         ${owned ? `<div class="d-row"><span class="k">اشتريته</span><span class="v">${new Date(S.owned[id].at).toLocaleDateString('ar-EG')}</span></div>` : ''}
         ${cycRow}
@@ -2196,7 +2212,7 @@ function openBuy(id){
 }
 function openSell(id){
   const it = findItem(id); if(!it || !S.owned[id]) return;
-  const s = saleInfo(it);
+  const s = saleInfo(it, S.owned[id].at);
   const share = S.owned[id].share || 1;
   const partner = S.owned[id].partner;
   const myNet = Math.round(s.net * share / 50) * 50;
@@ -2206,8 +2222,9 @@ function openSell(id){
     ${share < 1 ? `<div class="modal-sub">🤝 شريكك <b>${partner}</b> (افتراضي — بيتا) يملك 50%. بيع حصتك يرجعلك نص الصافي، أو اشتري حصته وامتلك كامل.</div>` : '<div class="modal-sub">البيع الإجباري بيخسّر. الأرقام قدامك قبل ما تأكد.</div>'}
     <div class="decision-block">
       <div class="d-row"><span class="k">قيمة السوق النهارده</span><span class="v">${money(s.market)}</span></div>
-      <div class="d-row"><span class="k">خصم البيع (ملكية أقل من 3 شهور)</span><span class="v red">-<bdi>${s.loss}%</bdi></span></div>
+      <div class="d-row"><span class="k">خصم البيع (ملكية ${HOLD_LABELS[s.tier]})</span><span class="v red">-<bdi>${s.loss}%</bdi></span></div>
       <div class="d-row"><span class="k">مصاريف نقل ملكية</span><span class="v red">-<bdi>${SALE_FEE_PCT}%</bdi></span></div>
+      ${SALE_LOSS_TIERS[it.kind] ? `<div class="d-row"><span class="k">الخصم بينزل مع طول الملكية</span><span class="v">${SALE_LOSS_TIERS[it.kind].map(v=>v+'%').join(' → ')}</span></div>` : ''}
       <div class="d-row"><span class="k">الصافي في إيدك${share < 1 ? ' (حصتك 50%)' : ''}</span><span class="v green">${money(myNet)}</span></div>
       <div class="d-row"><span class="k">السمعة هتنزل</span><span class="v red">-<bdi>${share < 1 ? Math.ceil(it.rep/2) : it.rep}</bdi></span></div>
     </div>

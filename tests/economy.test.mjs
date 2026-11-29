@@ -19,11 +19,13 @@ const parts = [
   'const GEM_PRICE_USD = 100;',
   'const SALE_FEE_PCT = 3;',
   SALE_LOSS_BODY,
+  extract('SALE_LOSS_TIERS', 'const'), extract('HOLD_LABELS', 'const'),
+  extract('holdTier'), extract('saleLossFor'),
   extract('toUsd'), extract('buyPrice'), extract('saleInfo'), extract('itemMonthly'),
   'const CYCLE_MS = 3 * 60 * 1000;',
 ];
 const factory = new Function(`${parts.join('\n')}
-  return { EGP_PER_USD, GEM_PRICE_USD, SALE_FEE_PCT, SALE_LOSS, toUsd, buyPrice, saleInfo, itemMonthly, CYCLE_MS };`);
+  return { EGP_PER_USD, GEM_PRICE_USD, SALE_FEE_PCT, SALE_LOSS, SALE_LOSS_TIERS, toUsd, buyPrice, saleInfo, itemMonthly, CYCLE_MS };`);
 const E = factory();
 
 let fails = 0;
@@ -46,6 +48,20 @@ t('buy price converts EGP first (studio)', Math.abs(E.buyPrice(studio) - (380000
   const fee = expected * 0.03;
   t('sale loss 45% for villa', Math.abs(s.market * (1 - 45 / 100) - expected) < 1e-9);
   t('sale net = after-loss minus 3% fee', Math.abs(s.net - (expected - fee)) < 1e-6);
+}
+
+// 2b. Holding-period tiers (catalog: <3mo / 3-12mo / 1-2y / >2y)
+{
+  const DAY = 86400000, now = Date.now();
+  const at = d => now - d * DAY;
+  t('villa fresh = 45%', E.saleInfo(villa, at(10)).loss === 45);
+  t('villa 4 months = 40%', E.saleInfo(villa, at(120)).loss === 40);
+  t('villa 1.5 years = 36%', E.saleInfo(villa, at(548)).loss === 36);
+  t('villa 2+ years = 32%', E.saleInfo(villa, at(800)).loss === 32);
+  t('apt 2+ years = 30%', E.saleInfo({ ...studio, kind: 'apt' }, at(800)).loss === 30);
+  t('island 2+ years = 55%', E.saleInfo({ price: 300000000, cur: 'usd', kind: 'island' }, at(800)).loss === 55);
+  t('bank stays flat 50% after 3 years', E.saleInfo({ price: 910400000000, cur: 'usd', kind: 'bank' }, at(1200)).loss === 50);
+  t('longer hold never raises the discount', E.SALE_LOSS_TIERS.villa.every((v, i, a) => i === 0 || v <= a[i - 1]));
 }
 
 // 3. Income math: EGP monthly rent converts at 50/USD; yearly splits over 12
