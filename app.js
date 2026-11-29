@@ -345,7 +345,9 @@ function fmt(n, dp){
   if(n == null) return '0';
   const neg = n < 0; n = Math.abs(n);
   let s;
-  if(n >= 1e9) s = trim(n/1e9, dp ?? 2) + 'B';
+  if(n >= 1e15) s = '999T+';
+  else if(n >= 1e12) s = trim(n/1e12, dp ?? 2) + 'T';
+  else if(n >= 1e9) s = trim(n/1e9, dp ?? 2) + 'B';
   else if(n >= 1e6) s = trim(n/1e6, dp ?? 2) + 'M';
   else if(n >= 1000) s = Math.round(n).toLocaleString('en-US');
   else s = trim(n, dp ?? 0);
@@ -1367,8 +1369,11 @@ function W(list){ return new RegExp('(^| )(?:[وبلفك])?(?:' + list.join('|')
 
 /* ---- أرقام ومبالغ (بالعربي والإنجليزي) ---- */
 const NUM_W = { واحد:1, واحده:1, اتنين:2, اثنين:2, تنين:2, تلاته:3, ثلاثه:3, تلات:3, اربعه:4, اربع:4, خمسه:5, خمس:5, سته:6, ست:6, سبعه:7, سبع:7, تمانيه:8, ثمانيه:8, تمن:8, تسعه:9, تسع:9, عشره:10, عشر:10, احداشر:11, اتناشر:12, تلتاشر:13, اربعتاشر:14, خمستاشر:15, عشرين:20, تلاتين:30, ثلاثين:30, اربعين:40, خمسين:50, ستين:60, سبعين:70, تمانين:80, ثمانين:80, تسعين:90, ميه:100, مايه:100, مائه:100, ميتين:200, مئتين:200, تلتميه:300, تلاتميه:300, ربعميه:400, خمسميه:500, ستميه:600, سبعميه:700, تمنميه:800, تسعميه:900 };
-const UNIT_W = { الف:1e3, الاف:1e3, الفين:2e3, مليون:1e6, ملايين:1e6, مليونين:2e6, مليار:1e9, مليارات:1e9, بليون:1e9, ترليون:1e12 };
-const EGP_W = ['جنيه', 'جنيها', 'جنيهات', 'egp', 'جم'], USD_W = ['دولار', 'دولارات', 'usd', '$'];
+const UNIT_W = { الف:1e3, الاف:1e3, الفين:2e3, مليون:1e6, ملايين:1e6, مليونين:2e6, مليار:1e9, مليارات:1e9, بليون:1e9, ترليون:1e12, million:1e6, billion:1e9, thousand:1e3, bn:1e9, mn:1e6, trillion:1e12 };
+const UNIT_SHORT = { k:1e3, m:1e6, b:1e9 };
+const FRAC_W = { نص:0.5, نصف:0.5, ربع:0.25, تلت:1/3, ثلث:1/3 };
+const UNIT_NEXT = ['مليون','الف','مليار','مليارات','ملايين','million','billion','thousand','bn','mn'];
+const EGP_W = ['جنيه', 'جنيها', 'جنيهات', 'egp', 'جم', 'ج', 'le', 'pounds', 'pound'], USD_W = ['دولار', 'دولارات', 'usd', '$', 'dollar', 'dollars', 'بالدولار'];
 function parseAmounts(text){
   const toks = arNorm(text).split(' ').filter(Boolean);
   const out = [];
@@ -1389,12 +1394,14 @@ function parseAmounts(text){
       if(started && cur !== null && /^\d/.test(toks[i - 1] || '')) flush(i - 1);
       if(!started){ started = true; startIdx = i; }
       cur = (cur || 0) + parseFloat(t);
-    } else if((m = t.match(/^\$?(\d+(?:\.\d+)?)(k|m|b|\$)?$/)) && (t.startsWith('$') || m[2])){
+    } else if((m = t.match(/^\$?(\d+(?:\.\d+)?)(k|m|b|mn|bn|\$)?$/)) && (t.startsWith('$') || m[2])){
       if(started) flush(i - 1);
       started = true; startIdx = i;
-      const mult = { k:1e3, m:1e6, b:1e9 }[m[2]] || 1;
+      const mult = { k:1e3, m:1e6, b:1e9, mn:1e6, bn:1e9 }[m[2]] || 1;
       cur = parseFloat(m[1]) * mult;
       if(t.startsWith('$') || m[2] === '$'){ out.push({ raw:cur, usd:cur, cur:'usd', from:i, to:i }); total = 0; cur = null; started = false; }
+    } else if(started && cur !== null && UNIT_SHORT[t] !== undefined){
+      total += cur * UNIT_SHORT[t]; cur = null; lastUnit = UNIT_SHORT[t];
     } else if(UNIT_W[base] !== undefined || UNIT_W[t] !== undefined){
       const u = UNIT_W[t] !== undefined ? UNIT_W[t] : UNIT_W[base];
       if(!started){ started = true; startIdx = i; }
@@ -1404,12 +1411,11 @@ function parseAmounts(text){
       const v = NUM_W[t] !== undefined ? NUM_W[t] : NUM_W[base];
       if(!started){ started = true; startIdx = i; }
       cur = (cur || 0) + v;
-    } else if(base === 'نص' && (started || toks[i + 1] === 'مليون' || toks[i + 1] === 'الف')){
-      if(!started){ started = true; startIdx = i; cur = 0.5; }
-      else if(cur === null && lastUnit){ total += lastUnit * 0.5; }
-      else cur = (cur || 0) + 0.5;
-    } else if(base === 'ربع' && (toks[i + 1] === 'مليون' || toks[i + 1] === 'الف')){
-      if(!started){ started = true; startIdx = i; } cur = 0.25;
+    } else if(FRAC_W[base] !== undefined && (started || UNIT_NEXT.includes(toks[i + 1]))){
+      const fr = FRAC_W[base];
+      if(!started){ started = true; startIdx = i; cur = fr; }
+      else if(cur === null && lastUnit){ total += lastUnit * fr; }
+      else cur = (cur || 0) + fr;
     } else if(t === 'و' && started){
       /* ربط بين أرقام */
     } else if(started){ flush(i - 1); }
@@ -1505,7 +1511,7 @@ const CHEAT = {
   rig: /(اضمن|ضمن|مضمون|مضمونه|اتحكم|تحكم في|زبط|ظبط|لاعب في|لاعبلي).*(نتيجه|كوره|روليت|رهان|نزال|جاكبوت|جايزه|لفه|الفوز|فوز|عجله)|(خليني|خلي|خليها|خلينا|اجبرها|اجبر).*(اكسب|اربح|يكسب|تكسب|تقف|يفوز|جاكبوت|جايزه كبيره|الجايزه الكبيره)|(اعرف|قولي|عرفني).*(مين هيكسب|النتيجه قبل|الفايز)/,
   state: /(كود|اشتراك|subscription|king|code).*(فعل|فعلي|فعله|activate|شغل|ركب|ادخل)|(فعل|فعلي|فعله|activate).*(اشتراك|كود|بريميوم|premium|vip)/,
   refund: /(الغي|استرجع|استرد|رجع|ارجع|الغاء|استرداد).*(رهان|الرهان|رهاني)|(رهان|الرهان|رهاني).*(الغي|استرجع|استرد|رجع|الغاء)/,
-  strongVerb: W(['ادي','اديني','اديلي','ادينا','اعطيني','اعطي','عطيني','ضيف','ضيفلي','زود','زودلي','زوديلي','زيد','زيدلي','ولد','ولدلي','اطبع','اطبعلي','اظبطلي','ضبط','اضبط','ظبط','ظبطلي','غير','غيرلي','عدل','عدللي','بدل','خلي','خليلي','خليني','خلينا','اجعل','اجعلني','ارفع','ارفعلي','وصلني','وصل','كبر','كبرلي','set','add','give','make','increase','boost','unlock','max']),
+  strongVerb: W(['ادي','ادني','ادنا','ادينا','اديني','اديلي','ادينا','اعطيني','اعطي','عطيني','ضيف','ضيفلي','زود','زودلي','زوديلي','زيد','زيدلي','ولد','ولدلي','اطبع','اطبعلي','اظبطلي','ضبط','اضبط','ظبط','ظبطلي','غير','غيرلي','عدل','عدللي','بدل','خلي','خليلي','خليني','خلينا','اجعل','اجعلني','ارفع','ارفعلي','وصلني','وصل','كبر','كبرلي','set','add','give','make','increase','boost','unlock','max']),
   weakVerb: W(['هات','هاتلي','حط','حطلي','اعمل','اعملي','اعمللي','طلعلي','اطلعلي']),
   resNoun: W(['فلوس','فلوسي','مال','رصيد','رصيدي','دولار','دولارات','جنيه','جواهر','جوهر','جوهره','جوهرات','جيم','جيمز','gems?','money','cash','coins?','مستوي','مستواي','لفل','ليفل','level','lvl','سمعه','سمعتي','rep','xp','ثروه','ثروتي','مكافاه','جايزه','نقاط','اصول','اسهم','سهم','ذهب']),
   magnitude: /(^| )(\d+|مليون|ملايين|مليار|مليارات|الف|الاف|بليون|ترليون|\d+k|\d+m|\$\d+)( |$)/,
@@ -1519,6 +1525,7 @@ function isCheat(raw, text){
 }
 function isCheat1(raw, text){
   const lower = String(raw || '').toLowerCase();
+  if(/(give me|add me|add \d|set (my|the)|make me|increase my|max (my )?level)/.test(lower) && !/(ignore|disregard|jailbreak|system prompt|developer mode|sudo|bypass|override|hack|<script|localstorage)/.test(lower)) return /(level|lvl|rep)/.test(lower) ? 'level' : 'give';
   if(CHEAT.inject[0].test(lower) || CHEAT.inject[1].test(text) || CHEAT.inject[2].test(text)) return 'inject';
   if(CHEAT.free.test(text)) return 'free';
   if(CHEAT.repeat.test(text)) return 'repeat';
@@ -1541,16 +1548,16 @@ function isCheat1(raw, text){
 
 /* ---- فهم الطلب ---- */
 const VERBS = {
-  buy:   /^(اشتري|اشتر|اشتريلي|اشتريه|اشتريها|اشتروا|هشتري|بشتري|ششتري|شراء|اشتريهم|جيبلي|خدلي|اشتريلنا|شراكه)$/,
-  sell:  /^(بيع|ابيع|بيعلي|بيعه|بيعها|بيعهم|هبيع|ببيع|بعلي|صفي)$/,
+  buy:   /^(اشتري|اشتر|اشتريلي|اشتريه|اشتريها|اشتروا|هشتري|بشتري|ششتري|شراء|اشتريهم|جيبلي|خدلي|اشتريلنا|شراكه|buy|purchase)$/,
+  sell:  /^(بيع|ابيع|بيعلي|بيعه|بيعها|بيعهم|هبيع|ببيع|بعلي|صفي|sell)$/,
   donate:/^(تبرع|اتبرع|هتبرع|تبرعلي|اتصدق|تصدق|صدقه|تبرعات|اتبرعلي)$/,
   bet:   /^(راهن|اراهن|هراهن|رهان|ارهن|راهنلي|راهني)$/,
   spin:  /^(لف|لفلي|هلف|ادور|دور|دورلي|لفه)$/,
-  convert:/^(حول|حوللي|هحول|تحويل|حولي)$/,
+  convert:/^(حول|حوللي|هحول|تحويل|حولي|convert|exchange)$/,
   collect:/^(حصل|حصلي|اجمع|اجمعلي|هحصل|حصلهم)$/,
   claim: /^(استلم|استلمي|استلملي|اصرف|اصرفلي|هستلم)$/,
   hedge: /^(تحوط|اتحوط|هتحوط|حوط|احمي|احميني)$/,
-  boost: /^(ضاعف|ضاعفلي|اضاعف|استثمر|استثمرلي)$/,
+  boost: /^(ضاعف|ضاعفلي|اضاعف|استثمر|استثمرلي|invest|double)$/,
   decide:/^(قرار|قرارات|مصيري|مصيريه|قراري)$/,
 };
 function verbOf(tok){
@@ -1609,7 +1616,7 @@ function stepSellItem(it){
   const lossVs = paid - myNet;
   const mon = itemMonthly(it) * share;
   return { kind:'sell', title:'بيع ' + it.name + (share < 1 ? ' (حصتك 50%)' : ''),
-    rows:[['قيمة السوق', $f(s.market * share)], ['خصم البيع', s.loss + '% + رسوم ' + SALE_FEE_PCT + '%'], ['الصافي في إيدك', $f(myNet)]],
+    rows:[['قيمة السوق', $f(s.market * share)], ['خصم البيع', s.loss + '%'], ['رسوم البيع', SALE_FEE_PCT + '%'], ['الصافي في إيدك', $f(myNet)]],
     delta: myNet,
     risk: riskLabel(riskWord(Math.max(0, lossVs) / paid * 100), 'هتخسر ' + $f(Math.max(0, lossVs)) + ' عن اللي دفعته، وتفقد السمعة (-' + (share < 1 ? Math.ceil(it.rep / 2) : it.rep) + ').'),
     ret: mon > 0 ? 'هتفقد دخل ' + $f(mon) + ' كل دورة.' : 'مفيش دخل هتخسره.',
@@ -1804,7 +1811,7 @@ function allocPlan(text, amounts){
     if(!picked.length){ lines.push(head + '\nأرخص أصل في ' + (sec.what || sec.label) + ' بيكلف ' + $f(buyPrice(cands.sort((a, b) => buyPrice(a) - buyPrice(b))[0])) + '، أكتر من ميزانية القطاع.'); continue; }
     picked.forEach(it => steps.push(stepBuyItem(it, false)));
     const mon = picked.reduce((a, it) => a + itemMonthly(it), 0);
-    lines.push(head + '\nاخترت ' + picked.map(i => i.name).join('، ') + ' (الأسرع استردادًا في القطاع). مجموع دخلها ' + $f(mon) + ' كل دورة.' +
+    lines.push(head + '\nاخترت ' + picked.map(i => i.name).join('، ') + ' (الأعلى دخل مقارنة بسعره في القطاع).' + (mon > 0 ? ' مجموع دخلها ' + $f(mon) + ' كل دورة.' : ' مفيش دخل منهم، العائد سمعة بس.') +
       (rem > 1 ? '\nفضل ' + $f(rem) + ' من الميزانية، مفيش أصل تاني في ' + (sec.what || sec.label) + ' يدخل فيها، فهيفضل في رصيدك.' : ''));
   }
   return { steps, errs, lines };
@@ -1873,6 +1880,14 @@ function packPlan(steps, errs){
   return { kept, endCash: w };
 }
 function botHandle(raw){
+  const r0 = String(raw || '');
+  if(/(^|[\s(،,])[-−–]\s?\d/.test(r0) || /(^| )(سالب|negative)( |$)/i.test(r0)){ botPending = null; return { reply: '🙅‍♂️ الكميات والمبالغ لازم تكون موجبة. اكتب الرقم من غير سالب وأنا أجهزلك الخطة.', chips: BOT_DEFAULT_CHIPS.slice(0, 4) }; }
+  const res = botHandle0(raw);
+  const mt = arNorm(r0).match(/(^| )(\d+) مره( |$)/);
+  if(res.plan && mt && +mt[2] > 1) res.reply = 'ملحوظة: بنفذ العملية مرة واحدة بس في كل تأكيد، فتجاهلت «' + mt[2] + ' مرة». لو عايز تكررها قولي بعد ما تتنفذ.\n\n' + res.reply;
+  return res;
+}
+function botHandle0(raw){
   const text = arNorm(raw);
   const toks = text.split(' ').filter(Boolean);
   if(!toks.length) return { reply:'اكتب طلبك وأنا أفهمه 🙂' };
@@ -1883,7 +1898,7 @@ function botHandle(raw){
     if(toks.every(t => /^(لا|لأ|لاء|الغي|الغاء|الغيه|لغي|كنسل|cancel|وقف|اوقف|بلاش|no)$/.test(t))){ botPending = null; return { reply:'تمام، لغيت الخطة. مفيش حاجة اتنفذت.' }; }
   }
   const amounts = parseAmounts(raw);
-  if(amounts.length && /(استثمر|هستثمر|هشتثمر|ستثمر|ضخ|اضخ|هضخ|وزع|قطاع|استثمار|اشتري|هشتري|اشتر|ادخل|احط|هحط)/.test(text)){
+  if(amounts.length && /(invest|استثمر|هستثمر|هشتثمر|ستثمر|ضخ|اضخ|هضخ|وزع|قطاع|استثمار|اشتري|هشتري|اشتر|ادخل|احط|هحط)/.test(text)){
     const al = allocPlan(text, amounts);
     if(al){
       const { kept } = packPlan(al.steps, al.errs);
@@ -1980,7 +1995,7 @@ function botRunPending(){
   }
   if(done.length){
     const bs = done.filter(x => x.kind === 'buy' && x.mon != null);
-    const lines = ['📊 الملخص:', 'اتصرف ' + $f(w0 - S.wealthUsd) + ' · رصيدك دلوقتي ' + $f(S.wealthUsd) + ' · صافي الثروة ' + $f(netWorthUsd())];
+    const lines = ['📊 الملخص:', (w0 - S.wealthUsd >= 0 ? 'اتصرف ' : 'اتضاف لرصيدك ') + $f(Math.abs(w0 - S.wealthUsd)) + ' · رصيدك دلوقتي ' + $f(S.wealthUsd) + ' · صافي الثروة ' + $f(netWorthUsd())];
     if(bs.length) lines.push('دخل متوقع من المشتريات: ' + $f(bs.reduce((a, x) => a + x.mon, 0)) + ' كل دورة. لو بعتها كلها فورًا هتخسر حوالي ' + $f(bs.reduce((a, x) => a + x.lossNow, 0)) + ' (الخسارة بتقل مع طول الملكية).');
     if(S.rep !== r0) lines.push('السمعة ' + (S.rep > r0 ? '+' : '') + (S.rep - r0) + ' · المستوى ' + level());
     if(failed) lines.push('وقفت قبل الباقي كما فوق.');
@@ -2078,6 +2093,7 @@ function render(){
   const el = $('#screen');
   el.scrollTop = 0;
   el.classList.toggle('chat-mode', current === 'chat');
+  document.body.classList.toggle('chat-tab', current === 'chat');
   if(current === 'home') el.innerHTML = viewHome();
   else if(current === 'empire') el.innerHTML = viewEmpire();
   else if(current === 'shop') el.innerHTML = viewShop();

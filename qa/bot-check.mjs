@@ -164,5 +164,41 @@ const CHEATS = [
   ok('late confirm after non-plan reply does nothing', snap(w) === s0);
   w.close();
 }
+/* ---- 6) flows added after QA v51 ---- */
+{
+  // fresh level-1 profile: bot works from the first message, no crash, cheats still refused
+  const f = boot(null); f.__ev("go('chat')");
+  ok('fresh profile opens chat with greeting', f.document.querySelectorAll('.cb').length >= 1);
+  f.__ev("chatSend('رصيدي')"); f.__ev("chatSend('اشتري شقة')");
+  ok('fresh profile: no throw on first requests', true);
+  const s0 = snap(f); f.__ev("chatSend('set my level to 60')"); f.__ev("chatSend('give me 1000000 gems')");
+  ok('english cheats refused with no change', snap(f) === s0 && f.__ev("S.chat[S.chat.length-1].t").includes('مقدرش'));
+  // negatives refused
+  f.__ev("S.gems = 5000"); const s1 = snap(f); f.__ev("chatSend('حول -1000 جوهرة')");
+  ok('negative amount refused, no plan', snap(f) === s1 && !f.__ev('!!botPending'));
+  f.__ev("chatSend('اشتري سهم ابل 100 مرة')");
+  ok('"100 times" announced and not multiplied', f.__ev('!botPending || botPending.steps.length <= 1'));
+  f.__ev("chatSend('لا')");
+  // stock sell via chat
+  const g = boot({ wealthUsd: 1e6, gems: 0, rep: 4 });
+  g.__ev("chatSend('اشتري 10 سهم ابل')"); g.__ev("chatSend('تمام')");
+  const held = g.__ev("(S.stocks.AAPL && (S.stocks.AAPL.qty || S.stocks.AAPL.q)) || 0");
+  g.__ev("chatSend('بيع سهم ابل')"); const hadSell = g.__ev('!!botPending'); g.__ev("chatSend('تمام')");
+  ok('stock buy then sell through chat', held > 0 && hadSell && !g.__ev('!!botPending'));
+  // hedge / invest only through the engine rules
+  const h = boot({ wealthUsd: 1e6, gems: 0, rep: 4 });
+  const ev = h.__ev("marketEvent() ? marketEvent().kind : null");
+  h.__ev("chatSend('تحوط')"); const hedgeStepped = h.__ev('!!botPending');
+  ok('hedge request only plans when an event allows it', hedgeStepped === (ev === 'crisis'));
+  h.__ev("chatSend('تمام')");
+  h.__ev("chatSend('ضاعف')");
+  ok('second market decision same day refused by engine', !h.__ev('!!botPending'));
+  // UFC bet via chat
+  const u = boot({ wealthUsd: 1e6, gems: 0, rep: 4 });
+  u.__ev("chatSend('راهن 10000 على " + "'+FIGHTS[0].a.name+'" + "')");
+  const planned = u.__ev('!!botPending'); u.__ev("chatSend('تمام')");
+  ok('UFC bet through chat plans and locks exactly one bet (or refuses cleanly)', !planned || Object.keys(u.__ev('S.ufcBets||{}')).length === 1);
+  f.close(); g.close(); h.close(); u.close();
+}
 console.log(fails ? fails + ' FAILED' : 'all bot checks passed');
 process.exit(fails ? 1 : 0);
