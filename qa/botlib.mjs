@@ -12,7 +12,7 @@ export function boot(state){
   w.__rafQ = []; w.requestAnimationFrame = cb => { w.__rafQ.push(cb); return w.__rafQ.length; };
   w.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: (t, k) => (k === 'canvas' ? null : (k === 'measureText' ? () => ({ width: 0 }) : () => ({ addColorStop(){} }))), set: () => true });
   if(state) w.localStorage.setItem('empire-save-v1', JSON.stringify(Object.assign({ started:true }, state)));
-  w.eval(appSrc + '\nwindow.__ev = c => eval(c);');
+  w.eval(appSrc + '\nwindow.__ev = c => eval(c); CHAT_DELAY = false;');
   return w;
 }
 export const snap = w => w.__ev('JSON.stringify({w:S.wealthUsd,g:S.gems,r:S.rep,o:S.owned,s:S.stocks,l:level(),b:S.ufcBets,c:S.charityDone,d:S.daily,t:S.taskClaimed,cn:S.counters,mc:S.mapChoices,sub:S.sub,p:S.incomePoolUsd})');

@@ -2030,10 +2030,10 @@ function viewChat(){
     <form class="chat-form" id="chat-form" autocomplete="off"><input id="chat-in" type="text" maxlength="300" placeholder="اكتب طلبك بالعربي..." enterkeyhint="send"><button class="gold-btn small" type="submit">ابعت</button></form>
   </div>`;
 }
-let chatBusy = false;
+let chatBusy = false, CHAT_DELAY = true;
 function chatSendUI(v){
   v = String(v || '').trim(); if(!v || chatBusy) return;
-  const log = $('#chat-log'); if(!log){ chatSend(v); return; }
+  const log = $('#chat-log'); if(!log || !CHAT_DELAY){ chatSend(v); return; }
   chatBusy = true;
   const u = document.createElement('div'); u.className = 'cb u'; u.textContent = v.slice(0, 300); log.appendChild(u);
   const t = document.createElement('div'); t.className = 'cb b typing'; t.innerHTML = '<i></i><i></i><i></i>'; log.appendChild(t);

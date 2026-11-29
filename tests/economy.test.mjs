@@ -124,7 +124,6 @@ t('convert modal is gems-to-money', src.includes('تحويل جواهر لدول
 t('missions table removed', !/const MISSIONS = \{/.test(src));
 t('level derives from rep only', src.includes('min(60, 1 + Math.floor(S.rep / 2))') || /function level\(\)\{[^}]*Math\.floor\(S\.rep \/ 2\)/.test(src));
 t('level-up reward capped by net worth', /checkLevelUp[\s\S]{0,900}netWorthUsd\(\)\s*\*\s*0\.05/.test(src));
-}
 
 console.log(fails ? `\n${fails} FAILURES` : '\nall tests passed');
 process.exit(fails ? 1 : 0);
