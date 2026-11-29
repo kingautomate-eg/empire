@@ -1,0 +1,387 @@
+/* EMPIRE — game styles. Tokens from game-ui-rules. */
+:root{
+  --bg-black:#05080c;
+  --gold-line:#e6c273;
+  --gold-text:#ffd980;
+  --gold-text2:#f0c86a;
+  --gold-dim:#c8b48c;
+  --panel:rgba(12,17,27,.95);
+  --panel2:rgba(7,10,17,.96);
+  --panel-border:rgba(217,180,94,.55);
+  --text:#eef2f8;
+  --text-muted:#94a1b4;
+  --red:#e2483d;
+  --bar-h:96px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  background:var(--bg-black);
+  color:var(--text);
+  font-family:'Noto Kufi Arabic',system-ui,sans-serif;
+  overflow:hidden;
+  line-height:1.3;
+  user-select:none;
+}
+bdi,.ltr{direction:ltr;unicode-bidi:isolate}
+.hidden{display:none!important}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+
+/* ---------- Intro ---------- */
+.intro{position:fixed;inset:0;z-index:50;background:#000}
+.intro picture,.intro img{width:100%;height:100%}
+.intro-bg{object-fit:contain;background:#000;display:block}
+.intro-enter{position:absolute;inset:0;width:100%;height:100%}
+.intro.entered{animation:introOut .5s ease forwards}
+@keyframes introOut{to{opacity:0;visibility:hidden}}
+
+/* ---------- App frame ---------- */
+.app{position:fixed;inset:0;display:flex;flex-direction:column}
+.hud{position:relative;padding:10px 12px 8px;z-index:5}
+.screen{
+  flex:1;overflow-y:auto;overflow-x:hidden;
+  padding:4px 12px calc(var(--bar-h) + 34px);
+  scrollbar-width:none;
+}
+.screen::-webkit-scrollbar{display:none}
+
+/* level pill */
+.level-pill{
+  position:absolute;top:14px;inset-inline-end:14px;z-index:6;
+  display:flex;align-items:center;gap:6px;
+  background:linear-gradient(160deg,#231a08,#120d04);
+  border:1px solid var(--panel-border);border-radius:14px;
+  padding:7px 12px;font-size:13px;color:var(--gold-dim);
+  box-shadow:inset 0 1px 0 rgba(255,220,150,.18),0 4px 10px rgba(0,0,0,.6);
+}
+.level-pill b{color:var(--gold-text);font-size:17px}
+.level-pill-icon{color:var(--gold-text2);font-size:10px;letter-spacing:1px}
+.level-pill-label{font-size:10px}
+
+/* wealth card */
+.wealth-card{
+  margin-top:52px;
+  display:flex;align-items:stretch;gap:10px;
+  background:linear-gradient(120deg,rgba(24,20,12,.97),rgba(10,12,18,.97));
+  border:1px solid var(--panel-border);border-radius:16px;
+  padding:14px 16px 12px;
+  box-shadow:inset 0 1px 0 rgba(255,220,150,.12),0 8px 22px rgba(0,0,0,.55);
+}
+.wealth-info{flex:1;min-width:0}
+.wealth-label{color:var(--gold-text);font-size:12px;font-weight:600}
+.wealth-value{font-size:30px;font-weight:700;color:#fff;margin:2px 0}
+.wealth-sub{font-size:11px;color:var(--text-muted)}
+.wealth-sub span:first-child{color:var(--gold-text2)}
+.wealth-next{font-size:10px;color:var(--gold-dim);margin-top:3px}
+.wealth-progress{height:7px;border-radius:99px;background:#1a2029;margin-top:8px;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.7)}
+.wealth-progress-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#c8993c,#f3d894);transition:width .6s ease}
+.wealth-art{display:flex;align-items:center}
+.mini-card{
+  width:104px;height:66px;border-radius:10px;position:relative;
+  background:linear-gradient(135deg,#8a6a25,#e8c877 45%,#a07c2e 80%,#6e5420);
+  box-shadow:0 6px 14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.35);
+  transform:rotate(-4deg);
+}
+.mini-card-chip{position:absolute;top:12px;inset-inline-start:10px;width:16px;height:12px;border-radius:3px;background:linear-gradient(135deg,#f6e3ae,#b98e3e)}
+.mini-card-emblem{position:absolute;top:8px;inset-inline-end:10px;width:22px;height:22px;border-radius:50%;border:1.5px solid rgba(60,42,8,.8);display:flex;align-items:center;justify-content:center;font-family:Cinzel,serif;font-weight:900;font-size:12px;color:#3c2a08}
+.mini-card-num{position:absolute;bottom:8px;inset-inline-start:10px;font-size:9px;font-weight:700;color:#332407;letter-spacing:1px}
+
+/* AI pill */
+.ai-pill{
+  position:fixed;bottom:calc(var(--bar-h) + 8px);inset-inline-start:10px;z-index:7;
+  font-size:10px;color:var(--text-muted);
+  background:rgba(10,14,20,.85);border:1px solid rgba(148,161,180,.25);
+  padding:4px 10px;border-radius:99px;backdrop-filter:blur(4px);
+}
+
+/* ---------- Bottom bar ---------- */
+.bar{
+  position:fixed;bottom:0;left:0;right:0;height:var(--bar-h);z-index:10;
+  display:flex;align-items:flex-end;justify-content:space-around;
+  padding:0 6px 10px;
+  background:linear-gradient(180deg,#1c1507,#0c0904 55%,#000);
+  border-top:1px solid var(--gold-line);
+  box-shadow:0 -6px 24px rgba(0,0,0,.7);
+}
+.tab{
+  flex:1;max-width:86px;min-height:56px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  color:var(--gold-dim);font-size:10.5px;font-weight:600;
+  border-radius:12px;padding:6px 2px;position:relative;
+  background:linear-gradient(180deg,#171208,#0a0703);
+  box-shadow:inset 0 1px 0 rgba(255,220,150,.14),inset 0 -3px 6px rgba(0,0,0,.8),0 3px 0 rgba(0,0,0,.55);
+  margin:0 2px;
+  transition:transform .08s ease;
+}
+.tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tab.active{color:var(--gold-text);background:linear-gradient(180deg,#2e2410,#171004)}
+.tab.active::after{content:"";position:absolute;bottom:-11px;width:26px;height:3px;border-radius:3px;background:var(--gold-text)}
+.tab:active{transform:translateY(3px)}
+.tab-shop{
+  flex:0 0 66px;height:66px;max-width:66px;border-radius:50%;
+  margin:0 4px 14px;
+  background:radial-gradient(circle at 35% 25%,#f3d894,#c8993c 60%,#8a6420);
+  color:#2b1e05;
+  box-shadow:0 6px 18px rgba(200,153,60,.45),inset 0 2px 2px rgba(255,240,200,.7),inset 0 -4px 8px rgba(90,60,10,.6),0 3px 0 rgba(0,0,0,.6);
+  font-size:10px;
+}
+.tab-shop svg{width:24px;height:24px;stroke-width:1.8}
+.tab-shop.active{color:#1d1404}
+.tab-shop.active::after{display:none}
+.shop-badge{
+  position:absolute;top:-3px;inset-inline-end:2px;z-index:2;
+  min-width:19px;height:19px;border-radius:99px;
+  background:var(--red);color:#fff;font-size:11px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;padding:0 5px;
+  box-shadow:0 2px 6px rgba(0,0,0,.5);
+}
+
+/* ---------- Panels & shared ---------- */
+.panel{
+  background:linear-gradient(170deg,var(--panel),var(--panel2));
+  border:1px solid var(--panel-border);border-radius:16px;
+  padding:16px;margin-top:10px;
+  box-shadow:0 8px 22px rgba(0,0,0,.45);
+}
+.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px}
+.panel-title{font-size:20px;font-weight:700;color:var(--gold-text);display:flex;align-items:center;gap:8px}
+.panel-sub{font-size:11px;color:var(--text-muted);margin-top:2px}
+.tag-luck{
+  font-size:10px;font-weight:700;color:#2b1e05;
+  background:linear-gradient(135deg,#f3d894,#c8993c);
+  border-radius:6px;padding:2px 7px;
+}
+.stat-box{
+  background:rgba(255,255,255,.03);border:1px solid rgba(148,161,180,.14);
+  border-radius:12px;padding:10px;text-align:center;
+}
+.stat-box .v{font-size:19px;font-weight:700;color:var(--gold-text2)}
+.stat-box .l{font-size:10px;color:var(--text-muted)}
+.gold-btn{
+  display:block;width:100%;padding:14px;border-radius:14px;
+  background:linear-gradient(180deg,#f3d894,#c8993c 70%,#a97e2c);
+  color:#2b1e05;font-size:16px;font-weight:700;
+  box-shadow:inset 0 2px 0 rgba(255,240,200,.6),inset 0 -3px 0 rgba(120,84,20,.8),0 3px 0 rgba(0,0,0,.5),0 8px 20px rgba(200,153,60,.25);
+  transition:transform .08s ease;
+}
+.gold-btn:active{transform:translateY(3px);box-shadow:0 0 0 2px rgba(255,224,150,.9),0 0 34px rgba(255,205,105,.85)}
+.gold-btn:disabled{opacity:.45;cursor:not-allowed}
+.dark-btn{
+  display:block;width:100%;padding:13px;border-radius:14px;
+  background:linear-gradient(180deg,#1d2129,#0d1017);
+  color:var(--text);font-size:14px;font-weight:600;
+  border:1px solid rgba(148,161,180,.2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 3px 0 rgba(0,0,0,.5);
+  transition:transform .08s ease;
+}
+.dark-btn:active{transform:translateY(3px)}
+.dark-btn:disabled{opacity:.4}
+
+.row-flex{display:flex;gap:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+
+/* gems strip */
+.gems-strip{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:linear-gradient(120deg,rgba(80,16,20,.55),rgba(20,10,14,.9));
+  border:1px solid rgba(226,72,61,.4);border-radius:14px;
+  padding:10px 12px;margin-top:10px;
+}
+.gems-info{display:flex;align-items:center;gap:8px}
+.gem-ico{width:22px;height:22px;background:linear-gradient(135deg,#ff7a70,#a01212);border-radius:5px;transform:rotate(45deg) scale(.8);box-shadow:0 0 10px rgba(226,72,61,.7)}
+.gems-count{font-size:19px;font-weight:700;color:#fff}
+.gems-label{font-size:11px;color:#e8a09a}
+.gems-btns{display:flex;gap:6px}
+.chip-btn{
+  padding:8px 14px;border-radius:10px;font-size:12px;font-weight:700;
+  background:linear-gradient(180deg,#f3d894,#c8993c);color:#2b1e05;
+  box-shadow:inset 0 1px 0 rgba(255,240,200,.6),0 2px 0 rgba(0,0,0,.45);
+}
+.chip-btn.ghost{background:linear-gradient(180deg,#3a1420,#20090f);color:#f0b8b2;border:1px solid rgba(226,72,61,.45)}
+.chip-btn:active{transform:translateY(2px)}
+
+/* entry cards on home */
+.entry-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.entry-card{
+  border-radius:14px;padding:16px 14px;min-height:86px;
+  border:1px solid var(--panel-border);
+  background:linear-gradient(150deg,rgba(40,32,14,.9),rgba(10,12,18,.95));
+  display:flex;flex-direction:column;justify-content:space-between;gap:8px;
+  box-shadow:inset 0 1px 0 rgba(255,220,150,.12),0 6px 16px rgba(0,0,0,.4);
+  text-align:start;
+}
+.entry-card b{color:var(--gold-text);font-size:15px}
+.entry-card span{font-size:11px;color:var(--text-muted)}
+.entry-card:active{transform:translateY(2px)}
+
+/* ---------- Shop ---------- */
+.shop-tabs{display:flex;gap:8px;margin-top:10px}
+.shop-tab{
+  flex:1;padding:12px 4px;border-radius:12px;font-size:13px;font-weight:700;
+  background:linear-gradient(180deg,#141a24,#0a0e15);color:var(--text-muted);
+  border:1px solid rgba(148,161,180,.15);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 3px 0 rgba(0,0,0,.45);
+}
+.shop-tab.active{
+  background:linear-gradient(180deg,#f3d894,#c8993c);color:#2b1e05;
+  border-color:transparent;
+}
+.shop-list{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.product{
+  background:linear-gradient(170deg,#10151f,#090c12);
+  border:1px solid rgba(148,161,180,.16);border-radius:14px;overflow:hidden;
+  display:flex;flex-direction:column;
+}
+.product-art{
+  height:96px;position:relative;
+  display:flex;align-items:center;justify-content:center;
+}
+.product-art svg{width:44px;height:44px;stroke:rgba(255,217,128,.85);fill:none;stroke-width:1.3}
+.owned-chip,.lvl-chip{
+  position:absolute;top:8px;inset-inline-end:8px;
+  font-size:10px;font-weight:700;padding:3px 9px;border-radius:99px;
+}
+.owned-chip{background:linear-gradient(135deg,#f3d894,#c8993c);color:#2b1e05}
+.lvl-chip{background:rgba(20,26,36,.9);color:var(--text-muted);border:1px solid rgba(148,161,180,.3)}
+.product-body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
+.product-name{font-size:14px;font-weight:700;color:var(--text)}
+.product-spec{font-size:10px;color:var(--text-muted)}
+.product-price{font-size:17px;font-weight:700;color:#fff;margin-top:2px}
+.product-price .cur{font-size:11px;color:var(--gold-text2);font-weight:600}
+.product-eq{font-size:9.5px;color:var(--text-muted)}
+.product-income{font-size:10.5px;color:var(--gold-dim)}
+.product-btns{display:flex;gap:6px;margin-top:8px}
+.p-buy,.p-sell{
+  flex:1;padding:10px 4px;border-radius:10px;font-size:13px;font-weight:700;
+  transition:transform .08s ease;
+}
+.p-buy{background:linear-gradient(180deg,#f3d894,#c8993c);color:#2b1e05;box-shadow:inset 0 1px 0 rgba(255,240,200,.55),0 2px 0 rgba(0,0,0,.45)}
+.p-buy:disabled{background:linear-gradient(180deg,#2a2415,#191408);color:#6f6440;box-shadow:none}
+.p-sell{background:linear-gradient(180deg,#1d2129,#0d1017);color:var(--text-muted);border:1px solid rgba(148,161,180,.2)}
+.p-sell.owned{color:var(--text)}
+.p-buy:active,.p-sell:active{transform:translateY(2px)}
+.balance-line{font-size:11px;color:var(--text-muted)}
+.balance-line b{color:#fff;font-size:13px}
+
+/* ---------- Roulette ---------- */
+.luck-today{font-size:12px;color:var(--text-muted)}
+.luck-today b{color:#fff;font-size:16px}
+.wheel-wrap{position:relative;margin:14px auto 6px;width:min(86vw,420px)}
+#wheel{width:100%;display:block;filter:drop-shadow(0 14px 30px rgba(0,0,0,.7))}
+.wheel-needle{
+  position:absolute;top:-6px;left:50%;transform:translateX(-50%);z-index:3;
+  width:0;height:0;border:12px solid transparent;border-top:20px solid var(--gold-text);
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.7));
+}
+.rarity-row{display:flex;gap:6px;margin-top:10px}
+.rarity-box{flex:1;background:rgba(255,255,255,.03);border:1px solid rgba(148,161,180,.14);border-radius:10px;padding:8px 4px;text-align:center}
+.rarity-box .p{color:var(--gold-text2);font-weight:700;font-size:15px}
+.rarity-box .t{color:var(--text-muted);font-size:10px}
+.spin-btn{margin-top:12px}
+.history{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.history-item{
+  display:flex;justify-content:space-between;align-items:center;
+  background:rgba(255,255,255,.025);border:1px solid rgba(148,161,180,.12);
+  border-radius:10px;padding:8px 12px;font-size:12px;
+}
+.history-item .amt{color:#7ee2a0;font-weight:700}
+.history-item .when{color:var(--text-muted);font-size:10px}
+.win-overlay{
+  position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
+  background:rgba(3,5,8,.82);backdrop-filter:blur(3px);
+}
+.win-card{
+  width:min(88vw,380px);text-align:center;
+  background:linear-gradient(170deg,#191307,#0a0c12);
+  border:1px solid var(--gold-line);border-radius:20px;padding:26px 20px;
+  box-shadow:0 0 60px rgba(255,205,105,.25);
+}
+.win-card .cat{color:var(--gold-dim);font-size:13px}
+.win-card .prize{font-size:30px;font-weight:700;color:var(--gold-text);margin:8px 0 2px}
+.win-card .newbal{font-size:12px;color:var(--text-muted);margin-bottom:14px}
+
+/* odds table */
+.odds-row{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid rgba(148,161,180,.1)}
+.odds-num{width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,#f3d894,#c8993c);color:#2b1e05;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.odds-num.jackpot{background:linear-gradient(135deg,#ff8a80,#c62828);color:#fff}
+.odds-info{flex:1;min-width:0}
+.odds-name{font-size:13px;font-weight:600}
+.odds-sub{font-size:9.5px;color:var(--text-muted)}
+.odds-pct{font-weight:700;color:var(--gold-text2);font-size:15px}
+.odds-bar{height:5px;border-radius:99px;background:#1a2029;margin-top:4px;overflow:hidden}
+.odds-bar i{display:block;height:100%;background:linear-gradient(90deg,#c8993c,#f3d894)}
+
+/* ---------- Empire (portfolio) ---------- */
+.sector{margin-top:12px}
+.sector-head{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px}
+.sector-head b{color:var(--gold-text2)}
+.sector-bar{height:10px;border-radius:99px;background:#141a24;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.7)}
+.sector-bar i{display:block;height:100%;background:linear-gradient(90deg,#c8993c,#f3d894);border-radius:99px}
+.best-project{
+  margin-top:14px;display:flex;justify-content:space-between;align-items:center;
+  border:1px solid var(--panel-border);border-radius:12px;padding:12px 14px;
+  background:linear-gradient(120deg,rgba(40,32,14,.6),rgba(10,12,18,.9));
+  font-size:12px;
+}
+.best-project b{color:var(--gold-text)}
+
+/* ---------- Soon ---------- */
+.soon{
+  margin-top:60px;text-align:center;color:var(--text-muted);
+}
+.soon .big{font-size:44px;margin-bottom:8px}
+.soon b{color:var(--gold-text);font-size:18px;display:block;margin-bottom:6px}
+
+/* ---------- Modal ---------- */
+.modal-root{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.modal-back{position:absolute;inset:0;background:rgba(2,4,7,.75);backdrop-filter:blur(2px)}
+.modal-card{
+  position:relative;width:min(94vw,440px);max-height:82vh;overflow-y:auto;
+  background:linear-gradient(170deg,#141a26,#090c12);
+  border:1px solid var(--panel-border);border-radius:20px 20px 0 0;
+  padding:20px 18px calc(18px + env(safe-area-inset-bottom));
+  animation:sheetUp .25s ease;
+}
+@keyframes sheetUp{from{transform:translateY(40px);opacity:0}}
+.modal-title{font-size:17px;font-weight:700;color:var(--gold-text);margin-bottom:4px}
+.modal-sub{font-size:11.5px;color:var(--text-muted);margin-bottom:12px}
+.decision-block{
+  background:rgba(255,255,255,.03);border:1px solid rgba(148,161,180,.15);
+  border-radius:12px;padding:12px;margin-bottom:12px;
+}
+.d-row{display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0}
+.d-row .k{color:var(--text-muted)}
+.d-row .v{font-weight:600}
+.d-row .v.gold{color:var(--gold-text2)}
+.d-row .v.red{color:#ff9d96}
+.d-row .v.green{color:#7ee2a0}
+.modal-btns{display:flex;gap:8px;margin-top:6px}
+.modal-btns .gold-btn,.modal-btns .dark-btn{flex:1}
+
+/* toast */
+.toast{
+  position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:80;
+  background:linear-gradient(135deg,#f3d894,#c8993c);color:#2b1e05;
+  font-size:13px;font-weight:700;padding:10px 20px;border-radius:99px;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);animation:toastIn .25s ease;
+  max-width:90vw;text-align:center;
+}
+.toast.err{background:linear-gradient(135deg,#ff8a80,#c62828);color:#fff}
+@keyframes toastIn{from{transform:translate(-50%,-16px);opacity:0}}
+
+/* ---------- Desktop ---------- */
+@media (min-width:900px){
+  :root{--bar-h:84px}
+  .hud{display:flex;gap:20px;padding:18px 40px 8px;align-items:flex-start}
+  .level-pill{position:static;order:2;flex-direction:column;align-items:flex-start;gap:2px;padding:14px 22px;border-radius:18px;min-width:210px}
+  .level-pill b{font-size:34px}
+  .wealth-card{margin-top:0;flex:1;max-width:640px}
+  .screen{max-width:1240px;margin:0 auto;width:100%}
+  .shop-list{grid-template-columns:repeat(4,1fr)}
+  .grid3{grid-template-columns:repeat(4,1fr)}
+  .entry-cards{grid-template-columns:repeat(4,1fr)}
+  .wheel-wrap{width:min(40vw,460px)}
+  .modal-root{align-items:center}
+  .modal-card{border-radius:20px}
+}
