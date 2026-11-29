@@ -108,6 +108,7 @@ const defaultState = () => ({
   kingPass:false,
   notif:{bets:true, tasks:true, shop:false},
   accCode:'',
+  log:[],            // {t:'buy'|'sell'|'bet-win'|'bet-loss', name, amt, at}
 });
 let S = load();
 if(!S.accCode){ S.accCode = 'EMP-' + Math.floor(100000 + Math.random()*900000); save(); }
@@ -224,6 +225,7 @@ function resolveFight(fid){
   } else {
     bet.status = 'lost';
   }
+  S.log.unshift({ t:bet.status === 'won' ? 'bet-win' : 'bet-loss', name:f[bet.side].name, amt:bet.status === 'won' ? bet.payout : bet.amount, at:Date.now() }); S.log = S.log.slice(0,30);
   save();
   if(current === 'champs'){ render(); showFightResult(f, bet); }
   else toast(bet.status === 'won' ? ('مقاتلك كسب! +' + fmt(bet.net) + '$') : 'مقاتلك خسر النزال', bet.status !== 'won');
@@ -489,10 +491,10 @@ function claimTask(id){
 /* ================= Settings (الإعدادات) ================= */
 function viewSettings(){
   const lvl = level();
-  const buys = Object.entries(S.owned).map(([id, o]) => {
-    let it = null;
-    for(const sec of Object.values(SHOP)){ it = sec.items.find(x => x.id === id); if(it) break; }
-    return it ? `<div class="log-row"><span>${it.name}</span><span class="log-when"><bdi>${new Date(o.at).toLocaleDateString('ar-EG')}</bdi></span></div>` : '';
+  const buys = S.log.slice(0,8).map(e => {
+    const tag = e.t === 'buy' ? 'شراء' : e.t === 'sell' ? 'بيع' : e.t === 'bet-win' ? 'رهان كسب' : 'رهان خسر';
+    const sign = e.t === 'buy' || e.t === 'bet-loss' ? '-' : '+';
+    return `<div class="log-row"><span><span class="log-tag">${tag}</span> ${e.name}</span><span><bdi>${sign}$ ${fmt(e.amt)}</bdi> · <span class="log-when"><bdi>${new Date(e.at).toLocaleDateString('ar-EG')}</bdi></span></span></div>`;
   }).join('');
   const kp = S.kingPass;
   return `
@@ -793,6 +795,7 @@ function openBuy(id){
     S.wealthUsd -= buyPrice(it);
     S.rep += it.rep;
     S.owned[it.id] = { at: Date.now() };
+    S.log.unshift({ t:'buy', name:it.name, amt:buy, at:Date.now() }); S.log = S.log.slice(0,30);
     save(); closeModal(); render();
     toast('مبروك! ' + it.name + ' بقت ملكك');
   };
@@ -819,6 +822,7 @@ function openSell(id){
     S.wealthUsd += s.net;
     S.rep = Math.max(0, S.rep - it.rep);
     delete S.owned[id];
+    S.log.unshift({ t:'sell', name:it.name, amt:s.net, at:Date.now() }); S.log = S.log.slice(0,30);
     save(); closeModal(); render();
     toast('اتباعت. الصافي ' + fmt(s.net) + '$ في رصيدك');
   };

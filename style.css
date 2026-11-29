@@ -568,3 +568,4 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
   text-align:center;letter-spacing:2px;margin:10px 0;
 }
 .set-card.danger{border-color:rgba(238,136,136,.25);text-align:center}
+.log-tag{font-size:9px;font-weight:700;color:var(--gold-text2);background:rgba(212,175,55,.12);border-radius:8px;padding:1px 6px}
