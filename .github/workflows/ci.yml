@@ -1,0 +1,23 @@
+name: Empire CI
+on: [push]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - name: Economy + wallet unit tests
+        run: node tests/economy.test.mjs
+      - name: Headless playthrough bots (24 branch paths, level 1-60 + finale)
+        run: node qa/playthrough.mjs
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Playwright smoke (mobile viewport vs live Pages)
+        run: npx playwright test qa/smoke.spec.mjs --reporter=line

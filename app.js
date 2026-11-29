@@ -340,34 +340,43 @@ function toast(msg, err){
   document.body.appendChild(t);
   setTimeout(()=>t.remove(), 2600);
 }
+/* البطاقات تتبدل بحدود الثروة بالجنيه (قرار شهاب 34202069): كارت1 حتى 2M، كارت2 حتى 50M، كارت3 حتى 500M، كارت4 حتى 5B، كارت5 حتى 50B، كارت6 فوق 50B */
 const CARD_TIERS = [
-  { n:1, name:'كارت 1 - برونز',     en:'BRONZE',   min:1,  art:'img/cards/card1.webp' },
-  { n:2, name:'كارت 2 - كلاسيك',    en:'CLASSIC',  min:10, art:'img/cards/card2.webp' },
-  { n:3, name:'كارت 3 - سيلفر',     en:'SILVER',   min:20, art:'img/cards/card3.webp' },
-  { n:4, name:'كارت 4 - جولد',      en:'GOLD',     min:30, art:'img/cards/card4.webp' },
-  { n:5, name:'كارت 5 - بلاك',      en:'BLACK',    min:40, art:'img/cards/card5.webp' },
-  { n:6, name:'كارت 6 - بلاتينيوم', en:'PLATINUM', min:50, art:'img/cards/card6.webp' },
+  { n:1, name:'كارت 1 - برونز',     en:'BRONZE',   maxEgp:2e6,      art:'img/cards/card1.webp' },
+  { n:2, name:'كارت 2 - كلاسيك',    en:'CLASSIC',  maxEgp:50e6,     art:'img/cards/card2.webp' },
+  { n:3, name:'كارت 3 - سيلفر',     en:'SILVER',   maxEgp:500e6,    art:'img/cards/card3.webp' },
+  { n:4, name:'كارت 4 - جولد',      en:'GOLD',     maxEgp:5e9,      art:'img/cards/card4.webp' },
+  { n:5, name:'كارت 5 - بلاك',      en:'BLACK',    maxEgp:50e9,     art:'img/cards/card5.webp' },
+  { n:6, name:'كارت 6 - بلاتينيوم', en:'PLATINUM', maxEgp:Infinity, art:'img/cards/card6.webp' },
 ];
-function cardTier(lvl){ let t = CARD_TIERS[0]; for(const c of CARD_TIERS) if(lvl >= c.min) t = c; return t; }
+function wealthEgp(){ return S.wealthUsd * EGP_PER_USD; }
+function fmtEgpShort(v){
+  if(v >= 1e9) return trim(v/1e9, 1) + ' مليار ج.م';
+  if(v >= 1e6) return trim(v/1e6, 1) + ' مليون ج.م';
+  return fmt(Math.round(v)) + ' ج.م';
+}
+function cardTier(){ const egp = wealthEgp(); for(const c of CARD_TIERS) if(egp < c.maxEgp) return c; return CARD_TIERS[CARD_TIERS.length-1]; }
 /* بطل القصة: شكله بيتطور كل 10 مستويات (6 إطلالات زي الكروت) — رسم أصلي فقط */
 function heroTier(lvl){ return Math.min(6, 1 + Math.floor((lvl - 1) / 10)); }
 function heroArt(lvl){ return 'img/hero/hero' + heroTier(lvl) + '.webp'; }
-function cardName(lvl){ return cardTier(lvl).name; }
+function cardName(){ return cardTier().name; }
 function viewCards(){
-  const lvl = level(), cur = cardTier(lvl);
+  const egp = wealthEgp(), cur = cardTier();
+  let floor = 0;
   const rows = CARD_TIERS.map(c => {
-    const owned = lvl >= c.min, isCur = c.n === cur.n;
+    const owned = egp >= floor, isCur = c.n === cur.n;
+    const myFloor = floor; floor = c.maxEgp;
     return `<div class="card-tier ${isCur?'cur':''} ${owned?'':'locked'}">
       <img src="${c.art}" alt="${c.name} — AI concept" loading="eager" width="118" height="74">
       <div class="card-tier-info">
         <div class="card-tier-name">${c.name}${isCur?' <span class="tier-chip">كارتك الحالي</span>':''}</div>
-        <div class="card-tier-req">${owned ? 'متاح' : 'يتفتح من المستوى <bdi>'+c.min+'</bdi>'}</div>
+        <div class="card-tier-req">${owned ? 'متاح' : 'يتفتح من ثروة <bdi>'+fmtEgpShort(myFloor)+'</bdi>'}</div>
       </div>
     </div>`;
   }).join('');
   return `<div class="panel"><div class="panel-head"><div>
     <div class="panel-title">بطاقاتي <span style="font-size:12px;color:var(--gold-dim)">/ MY CARDS</span></div>
-    <div class="panel-sub">الكارت بيتطور مع مستواك — كل فئة بتفتح بشكلها الخاص · AI concept</div>
+    <div class="panel-sub">الكارت بيتطور مع ثروتك بالجنيه — كل فئة بتفتح بشكلها الخاص · AI concept</div>
   </div></div><div class="card-tiers">${rows}</div></div>`;
 }
 
@@ -926,7 +935,7 @@ function openSubFlow(tierId){
   const t = SUB_TIERS.find(x => x.id === tierId);
   if(!t) return;
   // Step 1: Messenger first. TODO(owner): paste the real Messenger page URL here when Shehab sends it.
-  const MESSENGER_URL = ''; // TODO: رابط صفحة ماسنجر — لسه مستني من المالك
+  const MESSENGER_URL = 'https://m.me/61590256994278'; // صفحة KING marketing — اعتمدها شهاب (34219551)
   openModal(`
     <div class="modal-title">${t.name} — <bdi>${fmt(t.price)}</bdi> ج.م / شهر</div>
     <div class="modal-sub"><b>الخطوة 1 من 3:</b> كلّمنا على صفحة ماسنجر وقول إنك عايز تشترك في ${t.name}</div>
@@ -1034,10 +1043,10 @@ function renderHud(){
   const lvl = level();
   $('#hud-level').textContent = lvl;
   $('#hud-level-2').textContent = lvl + ' من 60';
-  $('#hud-wealth').textContent = cardTier(lvl).n === 1 ? fmt(Math.round(S.wealthUsd * EGP_PER_USD)) + ' ج.م' : '$ ' + fmt(S.wealthUsd);
-  $('#hud-card').textContent = cardName(lvl);
+  $('#hud-wealth').textContent = cardTier().n === 1 ? fmt(Math.round(S.wealthUsd * EGP_PER_USD)) + ' ج.م' : '$ ' + fmt(S.wealthUsd);
+  $('#hud-card').textContent = cardName();
   const mc = document.querySelector('.mini-card-img');
-  if(mc) mc.src = cardTier(lvl).art;
+  if(mc) mc.src = cardTier().art;
   const nextRep = lvl * 2; // rep needed for next level
   $('#hud-next').textContent = 'المستوى التالي: سمعة ' + nextRep;
   $('#hud-progress').style.width = Math.min(100, (S.rep / nextRep) * 100) + '%';
