@@ -51,3 +51,6 @@ No payment processor in the app. Subscriptions are manual: Messenger contact ->
 Etisalat Cash transfer to the owner's number (revealed only after Messenger
 confirmation) -> owner issues a single-use code. The app itself never asks for
 card or wallet credentials.
+
+## Known limit: subscription codes (beta)
+Sub codes (KING-[PLR]XXXXXX-XX) are validated in browser JavaScript with a checksum whose salt is visible in app.js. Anyone who reads the source can forge a code. Acceptable for the closed beta because codes are fulfilled by hand and gems have no cash-out. Before any public release, move validation and single-use tracking to the server (Firebase rules/Functions plan above).

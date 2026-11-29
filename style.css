@@ -1211,3 +1211,11 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .ai-pill{inset-inline-start:0;inset-inline-end:0;width:100%;text-align:center;border-radius:0;border-inline:0;bottom:var(--bar-h);padding:2px 0;font-size:9px;pointer-events:none}
 .balance-line,.balance-line+b,.luck-today b,.d-row .v{white-space:nowrap}
 .wealth-label{white-space:nowrap}
+
+.poster-wrap{border-radius:8px;overflow:hidden;background:#0b0e14}
+.poster-names{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 10px 3px;font-size:13px;font-weight:700;color:var(--text)}
+.poster-names span{flex:1;text-align:center;line-height:1.25}
+.poster-names i{font-style:normal;color:#ff5a5a;font-size:12px;font-weight:700;flex:0 0 auto}
+.poster-wrap .fight-poster{aspect-ratio:422/211;border-radius:0}
+.poster-wrap.big .poster-names{font-size:15px}
+.poster-wrap .fight-poster.big{aspect-ratio:auto;margin-top:0}

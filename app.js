@@ -509,6 +509,9 @@ function showFightResult(f, bet){
   document.body.appendChild(ov);
 }
 
+function posterHtml(f, big){
+  return `<div class="poster-wrap${big ? ' big' : ''}"><div class="poster-names"><span>${f.a.name}</span><i>VS</i><span>${f.b.name}</span></div><img class="fight-poster${big ? ' big' : ''}" src="${f.img}" alt="${f.a.name} ضد ${f.b.name} — AI concept" loading="lazy"></div>`;
+}
 function cooldownLeft(){ return Math.max(0, COOLDOWN_MS - (Date.now() - (S.lastBetAt||0))); }
 
 function statBar(label, v){
@@ -537,7 +540,7 @@ function viewChamps(){
     const chip = bet ? `<div class="live-chip ${bet.status}">${bet.status==='live'?'النزال جارٍ':bet.status==='won'?'كسبت':'خسرت'}</div>` : '';
     return `<div class="fight-card" data-fight="${f.id}">
       <div class="fight-tag"><span>${f.cls} · ${f.rounds} جولات</span><span class="fight-when">${f.when}</span></div>
-      <img class="fight-poster" src="${f.img}" alt="${f.a.name} ضد ${f.b.name}" loading="lazy">
+      ${posterHtml(f, false)}
       ${chip}
       <div class="odds-row2">
         <div class="odds-box ${fav==='a'?'fav':''}"><bdi>${f.a.odds.toFixed(2)}</bdi>${fav==='a'?'<span class="fav-tag">المفضّل</span>':''}</div>
@@ -616,7 +619,7 @@ function viewFightDetail(f){
         <div class="panel-sub">${f.cls} · ${f.rounds} جولات · ${f.when}</div>
       </div>
     </div>
-    <img class="fight-poster big" src="${f.img}" alt="${f.a.name} ضد ${f.b.name}">
+    ${posterHtml(f, true)}
     <div class="fo-panels">${sidePanel('b')}${sidePanel('a')}</div>
     <div class="panel-sub" style="text-align:center;margin:8px 0">إحصائيات معلنة تعطيك أفضلية · لكنها لا تضمن الفوز أبدًا</div>
     <div class="fo-stats">${fighterStats(f.a)}${fighterStats(f.b)}</div>
@@ -1068,8 +1071,8 @@ function marketMult(key){
   if(m > 1 && ms.invest) m = 1 + (m - 1) * 2; // المضاعفة تكبّر المكسب
   return m;
 }
-function marketHedgeCost(){ return Math.max(levelMoney(level()) * 2, Math.round(S.wealthUsd * 0.02 / 50) * 50); }
-function marketInvestCost(){ return levelMoney(level()) * 3; }
+function marketHedgeCost(){ return scaledCost(2, 0.02); } // hedge always cheaper than the loss it cancels
+function marketInvestCost(){ return scaledCost(3, 0.10); }
 function maybeShowMarketEvent(){
   const ev = marketEvent();
   if(!ev) return;
@@ -1085,14 +1088,14 @@ function maybeShowMarketEvent(){
       : `<div class="modal-sub gold-dim">قرارك: استثمر <bdi>$ ${fmt(ic)}</bdi> دلوقتي وتضاعف مكسب الحدث — أو اكتفي بالمكسب العادي.</div>`}
     <div class="modal-btns">
       ${ev.kind === 'crisis'
-        ? `<button class="gold-btn" id="mk-hedge" type="button" ${S.wealthUsd >= hc ? '' : 'disabled'}>تحوّط — <bdi>$ ${fmt(hc)}</bdi></button>
+        ? `<button class="gold-btn" id="mk-hedge" type="button">تحوّط — <bdi>$ ${fmt(hc)}</bdi></button>
            <button class="dark-btn" id="mk-pass" type="button">استحمل</button>`
-        : `<button class="gold-btn" id="mk-invest" type="button" ${S.wealthUsd >= ic ? '' : 'disabled'}>ضاعفها — <bdi>$ ${fmt(ic)}</bdi></button>
+        : `<button class="gold-btn" id="mk-invest" type="button">ضاعفها — <bdi>$ ${fmt(ic)}</bdi></button>
            <button class="dark-btn" id="mk-pass" type="button">اكتفي</button>`}
     </div>`);
   const done = () => { ms.decided = true; save(); closeModal(); render(); };
-  const mh = $('#mk-hedge'); if(mh) mh.onclick = () => { if(S.wealthUsd < hc) return; S.wealthUsd -= hc; ms.hedge = true; toast('تحوّطت ✓ — خسارة الحدث اتلغت'); done(); };
-  const mi = $('#mk-invest'); if(mi) mi.onclick = () => { if(S.wealthUsd < ic) return; S.wealthUsd -= ic; ms.invest = true; toast('استثمرت في الحدث ✓ — المكسب اتضاعف'); done(); };
+  const mh = $('#mk-hedge'); if(mh) mh.onclick = () => { if(S.wealthUsd < hc){ toast('رصيدك مش كفاية للتحوّط', true); return; } S.wealthUsd -= hc; ms.hedge = true; toast('تحوّطت ✓ — خسارة الحدث اتلغت'); done(); };
+  const mi = $('#mk-invest'); if(mi) mi.onclick = () => { if(S.wealthUsd < ic){ toast('رصيدك مش كفاية للاستثمار', true); return; } S.wealthUsd -= ic; ms.invest = true; toast('استثمرت في الحدث ✓ — المكسب اتضاعف'); done(); };
   const mp = $('#mk-pass'); if(mp) mp.onclick = done;
 }
 function marketBanner(){
@@ -1347,7 +1350,10 @@ const CHARITY_PROJECTS = [
   { id:'ch3', name:'وحدة غسيل كلوي',     costL:12, rep:10, desc:'أجهزة تنقذ مرضى كل شهر' },
   { id:'ch4', name:'مستشفى خيري',        costL:20, rep:18, desc:'علاج مجاني لآلاف الأسر' },
 ];
-function charityCost(p){ return levelMoney(level()) * p.costL; }
+function scaledCost(mult, capPct){ // level-scaled, but never above capPct of net worth so late game stays affordable
+  return Math.max(500, Math.round(Math.min(levelMoney(level()) * mult, netWorthUsd() * capPct) / 50) * 50);
+}
+function charityCost(p){ return scaledCost(p.costL, 0.10); }
 function viewCharity(){
   const today = new Date().toDateString();
   const todayCount = S.charityDay === today ? (S.charityCount || 0) : 0;
@@ -1357,17 +1363,17 @@ function viewCharity(){
     return `<div class="task-row ${done ? 'claimed' : ''}">
       <div class="task-info"><b>${p.name}</b><span>${p.desc} · +${p.rep} سمعة</span></div>
       ${done ? '<span class="owned-chip">تم ✓</span>'
-        : `<button class="gold-btn sm" data-charity="${p.id}" type="button" ${S.wealthUsd >= cost ? '' : 'disabled'}>تبرّع <bdi>$ ${fmt(cost)}</bdi></button>`}
+        : `<button class="gold-btn sm" data-charity="${p.id}" type="button">تبرّع <bdi>$ ${fmt(cost)}</bdi></button>`}
     </div>`;
   }).join('');
-  const quickCost = levelMoney(level()) * 2;
+  const quickCost = scaledCost(2, 0.10);
   return `<div class="set-card" style="margin-top:10px">
     <div class="set-title">🤲 الخير والمشاريع</div>
     <div class="set-sub">التبرع بيرفع سمعتك في المدينة. التكلفة بتكبر مع مستواك — والسمعة بتفتح مستويات.</div>
     ${projects}
     <div class="task-row">
       <div class="task-info"><b>صدقة اليوم</b><span>+1 سمعة · متاح <bdi>${Math.max(0, 3 - todayCount)}</bdi>/3 النهارده</span></div>
-      <button class="dark-btn sm" id="charity-quick" type="button" ${todayCount < 3 && S.wealthUsd >= quickCost ? '' : 'disabled'}>تبرّع <bdi>$ ${fmt(quickCost)}</bdi></button>
+      <button class="dark-btn sm" id="charity-quick" type="button" ${todayCount < 3 ? '' : 'disabled'}>تبرّع <bdi>$ ${fmt(quickCost)}</bdi></button>
     </div>
   </div>`;
 }
@@ -1388,7 +1394,7 @@ function donateQuick(){
   const today = new Date().toDateString();
   if(S.charityDay !== today){ S.charityDay = today; S.charityCount = 0; }
   if((S.charityCount || 0) >= 3){ toast('وصلت للحد اليومي (3 تبرعات)', true); return; }
-  const cost = levelMoney(level()) * 2;
+  const cost = scaledCost(2, 0.10);
   if(S.wealthUsd < cost){ toast('رصيدك مش كفاية', true); return; }
   S.wealthUsd -= cost;
   S.rep += 1;
@@ -2319,7 +2325,7 @@ function viewRoulette(){
     <div class="panel-head">
       <div>
         <div class="panel-title">لفّة الحظ <span class="tag-luck">حظ</span></div>
-        <div class="panel-sub"><bdi>1,000</bdi> جوهرة اللفة · الكورة تختار جايزتك من كل المتجر</div>
+        <div class="panel-sub"><bdi>1,000</bdi> جوهرة اللفة · الكورة تختار فئة جايزتك — فلوس أو جواهر</div>
       </div>
       <div class="luck-today">حظّك اليوم<br><b><bdi>${luckToday()}%</bdi></b></div>
     </div>
@@ -2389,7 +2395,7 @@ function weightedCat(){
 }
 
 function spin(){
-  if(spinning) return;
+  if(spinning || document.querySelector('.win-overlay')) return;
   if(S.gems < SPIN_COST_GEMS){ toast('جواهرك مش كفاية — حوّل من رصيدك', true); return; }
   spinning = true; glowPocket = null;
   S.gems -= SPIN_COST_GEMS; S.spinsToday++; S.counters.spins++;
