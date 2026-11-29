@@ -1261,3 +1261,11 @@ body.chat-tab .wealth-art,body.chat-tab .wealth-next,body.chat-tab .wealth-progr
 body.chat-tab .wealth-card{padding-top:8px;padding-bottom:8px}
 body.chat-tab .wealth-value{font-size:24px}
 body.chat-tab.kb .hud{display:none}
+
+/* v60: bottom bar fits 7 tabs at 360-400px; labels never clip */
+.tab span{white-space:nowrap}
+@media (max-width:400px){
+  .bar{padding:0 3px 10px}
+  .tab{flex:1 1 auto;margin:0 1px;padding:6px 1px;font-size:9px;min-width:0}
+  .tab-shop{flex:0 0 60px;height:60px;max-width:60px;margin:0 2px 14px}
+}

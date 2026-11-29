@@ -3102,6 +3102,7 @@ function bind(route){
   }
   if(route === 'shop'){
     document.querySelectorAll('.shop-tab').forEach(b => b.onclick = () => { shopCat = b.dataset.cat; render(); });
+    { const at = document.querySelector('.shop-tab.active'); if(at && at.scrollIntoView) at.scrollIntoView({inline:'center', block:'nearest'}); }
     if(shopCat === 'stocks'){
       const dc = $('#stk-chart');
       if(dc && S.stockMkt[stockSel]) drawCandles(dc, S.stockMkt[stockSel].candles);
