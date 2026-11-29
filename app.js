@@ -21,6 +21,7 @@ const ICONS = {
   bank: '<svg viewBox="0 0 24 24"><path d="M3 9.5 12 4l9 5.5M4 10v8M8 10v8M12 10v8M16 10v8M20 10v8M2.5 21h19"/></svg>',
   gem: '<svg viewBox="0 0 24 24"><path d="M7 3h10l4 6-9 12L3 9z M3 9h18M12 21 8.5 9l2-6M12 21 15.5 9l-2-6"/></svg>',
   cash: '<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9.5v.01M18 14.5v.01"/></svg>',
+  landmark: '<svg viewBox="0 0 24 24"><path d="M12 2.5 15.5 9h-2L14.5 19h-5L10.5 9h-2z"/><path d="M5 21.5h14M9 13.5h6"/></svg>',
   club: '<svg viewBox="0 0 24 24"><path d="M6 3.5h12V9a6 6 0 0 1-12 0z M6 4.5H3.5A2.5 2.5 0 0 0 6.2 9M18 4.5h2.5A2.5 2.5 0 0 1 17.8 9M12 15v3M9 21h6"/></svg>',
   yacht: '<svg viewBox="0 0 24 24"><path d="M3 16h18l-2.5 4.5h-13z M12 16V5l7 8M12 5 6 11"/></svg>',
 };
@@ -134,6 +135,20 @@ const SHOP = {
     { id:'b6', name:'البنك الأهلي المصري', spec:'مصر · قيمة سوقية (مرجع)',             icon:'bank', kind:'bank', price:18000000000,  cur:'usd', inc:{v:1130000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:30, rep:15 },
     { id:'b7', name:'بنك مصر',             spec:'مصر · قيمة سوقية (مرجع)',             icon:'bank', kind:'bank', price:12000000000,  cur:'usd', inc:{v:800000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:27, rep:12 },
     { id:'b8', name:'البنك التجاري الدولي CIB', spec:'مصر · قيمة سوقية (مرجع)',        icon:'bank', kind:'bank', price:9000000000,   cur:'usd', inc:{v:630000000,  u:'usd', per:'سنة', t:'عائدك السنوي'}, lvl:24, rep:10 },
+  ]},
+  landmarks: { label: 'المعالم العالمية', items: [
+    { id:'w1',  name:'تمثال المسيح الفادي', spec:'ريو دي جانيرو · تمثال 38 م',   icon:'landmark', kind:'landmark', price:30000000,  cur:'usd', inc:{v:175000,  u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:15, rep:8 },
+    { id:'w2',  name:'برج بيزا المائل',    spec:'إيطاليا · برج 56 م',           icon:'landmark', kind:'landmark', price:80000000,  cur:'usd', inc:{v:416700,  u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:18, rep:10 },
+    { id:'w3',  name:'أوبرا سيدني',        spec:'أستراليا · مسرح على المرسى',   icon:'landmark', kind:'landmark', price:120000000, cur:'usd', inc:{v:557000,  u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:21, rep:12 },
+    { id:'w4',  name:'عين لندن',           spec:'لندن · عجلة 135 م',            icon:'landmark', kind:'landmark', price:150000000, cur:'usd', inc:{v:621300,  u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:24, rep:14 },
+    { id:'w5',  name:'ساعة بيج بن',        spec:'لندن · برج الساعة',            icon:'landmark', kind:'landmark', price:250000000, cur:'usd', inc:{v:922900,  u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:27, rep:16 },
+    { id:'w6',  name:'تاج محل',            spec:'الهند · رخام أبيض',            icon:'landmark', kind:'landmark', price:350000000, cur:'usd', inc:{v:1155000, u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:30, rep:18 },
+    { id:'w7',  name:'الكولوسيوم',         spec:'روما · مدرج إمبراطوري',        icon:'landmark', kind:'landmark', price:450000000, cur:'usd', inc:{v:1323800, u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:33, rep:22 },
+    { id:'w8',  name:'تمثال الحرية',       spec:'نيويورك · 93 م',               icon:'landmark', kind:'landmark', price:600000000, cur:'usd', inc:{v:1575000, u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:37, rep:26 },
+    { id:'w9',  name:'سور الصين العظيم',   spec:'الصين · 21 ألف كم',            icon:'landmark', kind:'landmark', price:900000000, cur:'usd', inc:{v:2107500, u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:41, rep:30 },
+    { id:'w10', name:'برج إيفل',           spec:'باريس · 330 م',                icon:'landmark', kind:'landmark', price:1200000000,cur:'usd', inc:{v:2505000, u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:45, rep:35 },
+    { id:'w11', name:'أهرامات الجيزة',     spec:'مصر · 4,500 سنة',              icon:'landmark', kind:'landmark', price:2500000000,cur:'usd', inc:{v:4666700, u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:50, rep:45 },
+    { id:'w12', name:'برج خليفة',          spec:'دبي · 828 م',                  icon:'landmark', kind:'landmark', price:4000000000,cur:'usd', inc:{v:6666700, u:'usd', per:'شهر', t:'دخل تذاكر'}, lvl:55, rep:60 },
   ]},
 };
 
@@ -758,9 +773,9 @@ function viewLeaderboard(){
 function taskList(){
   const wins = Object.values(S.ufcBets).filter(b => b.status === 'won').length;
   return [
-    { id:'t1', name:'امتلك 3 أصول من المتجر',      prog:Object.keys(S.owned).length, goal:3,       reward:{rep:2} },
-    { id:'t2', name:'لِف لفة الحظ مرة النهارده',    prog:S.spinsToday,                goal:1,       reward:{gems:100} },
-    { id:'t3', name:'حوّل دولار لجواهر مرة',        prog:S.counters.converts,         goal:1,       reward:{gems:50} },
+    { id:'t1', name:'امتلك أول أصل من المتجر',      prog:Math.min(1, Object.keys(S.owned).length), goal:1, reward:{rep:5} },
+    { id:'t2', name:'لِف لفة الحظ مرة النهارده',    prog:S.spinsToday,                goal:1,       reward:{rep:2, gems:100} },
+    { id:'t3', name:'حوّل جواهر لدولار مرة',        prog:S.counters.converts,         goal:1,       reward:{rep:3} },
     { id:'t4', name:'حصّل دخل أصولك مرة',           prog:S.counters.collects,         goal:1,       reward:{rep:1} },
     { id:'t5', name:'اكسب رهان UFC',                prog:wins,                        goal:1,       reward:{rep:2} },
     { id:'t6', name:'وصّل ثروتك مليون دولار',       prog:Math.min(1000000, S.wealthUsd), goal:1000000, reward:{rep:3}, money:true },
@@ -1055,10 +1070,10 @@ function itemPos(it){
   const h = hashStr(it.id);
   const zones = {
     apt:    [70, 330, 40, 110], villa:  [80, 320, 45, 115], palace: [90, 310, 40, 110], island: [40, 90, 20, 55],
-    fsmall: [50, 190, 175, 235], fbig:  [50, 190, 170, 235],
+    fsmall: [50, 190, 170, 218], fbig:  [50, 190, 165, 218],
     bike:   [230, 350, 155, 205], car:  [225, 355, 150, 205], plane: [315, 375, 25, 65],
     phone:  [255, 325, 115, 155], laptop:[255, 325, 115, 155],
-    club:   [65, 165, 130, 180], bank:  [185, 265, 90, 140],
+    club:   [65, 165, 130, 180], bank:  [185, 265, 90, 140], landmark: [95, 180, 55, 105],
   };
   const z = zones[it.kind] || [100, 300, 80, 160];
   const x = z[0] + (h % 1000) / 1000 * (z[1] - z[0]);
@@ -1066,24 +1081,49 @@ function itemPos(it){
   return { x: Math.round(x), y: Math.round(y) };
 }
 function propertyMap(ownedItems){
-  const pins = ownedItems.map((o, i) => {
-    const p = itemPos(o.it);
-    return `<g class="prop-pin" data-pinname="${o.it.name}" data-pinval="${toUsd(o.it.price, o.it.cur)}">
-      <circle cx="${p.x}" cy="${p.y}" r="7" class="pp-dot"/>
-      <text x="${p.x}" y="${p.y + 3}" text-anchor="middle" class="pp-num">${i + 1}</text>
+  // hero-map design language: sepia night backdrop, gold route, numbered gold pins with labels
+  const pts = ownedItems.map(o => { const p = itemPos(o.it); return { ...p, it: o.it }; });
+  const route = pts.length > 1
+    ? `<path d="M ${pts.map(p => `${p.x} ${p.y}`).join(' L ')}" class="pm-route"/>`
+    : '';
+  const maxVal = Math.max(...pts.map(p => toUsd(p.it.price, p.it.cur)));
+  const pins = pts.map((p, i) => {
+    const top = toUsd(p.it.price, p.it.cur) === maxVal;
+    return `<g class="prop-pin ${top ? 'top' : ''}" data-pinname="${p.it.name}" data-pinval="${toUsd(p.it.price, p.it.cur)}">
+      ${top ? `<circle cx="${p.x}" cy="${p.y}" r="12.5" class="pp-ring"/>` : ''}
+      <circle cx="${p.x}" cy="${p.y}" r="8.5" class="pp-dot"/>
+      <text x="${p.x}" y="${p.y + 3.2}" text-anchor="middle" class="pp-num">${i + 1}</text>
+      <text x="${p.x}" y="${p.y + 22}" text-anchor="middle" class="pp-name">${p.it.name}</text>
     </g>`;
   }).join('');
   return `<svg class="prop-map" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid meet">
-    <rect width="400" height="260" fill="#0c1117"/>
-    <path d="M 60 0 Q 90 80 55 150 T 85 260 L 35 260 Q 55 160 25 90 T 30 0 Z" fill="#12293b"/>
-    <text x="47" y="140" class="pm-water" transform="rotate(-83 47 140)">النيل</text>
-    <text x="200" y="30" class="pm-label">وسط البلد</text>
-    <text x="290" y="80" class="pm-label">التجمع</text>
-    <text x="140" y="120" class="pm-label">زايد</text>
-    <text x="115" y="255" class="pm-label">المنطقة الصناعية</text>
-    <text x="345" y="20" class="pm-label">المطار</text>
-    <text x="105" y="195" class="pm-label">المدرجات</text>
+    <defs>
+      <radialGradient id="pmGlow" cx="50%" cy="35%" r="75%">
+        <stop offset="0%" stop-color="#2b2119"/>
+        <stop offset="55%" stop-color="#191411"/>
+        <stop offset="100%" stop-color="#0c0a09"/>
+      </radialGradient>
+    </defs>
+    <rect width="400" height="260" fill="url(#pmGlow)"/>
+    <g opacity=".55">
+      <path d="M 60 0 Q 90 80 55 150 T 85 260 L 35 260 Q 55 160 25 90 T 30 0 Z" fill="#233040"/>
+      <text x="47" y="140" class="pm-water" transform="rotate(-83 47 140)">النيل</text>
+    </g>
+    <g class="pm-skyline" opacity=".5">
+      <path d="M0 260 L0 236 L18 236 L18 218 L30 218 L30 240 L48 240 L48 210 L62 210 L62 236 L84 236 L84 224 L100 224 L100 244 L130 244 L130 214 L146 214 L146 240 L168 240 L168 228 L188 228 L188 246 L214 246 L214 216 L232 216 L232 238 L254 238 L254 226 L274 226 L274 244 L300 244 L300 212 L318 212 L318 236 L340 236 L340 222 L360 222 L360 242 L380 242 L380 230 L400 230 L400 260 Z" fill="#141017"/>
+    </g>
+    <text x="200" y="26" class="pm-label">وسط البلد</text>
+    <text x="292" y="76" class="pm-label">التجمع</text>
+    <text x="140" y="118" class="pm-label">زايد</text>
+    <text x="112" y="252" class="pm-label">المنطقة الصناعية</text>
+    <text x="348" y="20" class="pm-label">المطار</text>
+    <text x="108" y="196" class="pm-label">المدرجات</text>
+    ${route}
     ${pins}
+    <g class="pm-legend">
+      <circle cx="18" cy="245" r="5" class="pp-dot"/><text x="30" y="249" class="pm-leg">مِلكك</text>
+      <circle cx="88" cy="245" r="5" class="pp-dot"/><circle cx="88" cy="245" r="9" class="pp-ring"/><text x="104" y="249" class="pm-leg">أعلى قيمة</text>
+    </g>
   </svg>`;
 }
 function assetRows(ownedItems){
@@ -1198,6 +1238,7 @@ function artBg(kind){
     fsmall:'linear-gradient(150deg,#26201a,#0d1017)', fbig:'linear-gradient(150deg,#1a2430,#0d1017)',
     bike:'linear-gradient(150deg,#241d20,#0d1017)', car:'linear-gradient(150deg,#152430,#0d1017)',
     plane:'linear-gradient(150deg,#101d2e,#0d1017)',
+    landmark:'linear-gradient(150deg,#241a2e,#0d1017)',
     phone:'linear-gradient(150deg,#1c1c26,#0d1017)', laptop:'linear-gradient(150deg,#16202b,#0d1017)',
     club:'linear-gradient(150deg,#12241a,#0d1017)', bank:'linear-gradient(150deg,#242014,#0d1017)',
   };
@@ -1344,17 +1385,17 @@ function openSell(id){
   };
 }
 function openConvert(){
-  const maxGems = Math.floor(S.wealthUsd / GEM_PRICE_USD);
   openModal(`
-    <div class="modal-title">تحويل دولار لجواهر</div>
-    <div class="modal-sub"><bdi>1</bdi> جوهرة = <bdi>$ 100</bdi> · رصيدك يكفي لـ <bdi>${fmt(maxGems)}</bdi> جوهرة</div>
+    <div class="modal-title">تحويل جواهر لدولار</div>
+    <div class="modal-sub">اتجاه واحد بس: جواهر ← دولار · <bdi>1</bdi> جوهرة = <bdi>$ 100</bdi> · مفيش شراء جواهر بالفلوس</div>
     <div class="decision-block">
       <div class="d-row"><span class="k">جواهرك دلوقتي</span><span class="v gold"><bdi>${fmt(S.gems)}</bdi></span></div>
+      <div class="d-row"><span class="k">تعادل</span><span class="v">${money(S.gems * GEM_PRICE_USD)}</span></div>
       <div class="d-row"><span class="k">لفّة الحظ بتكلف</span><span class="v"><bdi>${SPIN_COST_GEMS}</bdi> جوهرة</span></div>
     </div>
     <div class="grid2">
-      <button class="dark-btn cv" data-g="1000" type="button" ${maxGems<1000?'disabled':''}>+1,000 جوهرة<br><small>$ 100K</small></button>
-      <button class="dark-btn cv" data-g="5000" type="button" ${maxGems<5000?'disabled':''}>+5,000 جوهرة<br><small>$ 500K</small></button>
+      <button class="dark-btn cv" data-g="1000" type="button" ${S.gems<1000?'disabled':''}>+$ 100,000<br><small>1,000 جوهرة</small></button>
+      <button class="dark-btn cv" data-g="5000" type="button" ${S.gems<5000?'disabled':''}>+$ 500,000<br><small>5,000 جوهرة</small></button>
     </div>
     <div class="modal-btns" style="margin-top:10px">
       <button class="dark-btn" id="m-cancel" type="button">قفل</button>
@@ -1362,12 +1403,12 @@ function openConvert(){
   $('#m-cancel').onclick = closeModal;
   document.querySelectorAll('.cv').forEach(b => b.onclick = () => {
     const g = +b.dataset.g;
-    const cost = g * GEM_PRICE_USD;
-    if(S.wealthUsd < cost){ toast('رصيدك مش كفاية', true); return; }
+    const usd = g * GEM_PRICE_USD;
+    if(S.gems < g){ toast('جواهرك مش كفاية', true); return; }
     S.counters.converts++;
-    S.wealthUsd -= cost; S.gems += g;
+    S.gems -= g; S.wealthUsd += usd;
     save(); closeModal(); render();
-    toast('+' + fmt(g) + ' جوهرة');
+    toast('+$ ' + fmt(usd) + ' في رصيدك');
   });
 }
 

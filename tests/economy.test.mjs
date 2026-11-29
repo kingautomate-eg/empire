@@ -74,7 +74,7 @@ t('gem price is $100', E.GEM_PRICE_USD === 100);
 // 6. Every catalog item: buyPrice > market, sale net < market, rep/lvl present
 {
   const items = [...src.matchAll(/\{ id:'([a-z]\d+)',[\s\S]*?price:(\d+|null),\s*cur:'(\w+)'[\s\S]*?lvl:(\d+),\s*rep:(\d+) \}/g)];
-  t('catalog parsed (' + items.length + ' items)', items.length === 94);
+  t('catalog parsed (' + items.length + ' items)', items.length === 106);
   let bad = 0;
   for (const m of items) {
     if (m[2] === 'null') continue; // العين: no market value, not purchasable
@@ -82,6 +82,26 @@ t('gem price is $100', E.GEM_PRICE_USD === 100);
     if (!(E.buyPrice(it) > E.toUsd(it.price, it.cur))) bad++;
   }
   t('every priced item: buy > market', bad === 0);
+}
+
+
+// 7. One-way conversion: gems -> money only (rule change: no money-to-gems path anywhere)
+t('no money-to-gems copy in app', !src.includes('تحويل دولار لجواهر') && !src.includes('حوّل دولار لجواهر'));
+t('no wealth->gems mutation remains', !/S\.wealthUsd -= [^;]+;\s*S\.gems \+=/.test(src));
+t('gems->money mutation exists', /S\.gems -= g; S\.wealthUsd \+= usd/.test(src));
+t('convert modal is gems-to-money', src.includes('تحويل جواهر لدولار'));
+
+// 8. First 3 tasks easy so the decisions map unlocks quickly (first diamond at level 7 => rep 12)
+{
+  const t1 = src.match(/\{ id:'t1',[\s\S]*?goal:(\d+),\s*reward:\{rep:(\d+)\} \}/);
+  const t2 = src.match(/\{ id:'t2',[\s\S]*?goal:(\d+),\s*reward:\{rep:(\d+), gems:(\d+)\} \}/);
+  const t3 = src.match(/\{ id:'t3',[\s\S]*?goal:(\d+),\s*reward:\{rep:(\d+)\} \}/);
+  t('t1 easy: goal 1, rep 5', t1 && t1[1] === '1' && t1[2] === '5');
+  t('t2 easy: goal 1, rep 2 + gems', t2 && t2[1] === '1' && t2[2] === '2');
+  t('t3 easy: goal 1, rep 3, gems->money', t3 && t3[1] === '1' && t3[2] === '3' && src.includes("name:'حوّل جواهر لدولار مرة'"));
+  const startRep = 2, cheapestAssetRep = 1, firstDiamondRep = 12; // level 7 = 1 + floor(rep/2)
+  const total = startRep + 5 + 2 + 3 + cheapestAssetRep;
+  t('first 3 tasks + 1 asset reach the first decision (rep ' + total + ' >= 12)', total >= firstDiamondRep);
 }
 
 console.log(fails ? `\n${fails} FAILURES` : '\nall tests passed');
@@ -103,6 +123,27 @@ for (const secName of ['clubs', 'banks']) {
     prevShare = share; prevAnn = ann;
   });
 }
+// landmarks: ticket-income share ramp 70% (cheapest) -> 20% (priciest), income rises with price
+{
+  const items = SHOP.landmarks.items.filter(i => i.price);
+  let prevShare = Infinity, prevAnn = -1;
+  items.forEach((it, idx) => {
+    const mkt = it.cur === 'egp' ? it.price / 50 : it.price;
+    const ann = it.inc.v * (it.inc.per === 'سنة' ? 1 : 12);
+    const share = ann / (0.10 * mkt) * 100;
+    assert(share >= 19.9 && share <= 70.1, `${it.id} share ${share.toFixed(1)}% inside 20-70% band`);
+    assert(share <= prevShare + 0.05, `${it.id} share ramp monotonic (cheaper -> higher share)`);
+    assert(ann >= prevAnn, `${it.id} annual income increases with price`);
+    if (idx === 0) assert(Math.abs(share - 70) < 0.1, 'landmarks cheapest share is 70%');
+    if (idx === items.length - 1) assert(Math.abs(share - 20) < 0.1, 'landmarks priciest share is 20%');
+    prevShare = share; prevAnn = ann;
+  });
+}
+// landmarks buy/sell consistency like every other item
+for (const it of SHOP.landmarks.items) {
+  assert(E.buyPrice(it) > E.toUsd(it.price, it.cur), `${it.id} buy > market`);
+}
+
 // laptops: bonus ramp increases with price, 6% -> 18% annual ROI on buy price
 {
   let prevRoi = -1;
