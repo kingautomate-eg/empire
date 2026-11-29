@@ -153,5 +153,16 @@ const CHEATS = [
   w.close(); w2.close(); w3.close();
 }
 
+/* ---- 5) stale plan is cleared by non-plan replies ---- */
+{
+  const w = boot({ wealthUsd: 100e6, gems: 0, rep: 0 });
+  w.__ev("S.owned.h12 = { at: Date.now(), share: 1 }; chatSend('بيع فيلا جولف')");
+  const had = w.__ev('!!botPending');
+  w.__ev("chatSend('كلام مش مفهوم خالص')");
+  ok('non-plan reply clears pending plan', had && !w.__ev('!!botPending'));
+  const s0 = snap(w); w.__ev("chatSend('تمام')");
+  ok('late confirm after non-plan reply does nothing', snap(w) === s0);
+  w.close();
+}
 console.log(fails ? fails + ' FAILED' : 'all bot checks passed');
 process.exit(fails ? 1 : 0);

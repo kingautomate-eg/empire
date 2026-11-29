@@ -1783,7 +1783,7 @@ function allocPlan(text, amounts){
       const bought = []; let rem = B;
       left.sort((a, b) => b.rep / charityCost(b) - a.rep / charityCost(a));
       for(const p of left){ const c = charityCost(p); if(c <= rem){ rem -= c; bought.push(p); steps.push(stepCharity({ch1:'بير',ch2:'مدرسه',ch3:'غسيل كلوي',ch4:'مستشفي'}[p.id])); } }
-      lines.push(head + '\nمفيش في المتجر أصل تعليمي بيجيب دخل. أقرب حاجة تبرعات بناء المدارس والمستشفيات: ' + (bought.length ? bought.map(p => p.name).join('، ') + '. دي بتزود سمعتك ومفيش عائد مالي.' : 'كلها اتعملت قبل كده.') + '\nالباقي من ميزانية القطاع مش هيتصرف.');
+      lines.push(head + '\nمفيش في المتجر أصل تعليمي بيجيب دخل. أقرب حاجة تبرعات بناء المدارس والمستشفيات: ' + (bought.length ? bought.map(p => p.name).join('، ') + '. دي بتزود سمعتك ومفيش عائد مالي.' : (left.length ? 'أرخص مشروع بيكلف ' + $f(Math.min(...left.map(charityCost))) + ' دلوقتي (التكلفة بتزيد مع مستواك)، أكتر من ميزانية القطاع.' : 'كلها اتعملت قبل كده.')) + '\nالباقي من ميزانية القطاع مش هيتصرف.');
       continue;
     }
     if(sec.stocks){
@@ -1995,6 +1995,7 @@ function chatSend(raw){
   if(!raw) return;
   chatPush('u', raw);
   const res = botHandle(raw);
+  if(!res.plan && !res.run) botPending = null; // أي رد مش خطة يمسح الخطة القديمة
   if(res.run){ chatPush('b', botRunPending()); botChips = BOT_DEFAULT_CHIPS.slice(0, 4); }
   else if(res.decide){
     if(!openDecisions()) chatPush('b', 'مفيش قرار مصيري مفتوح دلوقتي. بتفتح عند مستويات 7 و17 و27 و37 و47 و57، وكل قرار مرة لكل فصل.'); else chatPush('b', 'فتحتلك القرار المصيري. الأرقام والمخاطرة مكتوبة على كل طريق، واختيارك انت.');
