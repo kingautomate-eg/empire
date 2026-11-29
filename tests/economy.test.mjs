@@ -120,7 +120,7 @@ t('convert modal is gems-to-money', src.includes('تحويل جواهر لدول
     const goals = [...block[0].matchAll(/g:MS_(?:W|OWN|ALL|CNT|UFC)\(([^)]*)\)/g)].map(m => m[1]);
     t('every mission goal carries a numeric target', goals.length === 54 && goals.every(g => /\d+/.test(g)));
   }
-  t('mission completion hook wired into render', /function render\(\)\{\s*\n\s*tickIncome\(\);\s*\n\s*checkMissions\(\);/.test(src));
+  t('mission completion hook wired into render', /function render\(\)\{[\s\S]{0,120}?checkMissions\(\);/.test(src));
   t('mission reward is rep 2 + level money', src.includes('function missionReward(l){ return { rep:2, money:levelMoney(l) }; }'));
 }
 

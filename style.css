@@ -11040,3 +11040,9 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .ach-icon{font-size:20px;display:block}
 .ach-name{display:block;font-size:12px;font-weight:700;color:#f3d894;margin-top:2px}
 .ach-desc{display:block;font-size:10px;color:#8b95a5;margin-top:2px;line-height:1.4}
+
+/* v38: market events + weekly board */
+.market-banner{border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:12px;line-height:1.6;border:1px solid}
+.market-banner.boom{background:#0f2416;border-color:#2e7d4f;color:#9fe6a0}
+.market-banner.crisis{background:#2a1215;border-color:#8a3038;color:#e8a0a0}
+.lb-row.me{background:#1a2230;border-radius:10px}

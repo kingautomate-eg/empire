@@ -195,6 +195,8 @@ const defaultState = () => ({
   ach:{},              // achievementId -> timestamp
   charityDone:{},      // projectId -> timestamp
   charityDay:'', charityCount:0,
+  market:null,         // {day, decided, shown, hedge, invest} — حدث السوق اليومي
+  week:null,           // {id, wealth0} — منافسة الأسبوع
   taskDay:'', taskClaimed:{},
   usedCodes:[],
   kingPass:false,   // legacy -> migrated to sub
@@ -291,6 +293,12 @@ function monthlyIncomeUsd(){
    CYCLE_MS is a beta pacing constant (one cycle pays one in-game month). */
 const CYCLE_MS = 3 * 60 * 1000;
 function itemMonthly(it){ return it.inc ? toUsd(it.inc.v, it.inc.u) / (it.inc.per === 'سنة' ? 12 : 1) : 0; }
+function incMultFor(it){
+  let m = marketMult('allInc');
+  if(['apt','villa','palace','island'].includes(it.kind)) m *= marketMult('houseInc');
+  if(['fsmall','fbig'].includes(it.kind)) m *= marketMult('factInc');
+  return m;
+}
 function tickIncome(){
   const now = Date.now();
   if(!S.cycles) S.cycles = {};
@@ -299,7 +307,7 @@ function tickIncome(){
     if(!S.owned[it.id] || !it.inc) continue;
     let ready = S.cycles[it.id];
     if(!ready){ S.cycles[it.id] = now + CYCLE_MS; changed = true; continue; }
-    while(now >= ready){ S.incomePoolUsd += itemMonthly(it); ready += CYCLE_MS; changed = true; }
+    while(now >= ready){ S.incomePoolUsd += itemMonthly(it) * incMultFor(it); ready += CYCLE_MS; changed = true; }
     S.cycles[it.id] = ready;
   }
   S.lastTick = now;
@@ -996,7 +1004,129 @@ function openBranchChoice(diaLvl){
   });
 }
 
-/* ================= Leaderboard (المتصدرين) ================= */
+/* ================= Market events (أحداث السوق) ================= */
+/* حدث يومي محدد بالتاريخ (نفس الحدث لكل اللاعبين في نفس اليوم): طفرة أو أزمة
+   بتأثر على الأسهم و/أو دخل الأصول — وعليه قرار: استثمار/تحوّط أو استحمال. */
+const MARKET_EVENTS = {
+  boom_stocks:   { name:'طفرة أسهم',        icon:'📈', desc:'أخبار اقتصادية قوية — أسعار الأسهم طالعة 20% النهارده', mults:{ stock:1.2 }, kind:'boom' },
+  crash_stocks:  { name:'انهيار أسهم',      icon:'📉', desc:'موجة بيع عامة — أسعار الأسهم نازلة 20% النهارده',      mults:{ stock:0.8 }, kind:'crisis' },
+  boom_property: { name:'طفرة عقارات',      icon:'🏘️', desc:'طلب عالي على الإيجارات — دخل العقارات +25% النهارده',  mults:{ houseInc:1.25 }, kind:'boom' },
+  boom_factory:  { name:'طفرة صناعة',       icon:'🏭', desc:'عقود تصدير جديدة — دخل المصانع +25% النهارده',          mults:{ factInc:1.25 }, kind:'boom' },
+  crisis_market: { name:'أزمة شاملة',       icon:'🌪️', desc:'أزمة اقتصادية عامة — الأسهم -25% ودخل كل الأصول -10%', mults:{ stock:0.75, allInc:0.9 }, kind:'crisis' },
+};
+function marketEvent(){
+  const today = new Date().toDateString();
+  const keys = Object.keys(MARKET_EVENTS);
+  const h = hashStr(today) % 8; // 3 من 8 أيام بدون حدث
+  if(h >= keys.length) return null;
+  return Object.assign({ id: keys[h], today }, MARKET_EVENTS[keys[h]]);
+}
+function marketState(){
+  const today = new Date().toDateString();
+  if(!S.market || S.market.day !== today) S.market = { day: today, decided: false, shown: false, hedge: false, invest: false };
+  return S.market;
+}
+function marketMult(key){
+  const ev = marketEvent();
+  if(!ev) return 1;
+  const ms = marketState();
+  let m = ev.mults[key] || 1;
+  if(m < 1 && ms.hedge) m = 1;              // التحوّط يلغي الخسارة
+  if(m > 1 && ms.invest) m = 1 + (m - 1) * 2; // المضاعفة تكبّر المكسب
+  return m;
+}
+function marketHedgeCost(){ return Math.max(levelMoney(level()) * 2, Math.round(S.wealthUsd * 0.02 / 50) * 50); }
+function marketInvestCost(){ return levelMoney(level()) * 3; }
+function maybeShowMarketEvent(){
+  const ev = marketEvent();
+  if(!ev) return;
+  const ms = marketState();
+  if(ms.shown || current !== 'home') return;
+  ms.shown = true; save();
+  const hc = marketHedgeCost(), ic = marketInvestCost();
+  openModal(`
+    <div class="modal-title">${ev.icon} حدث السوق: ${ev.name}</div>
+    <div class="modal-sub">${ev.desc}</div>
+    ${ev.kind === 'crisis'
+      ? `<div class="modal-sub gold-dim">قرارك: تحوّط يكلف <bdi>$ ${fmt(hc)}</bdi> ويلغي خسارة الحدث بالكامل — أو استحمل الخسارة زي ما هي.</div>`
+      : `<div class="modal-sub gold-dim">قرارك: استثمر <bdi>$ ${fmt(ic)}</bdi> دلوقتي وتضاعف مكسب الحدث — أو اكتفي بالمكسب العادي.</div>`}
+    <div class="modal-btns">
+      ${ev.kind === 'crisis'
+        ? `<button class="gold-btn" id="mk-hedge" type="button" ${S.wealthUsd >= hc ? '' : 'disabled'}>تحوّط — <bdi>$ ${fmt(hc)}</bdi></button>
+           <button class="dark-btn" id="mk-pass" type="button">استحمل</button>`
+        : `<button class="gold-btn" id="mk-invest" type="button" ${S.wealthUsd >= ic ? '' : 'disabled'}>ضاعفها — <bdi>$ ${fmt(ic)}</bdi></button>
+           <button class="dark-btn" id="mk-pass" type="button">اكتفي</button>`}
+    </div>`);
+  const done = () => { ms.decided = true; save(); closeModal(); render(); };
+  const mh = $('#mk-hedge'); if(mh) mh.onclick = () => { if(S.wealthUsd < hc) return; S.wealthUsd -= hc; ms.hedge = true; toast('تحوّطت ✓ — خسارة الحدث اتلغت'); done(); };
+  const mi = $('#mk-invest'); if(mi) mi.onclick = () => { if(S.wealthUsd < ic) return; S.wealthUsd -= ic; ms.invest = true; toast('استثمرت في الحدث ✓ — المكسب اتضاعف'); done(); };
+  const mp = $('#mk-pass'); if(mp) mp.onclick = done;
+}
+function marketBanner(){
+  const ev = marketEvent();
+  if(!ev) return '';
+  const ms = marketState();
+  const status = ms.hedge ? ' · متحوّط ✓' : ms.invest ? ' · مكسب مضاعف ✓' : '';
+  return `<div class="market-banner ${ev.kind}">${ev.icon} ${ev.name}: ${ev.desc}${status}</div>`;
+}
+
+/* ================= Weekly leaderboard (متصدرين الأسبوع) ================= */
+/* منافسة أسبوعية على أكبر نمو ثروة (مش إجمالي الثروة). الجوائز: 5000/3000/1000 جوهرة */
+function weekId(){
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // بداية الأسبوع: الاتنين
+  return d.toDateString();
+}
+function weekRng(seed){
+  let a = hashStr(seed);
+  return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function weeklyGains(id){
+  return LB_PLAYERS.map(p => {
+    const r = weekRng(id + p.name);
+    return { name: p.name, gain: Math.round(p.wealth * (0.005 + r() * 0.075)) };
+  });
+}
+function checkWeek(){
+  const id = weekId();
+  if(!S.week){ S.week = { id, wealth0: S.wealthUsd }; save(); return; }
+  if(S.week.id === id) return;
+  // settle last week
+  const myGain = Math.max(0, S.wealthUsd - (S.week.wealth0 || 0));
+  const all = weeklyGains(S.week.id).concat([{ name: 'أنت', gain: myGain, me: true }]).sort((a, b) => b.gain - a.gain);
+  const rank = all.findIndex(x => x.me) + 1;
+  const prizes = [5000, 3000, 1000];
+  if(rank <= 3 && myGain > 0){
+    S.gems += prizes[rank - 1];
+    toast('انتهى الأسبوع: جيت #<bdi>' + rank + '</bdi> في نمو الثروة! جائزتك +' + fmt(prizes[rank - 1]) + ' جوهرة 🏆');
+  } else {
+    toast('انتهى الأسبوع: جيت #<bdi>' + rank + '</bdi> في نمو الثروة. أسبوع جديد بدأ — عوّض!');
+  }
+  S.week = { id, wealth0: S.wealthUsd };
+  save();
+}
+function viewWeeklyBoard(){
+  const id = weekId();
+  const myGain = Math.max(0, S.wealthUsd - (S.week ? S.week.wealth0 || 0 : 0));
+  const all = weeklyGains(id).concat([{ name: 'أنت', gain: myGain, me: true }]).sort((a, b) => b.gain - a.gain);
+  const rows = all.map((p, i) => {
+    const r = i + 1;
+    const medal = r === 1 ? 'gold' : r === 2 ? 'silver' : r === 3 ? 'bronze' : '';
+    return `<div class="lb-row ${p.me ? 'me' : ''}">
+      <span class="lb-rank ${medal}">${medal ? '' : '<bdi>'+r+'</bdi>'}</span>
+      <span class="lb-name">${p.name}${p.me ? ' 👑' : ''}</span>
+      <span class="lb-wealth" style="color:#9fe6a0">+<bdi>$ ${fmt(p.gain)}</bdi></span>
+    </div>`;
+  }).join('');
+  const now = new Date(); const end = new Date(now); end.setDate(end.getDate() + (7 - ((end.getDay() + 6) % 7))); end.setHours(0,0,0,0);
+  const days = Math.ceil((end - now) / 86400000);
+  return `<div class="set-card" style="margin-bottom:10px">
+    <div class="set-title">🏆 متصدرين الأسبوع</div>
+    <div class="set-sub">أكبر نمو ثروة من بداية الأسبوع · الجوائز: الأول 5,000 · التاني 3,000 · التالت 1,000 جوهرة · باقي <bdi>${days}</bdi> يوم</div>
+    ${rows}
+  </div>`;
+}
 const LB_PLAYERS = [
   { name:'عم رمضان',   wealth: 84200000 },
   { name:'كابتن مجدي', wealth: 61800000 },
@@ -1014,6 +1144,7 @@ function myRank(){
   return all.indexOf(S.wealthUsd) + 1;
 }
 function viewLeaderboard(){
+  const weekly = viewWeeklyBoard();
   const rows = LB_PLAYERS.map((p, i) => {
     const r = i + 1;
     const medal = r === 1 ? 'gold' : r === 2 ? 'silver' : r === 3 ? 'bronze' : '';
@@ -1029,6 +1160,7 @@ function viewLeaderboard(){
     <div class="panel-head">
       <div><div class="panel-title">المتصدرين</div><div class="panel-sub">أعلى ثروة في اللعبة · ترتيب تجريبي (بيانات عينة)</div></div>
     </div>
+    ${weekly}
     ${rows}
     <div class="lb-row me">
       <span class="lb-rank">${mine <= 10 ? '' : '<bdi>'+mine+'</bdi>'}${mine===1?'':''}</span>
@@ -1456,6 +1588,7 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () =>
 /* ================= Screens ================= */
 function render(){
   tickIncome();
+  checkWeek();
   checkMissions();
   checkAchievements();
   checkSub();
@@ -1484,6 +1617,7 @@ function viewSoon(r){
 function viewHome(){
   const inc = monthlyIncomeUsd();
   return `
+  ${marketBanner()}
   <div class="gems-strip">
     <div class="gems-info">
       <div class="gem-ico"></div>
@@ -1741,7 +1875,7 @@ function tickStocks(){
   }
   if(changed) save();
 }
-function stockPx(sym){ return S.stockMkt[sym] ? S.stockMkt[sym].px : stockBySym(sym).base; }
+function stockPx(sym){ return (S.stockMkt[sym] ? S.stockMkt[sym].px : stockBySym(sym).base) * marketMult('stock'); }
 function stockChange(sym){
   const m = S.stockMkt[sym]; if(!m || !m.candles.length) return 0;
   return (m.px - m.candles[0][0]) / m.candles[0][0] * 100;
@@ -2363,6 +2497,7 @@ function bind(route){
     document.querySelectorAll('[data-charity]').forEach(b => b.onclick = () => donateCharity(b.dataset.charity));
     const cq = $('#charity-quick'); if(cq) cq.onclick = donateQuick;
   }
+  if(route === 'home') maybeShowMarketEvent();
   if(route === 'settings'){
     const cc = $('#copy-code'); if(cc) cc.onclick = () => { try{ navigator.clipboard.writeText(S.accCode); }catch(e){} toast('الكود اتنسخ'); };
     document.querySelectorAll('[data-notif]').forEach(b => b.onclick = () => { S.notif[b.dataset.notif] = !S.notif[b.dataset.notif]; save(); render(); });
