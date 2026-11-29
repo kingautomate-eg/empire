@@ -10986,3 +10986,13 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 /* 4) sticky mission bar no longer covers the map */
 .map-mission{ position:static !important; background:#14100a; border:1px solid rgba(212,175,55,.3); border-radius:12px; margin-top:8px; }
 .map-scroll{ max-height:62vh; }
+
+/* ---- QA batch 2 overrides ---- */
+/* 16) shop tabs scroll instead of clipping */
+.shop-tabs, .cat-tabs, .tabs-row{ overflow-x:auto !important; flex-wrap:nowrap !important; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+.shop-tabs::-webkit-scrollbar, .cat-tabs::-webkit-scrollbar, .tabs-row::-webkit-scrollbar{ display:none; }
+.shop-tabs > *, .cat-tabs > *, .tabs-row > *{ flex-shrink:0; }
+/* roulette wheel never wider than its panel */
+.roulette-panel canvas, .wheel-wrap canvas, #wheel{ max-width:100% !important; height:auto !important; display:block; margin:0 auto; }
+/* UFC fighter card names readable */
+.fo-name, .fc-name, .fight-name{ font-size:14px !important; }

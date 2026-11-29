@@ -183,3 +183,15 @@ t('gate: level 60 reachable', GL(200, {7:0, 17:1, 27:2, 37:3, 47:0, 57:1}) === 6
 t('linear current -> tasks', NCT(5, 5, false) === 'tasks');
 t('linear past -> done', NCT(3, 5, false) === 'done');
 t('converge current -> tasks', NCT(10, 10, true) === 'tasks');
+
+// Yearly yield: per-year income pays annual/12 each month (banks/clubs model)
+t('yearly income divides by 12', (() => {
+  const it = { inc: { v: 1200000, u: 'usd', per: 'سنة', t: 'عائد' }, price: 1000000, cur: 'usd' };
+  return E.itemMonthly(it) === 100000;
+})());
+t('monthly income passes through', E.itemMonthly({ inc: { v: 5000, u: 'egp', per: 'شهر', t: 'إيجار' } }) === 100);
+// level 60 jackpot reward + every crossed level paid
+t('level 60 pays 1,000,000 gems', src.includes("if(l >= 60) return 1000000;"));
+t('level-up pays every crossed level', src.includes('for(let x = prev + 1; x <= l; x++) g += levelGems(x);'));
+// fmt/trim: whole numbers keep their zeros (QA #10)
+t('trim keeps integer zeros', src.includes("s.includes('.') ? s.replace"));

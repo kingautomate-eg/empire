@@ -217,12 +217,13 @@ function gatedLevel(rep, choices){
   }
   return l;
 }
-function levelGems(l){ return Math.round(1000 * Math.pow(1.12, l-1) / 50) * 50; }
+function levelGems(l){ if(l >= 60) return 1000000; return Math.round(1000 * Math.pow(1.12, l-1) / 50) * 50; }
 function checkLevelUp(){
   const prev = S.lastLevel || 1;
   const l = level();
   if(l > prev){
-    const g = levelGems(l);
+    let g = 0;
+    for(let x = prev + 1; x <= l; x++) g += levelGems(x);
     S.gems += g; S.lastLevel = l; save();
     toast('مستوى ' + l + '! جائزة المستوى: +' + fmt(g) + ' جوهرة');
     // وصلت لقرار مصيري؟ الاختيار بيفتح لوحده — الطريق مش بيكمّل من غيره
