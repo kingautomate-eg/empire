@@ -307,7 +307,7 @@ function tickIncome(){
     if(!S.owned[it.id] || !it.inc) continue;
     let ready = S.cycles[it.id];
     if(!ready){ S.cycles[it.id] = now + CYCLE_MS; changed = true; continue; }
-    while(now >= ready){ S.incomePoolUsd += itemMonthly(it) * incMultFor(it); ready += CYCLE_MS; changed = true; }
+    while(now >= ready){ S.incomePoolUsd += itemMonthly(it) * incMultFor(it) * (S.owned[it.id].share || 1); ready += CYCLE_MS; changed = true; }
     S.cycles[it.id] = ready;
   }
   S.lastTick = now;
@@ -2015,7 +2015,7 @@ function viewShop(){
         ${ICONS[it.icon]}
         <img class="art-img" src="img/items/${it.id}.webp" alt="${it.name} — AI concept" loading="lazy" onerror="this.remove()">
         <span class="ai-tag">AI concept</span>
-        ${owned ? '<span class="owned-chip">مِلكك</span>' : (locked ? `<span class="lvl-chip">مستوى <bdi>${it.lvl}</bdi></span>` : '')}
+        ${owned ? '<span class="owned-chip">مِلكك' + ((S.owned[it.id] && S.owned[it.id].share === 0.5) ? ' 🤝50%' : '') + '</span>' : (locked ? `<span class="lvl-chip">مستوى <bdi>${it.lvl}</bdi></span>` : '')}
       </div>
       <div class="product-body">
         <div class="product-name" data-detail="${it.id}">${(it.kind==='bank') ? `<img class="crest" src="img/crests/${it.id}.png" alt="" loading="lazy" onerror="this.remove()">` : ''}${it.name}</div>
@@ -2096,7 +2096,7 @@ function openDetails(id){
     <div class="sheet-art">
       <img src="img/items/${it.id}.webp" alt="${it.name} — AI concept" onerror="this.remove()">
       <span class="ai-tag">AI concept</span>
-      ${owned ? '<span class="owned-chip">مِلكك</span>' : (locked ? `<span class="lvl-chip">مستوى <bdi>${it.lvl}</bdi></span>` : '')}
+      ${owned ? '<span class="owned-chip">مِلكك' + ((S.owned[it.id] && S.owned[it.id].share === 0.5) ? ' 🤝50%' : '') + '</span>' : (locked ? `<span class="lvl-chip">مستوى <bdi>${it.lvl}</bdi></span>` : '')}
       <button class="sheet-close" id="ds-close" type="button" aria-label="إغلاق">✕</button>
     </div>
     <div class="sheet-body">
@@ -2139,6 +2139,10 @@ function openDetails(id){
   const sb = el.querySelector('#ds-sell');
   if(sb) sb.onclick = () => { kill(); openSell(id); };
 }
+/* شركاء افتراضيون (بيتا): تشتري 50% من الأصل بـ 55% من السعر، دخلك النص،
+   وتقدر تشتري حصة شريكك بعدين بـ 60% من السعر وتمتلك كامل. */
+const PARTNERS = ['الحاج متولي', 'كابتن شوقي', 'الأستاذة نعمات', 'باشا السيد', 'دكتور شكري'];
+function partnerFor(id){ return PARTNERS[hashStr(id) % PARTNERS.length]; }
 function openBuy(id){
   const it = findItem(id); if(!it || it.price == null) return;
   const buy = buyPrice(it);
@@ -2158,9 +2162,22 @@ function openBuy(id){
     </div>
     <div class="modal-btns">
       <button class="dark-btn" id="m-cancel" type="button">إلغاء</button>
+      <button class="chip-btn" id="m-partner" type="button" title="شريك افتراضي (بيتا)">🤝 شراكة 50% · ${money(buy * 0.55)}</button>
       <button class="gold-btn" id="m-confirm" type="button">تأكيد الشراء · ${money(buy)}</button>
     </div>`);
   $('#m-cancel').onclick = closeModal;
+  $('#m-partner').onclick = () => {
+    if(S.owned[it.id]){ closeModal(); return; }
+    const cost = buyPrice(it) * 0.55;
+    if(S.wealthUsd < cost){ toast('رصيدك مش كفاية حتى للشراكة', true); closeModal(); return; }
+    S.wealthUsd -= cost;
+    S.rep += Math.ceil(it.rep / 2);
+    S.owned[it.id] = { at: Date.now(), share: 0.5, partner: partnerFor(it.id) };
+    if(it.inc){ S.cycles[it.id] = Date.now() + CYCLE_MS; }
+    S.log.unshift({ t:'buy', name:it.name + ' (شراكة 50%)', amt:cost, at:Date.now() }); S.log = S.log.slice(0,30);
+    save(); closeModal(); render();
+    toast('🤝 شراكة مع ' + partnerFor(it.id) + ': بقت تملك 50% من ' + it.name + ' ودخلك النص');
+  };
   $('#m-confirm').onclick = () => {
     if(S.owned[it.id]){ closeModal(); return; }
     if(S.wealthUsd < buyPrice(it)){ toast('رصيدك مش كفاية', true); closeModal(); return; }
@@ -2176,28 +2193,43 @@ function openBuy(id){
 function openSell(id){
   const it = findItem(id); if(!it || !S.owned[id]) return;
   const s = saleInfo(it);
+  const share = S.owned[id].share || 1;
+  const partner = S.owned[id].partner;
+  const myNet = Math.round(s.net * share / 50) * 50;
+  const buyout = Math.round(buyPrice(it) * 0.6 / 50) * 50;
   openModal(`
-    <div class="modal-title">تأكيد البيع — ${it.name}</div>
-    <div class="modal-sub">البيع الإجباري بيخسّر. الأرقام قدامك قبل ما تأكد.</div>
+    <div class="modal-title">${share < 1 ? 'أصل مشترك — ' + it.name : 'تأكيد البيع — ' + it.name}</div>
+    ${share < 1 ? `<div class="modal-sub">🤝 شريكك <b>${partner}</b> (افتراضي — بيتا) يملك 50%. بيع حصتك يرجعلك نص الصافي، أو اشتري حصته وامتلك كامل.</div>` : '<div class="modal-sub">البيع الإجباري بيخسّر. الأرقام قدامك قبل ما تأكد.</div>'}
     <div class="decision-block">
       <div class="d-row"><span class="k">قيمة السوق النهارده</span><span class="v">${money(s.market)}</span></div>
       <div class="d-row"><span class="k">خصم البيع (ملكية أقل من 3 شهور)</span><span class="v red">-<bdi>${s.loss}%</bdi></span></div>
       <div class="d-row"><span class="k">مصاريف نقل ملكية</span><span class="v red">-<bdi>${SALE_FEE_PCT}%</bdi></span></div>
-      <div class="d-row"><span class="k">الصافي في إيدك</span><span class="v green">${money(s.net)}</span></div>
-      <div class="d-row"><span class="k">السمعة هتنزل</span><span class="v red">-<bdi>${it.rep}</bdi></span></div>
+      <div class="d-row"><span class="k">الصافي في إيدك${share < 1 ? ' (حصتك 50%)' : ''}</span><span class="v green">${money(myNet)}</span></div>
+      <div class="d-row"><span class="k">السمعة هتنزل</span><span class="v red">-<bdi>${share < 1 ? Math.ceil(it.rep/2) : it.rep}</bdi></span></div>
     </div>
     <div class="modal-btns">
       <button class="dark-btn" id="m-cancel" type="button">إلغاء</button>
-      <button class="gold-btn" id="m-confirm" type="button">تأكيد البيع · ${money(s.net)}</button>
+      ${share < 1 ? `<button class="chip-btn" id="m-buyout" type="button" ${S.wealthUsd >= buyout ? '' : 'disabled'}>اشتري حصة شريكك · ${money(buyout)}</button>` : ''}
+      <button class="gold-btn" id="m-confirm" type="button">تأكيد البيع · ${money(myNet)}</button>
     </div>`);
   $('#m-cancel').onclick = closeModal;
-  $('#m-confirm').onclick = () => {
-    S.wealthUsd += s.net;
-    S.rep = Math.max(0, S.rep - it.rep);
-    delete S.owned[id]; delete S.cycles[id];
-    S.log.unshift({ t:'sell', name:it.name, amt:s.net, at:Date.now() }); S.log = S.log.slice(0,30);
+  const bo = $('#m-buyout');
+  if(bo) bo.onclick = () => {
+    if(S.wealthUsd < buyout){ toast('رصيدك مش كفاية لشراء الحصة', true); return; }
+    S.wealthUsd -= buyout;
+    S.rep += Math.floor(it.rep / 2);
+    S.owned[id] = { at: S.owned[id].at };
+    S.log.unshift({ t:'buy', name:it.name + ' (شراء حصة الشريك)', amt:buyout, at:Date.now() }); S.log = S.log.slice(0,30);
     save(); closeModal(); render();
-    toast('اتباعت. الصافي ' + fmt(s.net) + '$ في رصيدك');
+    toast(it.name + ' بقت ملكك بالكامل ✓');
+  };
+  $('#m-confirm').onclick = () => {
+    S.wealthUsd += myNet;
+    S.rep = Math.max(0, S.rep - (share < 1 ? Math.ceil(it.rep / 2) : it.rep));
+    delete S.owned[id]; delete S.cycles[id];
+    S.log.unshift({ t:'sell', name:it.name, amt:myNet, at:Date.now() }); S.log = S.log.slice(0,30);
+    save(); closeModal(); render();
+    toast('اتباعت. الصافي ' + fmt(myNet) + '$ في رصيدك');
   };
 }
 function openConvert(){
