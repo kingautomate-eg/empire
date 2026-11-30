@@ -1346,6 +1346,7 @@ function renderHud(){
   $('#hud-level').textContent = lvl;
   $('#hud-level-2').textContent = lvl + ' من 60';
   $('#hud-wealth').textContent = '$ ' + fmt(netWorthUsd());
+  { const wc = document.querySelector('.wealth-card'); if(wc){ const t = heroTier(level()); if(wc.dataset.tier !== String(t)){ wc.dataset.tier = String(t); wc.style.setProperty('--hero-img', 'url(' + heroArt(level()) + ')'); wc.classList.add('has-hero'); } } }
   const wl = document.querySelector('.wealth-label'); if(wl) wl.textContent = 'صافي الثروة · نقد $ ' + fmt(S.wealthUsd);
   $('#hud-card').textContent = cardName();
   const mc = document.querySelector('.mini-card-img');

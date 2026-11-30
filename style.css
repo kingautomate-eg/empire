@@ -1269,3 +1269,9 @@ body.chat-tab.kb .hud{display:none}
   .tab{flex:1 1 auto;margin:0 1px;padding:6px 1px;font-size:9px;min-width:0}
   .tab-shop{flex:0 0 60px;height:60px;max-width:60px;margin:0 2px 14px}
 }
+
+/* v62: home hero tier art behind the wealth card */
+.wealth-card.has-hero{
+  background:linear-gradient(120deg,rgba(10,8,4,.80),rgba(6,8,12,.42) 55%,rgba(6,8,12,.12)),var(--hero-img) center/cover no-repeat;
+}
+.wealth-card.has-hero .wealth-label,.wealth-card.has-hero .wealth-value{text-shadow:0 1px 6px rgba(0,0,0,.9)}
