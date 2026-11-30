@@ -182,7 +182,7 @@ function saleLossFor(it, ownedAt){
 
 /* Roulette: 9 categories, weights sum 100. Prize in usd and/or gems. */
 const ROULETTE = [
-  { n:1, name:'مكافآت صغيرة',  sub:'$10K · $25K · 150 GEMS · 400 GEMS', pct:40.0, pocket:'red',  prize:()=>pick([{usd:10000},{usd:25000},{gems:150},{gems:400}]) },
+  { n:1, name:'مكافآت صغيرة',  sub:'$10K · $25K · 150 جوهرة · 400 جوهرة', pct:40.0, pocket:'red',  prize:()=>pick([{usd:10000},{usd:25000},{gems:150},{gems:400}]) },
   { n:2, name:'سيارات عادية',  sub:'CAR',   pct:22.0, pocket:'red',  prize:()=>({usd:60000}) },
   { n:3, name:'أندية صغيرة',   sub:'CLUB',  pct:14.0, pocket:'black',prize:()=>({usd:120000}) },
   { n:4, name:'سيارات فارهة',  sub:'SUPERCAR', pct:10.0, pocket:'red', prize:()=>({usd:250000}) },
@@ -190,7 +190,7 @@ const ROULETTE = [
   { n:6, name:'أندية كبرى',    sub:'CLUB',  pct:4.0,  pocket:'black',prize:()=>({usd:800000}) },
   { n:7, name:'يخوت وطائرات',  sub:'YACHT · JET', pct:2.0, pocket:'black', prize:()=>({usd:1500000}) },
   { n:8, name:'قصور',          sub:'PALACE',pct:0.9,  pocket:'black',prize:()=>({usd:2000000}) },
-  { n:9, name:'جزيرة خاصة',    sub:'ISLAND · 10K GEMS', pct:0.1, pocket:'gold', prize:()=>({usd:12000000, gems:10000, jackpot:true}) },
+  { n:9, name:'جزيرة خاصة',    sub:'جزيرة · 10K جوهرة', pct:0.1, pocket:'gold', prize:()=>({usd:12000000, gems:10000, jackpot:true}) },
 ];
 function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
 
@@ -275,9 +275,9 @@ function showFinale(){
       <div class="finale-sub">وصلت للمستوى 60 وبنيت إمبراطوريتك من أول جنيه لحد العرش. دي نهاية الرحلة — وبداية أسطورتك.</div>
       <div class="finale-stats">
         <div><b>${money(netWorthUsd())}</b><span>صافي ثروتك</span></div>
-        <div><b><bdi>${assets}</bdi></b><span>أصول تملّكها</span></div>
-        <div><b><bdi>${choices}</bdi> / 6</b><span>قرارات مصيرية</span></div>
-        <div><b>#<bdi>${rank}</bdi></b><span>ترتيبك</span></div>
+        <div><b><bdi dir="ltr">${assets}</bdi></b><span>${assets === 1 ? 'أصل تملكه' : assets === 2 ? 'أصلين تملكهم' : assets <= 10 ? 'أصول تملكها' : 'أصل تملكها'}</span></div>
+        <div><b><bdi dir="ltr">${choices} / 6</bdi></b><span>قرارات مصيرية</span></div>
+        <div><b><bdi dir="ltr">#${rank}</bdi></b><span>ترتيبك</span></div>
       </div>
       <div class="finale-note">AI concept · بيانات تجريبية</div>
       <button class="gold-btn" id="finale-close" type="button">كمّل إدارة إمبراطوريتك</button>
@@ -357,27 +357,27 @@ function fmt(n, dp){
   return (neg?'-':'') + s;
 }
 function trim(v, dp){ const s = v.toFixed(dp); return s.includes('.') ? s.replace(/\.?0+$/,'') : s; }
-function money(usd){ return '<bdi>$ ' + fmt(usd) + '</bdi>'; }
+function money(usd){ return '<bdi dir="ltr">$ ' + fmt(usd) + '</bdi>'; }
 function priceLine(it){
   if(it.price == null) return '<span class="cur">—</span>';
   const buy = it.price * 1.2; // card shows what actually leaves the wallet (market + 20%)
-  const v = '<bdi>' + Math.round(buy).toLocaleString('en-US') + '</bdi>';
-  const market = '<div class="product-mkt">قيمة السوق <bdi>' + Math.round(it.price).toLocaleString('en-US') + '</bdi> ' + (it.cur === 'egp' ? 'ج.م' : '$') + ' + 20%</div>';
+  const v = '<bdi dir="ltr">' + Math.round(buy).toLocaleString('en-US') + '</bdi>';
+  const market = '<div class="product-mkt">قيمة السوق <bdi dir="ltr">' + (it.cur === 'usd' ? '$ ' : '') + Math.round(it.price).toLocaleString('en-US') + (it.cur === 'egp' ? ' ج.م' : '') + '</bdi> + <bdi dir="ltr">20%</bdi></div>';
   if(it.cur === 'egp'){
     return v + ' <span class="cur">ج.م</span>' + market;
   }
-  return '<span class="cur">$</span> ' + v + market;
+  return '<bdi dir="ltr">$ ' + Math.round(buy).toLocaleString('en-US') + '</bdi>' + market;
 }
 function eqLine(it){
   if(it.price == null) return '';
   const buy = it.price * 1.2;
-  if(it.cur === 'egp') return '<div class="product-eq">≈ ' + money(toUsd(buy,it.cur)) + ' · سعر 50</div>';
-  return '<div class="product-eq">≈ <bdi>' + Math.round(buy*EGP_PER_USD).toLocaleString('en-US') + '</bdi> ج.م</div>';
+  if(it.cur === 'egp') return '<div class="product-eq">≈ ' + money(toUsd(buy,it.cur)) + ' (الدولار = 50 ج.م)</div>';
+  return '<div class="product-eq">≈ <bdi dir="ltr">' + Math.round(buy*EGP_PER_USD).toLocaleString('en-US') + '</bdi> ج.م</div>';
 }
 function incLine(it){
   if(!it.inc) return '<div class="product-income">بدون دخل · مركبة</div>';
-  const v = '<bdi>' + fmt(it.inc.v) + '</bdi> ' + (it.inc.u==='egp'?'ج.م':'$') + '/' + it.inc.per;
-  return '<div class="product-income">' + it.inc.t + ' ' + v + '</div>';
+  const v = money(itemMonthly(it)) + ' / دورة (دقيقة)';
+  return '<div class="product-income">دخل ' + v + '</div>';
 }
 const toastQ = []; let toastBusy = false;
 function toast(msg, err){
@@ -391,7 +391,7 @@ function toastNext(){
   toastBusy = true;
   const t = document.createElement('div');
   t.className = 'toast' + (n[1] ? ' err' : '');
-  t.textContent = n[0];
+  t.textContent = String(n[0]).replace(/<\/?bdi[^>]*>/g, '').replace(/([+#$-]*\s*\d[\d,.%/]*(?:\s*[MBTK])?)/g, '‎$1‎');
   document.body.appendChild(t);
   setTimeout(() => { t.remove(); toastNext(); }, toastQ.length ? 1500 : 2600);
 }
@@ -404,13 +404,13 @@ const CARD_TIERS = [
   { n:5, name:'كارت 5 - بلاك',      en:'BLACK',    maxEgp:50e9,     art:'img/cards/card5.webp' },
   { n:6, name:'كارت 6 - بلاتينيوم', en:'PLATINUM', maxEgp:Infinity, art:'img/cards/card6.webp' },
 ];
-function wealthEgp(){ return S.wealthUsd * EGP_PER_USD; }
+function wealthEgp(){ return netWorthUsd() * EGP_PER_USD; }
 function fmtEgpShort(v){
   if(v >= 1e9) return trim(v/1e9, 1) + ' مليار ج.م';
   if(v >= 1e6) return trim(v/1e6, 1) + ' مليون ج.م';
   return fmt(Math.round(v)) + ' ج.م';
 }
-function cardTier(){ const egp = wealthEgp(); for(const c of CARD_TIERS) if(egp < c.maxEgp) return c; return CARD_TIERS[CARD_TIERS.length-1]; }
+function cardTier(){ const egp = wealthEgp(); let tier = CARD_TIERS.find(c => egp < c.maxEgp) || CARD_TIERS[CARD_TIERS.length-1]; const high = Math.max(S.cardTierHigh || 1, tier.n); if(S.cardTierHigh !== high){ S.cardTierHigh = high; save(); } return CARD_TIERS[S.cardTierHigh - 1]; }
 /* بطل القصة: شكله بيتطور كل 10 مستويات (6 إطلالات زي الكروت) — رسم أصلي فقط */
 function heroTier(lvl){ return Math.min(6, 1 + Math.floor((lvl - 1) / 10)); }
 function heroArt(lvl){ return 'img/hero/hero' + heroTier(lvl) + '.webp'; }
@@ -419,19 +419,19 @@ function viewCards(){
   const egp = wealthEgp(), cur = cardTier();
   let floor = 0;
   const rows = CARD_TIERS.map(c => {
-    const owned = egp >= floor, isCur = c.n === cur.n;
+    const owned = c.n <= cur.n, isCur = c.n === cur.n;
     const myFloor = floor; floor = c.maxEgp;
     return `<div class="card-tier ${isCur?'cur':''} ${owned?'':'locked'}">
       <img src="${c.art}" alt="${c.name} — AI concept" loading="eager" width="118" height="74">
       <div class="card-tier-info">
         <div class="card-tier-name">${c.name}${isCur?' <span class="tier-chip">كارتك الحالي</span>':''}</div>
-        <div class="card-tier-req">${owned ? 'متاح' : 'يتفتح من ثروة <bdi>'+fmtEgpShort(myFloor)+'</bdi>'}</div>
+        <div class="card-tier-req">${owned ? 'متاح' : 'يتفتح من ثروة <bdi dir="ltr">'+fmtEgpShort(myFloor)+'</bdi>'}</div>
       </div>
     </div>`;
   }).join('');
   return `<div class="panel"><div class="panel-head"><div>
     <div class="panel-title">بطاقاتي <span style="font-size:12px;color:var(--gold-dim)">/ MY CARDS</span></div>
-    <div class="panel-sub">الكارت بيتطور مع ثروتك بالجنيه — كل فئة بتفتح بشكلها الخاص · AI concept</div>
+    <div class="panel-sub">الكارت بيتطور مع أعلى صافي ثروة وصلتلها بالجنيه ومبيرجعش لورا — كل فئة بتفتح بشكلها الخاص · AI concept</div>
   </div></div><div class="card-tiers">${rows}</div></div>`;
 }
 
@@ -477,7 +477,7 @@ function resolveFight(fid){
   S.log.unshift({ t:bet.status === 'won' ? 'bet-win' : 'bet-loss', name:f[bet.side].name, amt:bet.status === 'won' ? bet.payout : bet.amount, at:Date.now() }); S.log = S.log.slice(0,30);
   save();
   if(current === 'champs'){ render(); showFightResult(f, bet); }
-  else toast(bet.status === 'won' ? ('مقاتلك كسب! +' + fmt(bet.net) + '$') : 'مقاتلك خسر النزال', bet.status !== 'won');
+  else toast(bet.status === 'won' ? ('مقاتلك كسب! +$ ' + fmt(bet.net)) : 'مقاتلك خسر النزال', bet.status !== 'won');
 }
 
 function scheduleLiveFights(){
@@ -500,14 +500,14 @@ function showFightResult(f, bet){
   if(bet.status === 'won'){
     ov.innerHTML = `<div class="win-card">
       <div class="cat">🏆 ${mine.name} كسب النزال</div>
-      <div class="prize">$ ${fmt(bet.payout)}</div>
-      <div class="newbal">صافي الربح +$ ${fmt(bet.net)} · ثروتك دلوقتي ${money(S.wealthUsd)}</div>
+      <div class="prize"><bdi dir="ltr">$ ${fmt(bet.payout)}</bdi></div>
+      <div class="newbal">صافي الربح <bdi dir="ltr">+$ ${fmt(bet.net)}</bdi> · ثروتك دلوقتي ${money(S.wealthUsd)}</div>
       <button class="gold-btn" type="button">تمام</button>
     </div>`;
   } else {
     ov.innerHTML = `<div class="win-card">
       <div class="cat">${mine.name} خسر النزال</div>
-      <div class="prize" style="color:#e88">-$ ${fmt(bet.amount)}</div>
+      <div class="prize" style="color:#e88"><bdi dir="ltr">-$ ${fmt(bet.amount)}</bdi></div>
       <div class="newbal">ثروتك دلوقتي ${money(S.wealthUsd)}</div>
       <button class="gold-btn" type="button">تمام</button>
     </div>`;
@@ -532,7 +532,7 @@ function fighterStats(p){
     ${statBar('دفاع', p.stats.d)}
     ${statBar('إخضاع', p.stats.su)}
     ${statBar('لياقة', p.stats.f)}
-    <div class="fighter-style">الأسلوب: ${p.style} · السجل <bdi>${p.rec}</bdi></div>
+    <div class="fighter-style">الأسلوب: ${p.style} · السجل <bdi dir="ltr">${p.rec}</bdi></div>
   </div>`;
 }
 
@@ -552,8 +552,8 @@ function viewChamps(){
       ${posterHtml(f, false)}
       ${chip}
       <div class="odds-row2">
-        <div class="odds-box ${fav==='a'?'fav':''}"><bdi>${f.a.odds.toFixed(2)}</bdi>${fav==='a'?'<span class="fav-tag">المفضّل</span>':''}</div>
-        <div class="odds-box ${fav==='b'?'fav':''}"><bdi>${f.b.odds.toFixed(2)}</bdi>${fav==='b'?'<span class="fav-tag">المفضّل</span>':''}</div>
+        <div class="odds-box ${fav==='a'?'fav':''}"><bdi dir="ltr">${f.a.odds.toFixed(2)}</bdi>${fav==='a'?'<span class="fav-tag">المفضّل</span>':''}</div>
+        <div class="odds-box ${fav==='b'?'fav':''}"><bdi dir="ltr">${f.b.odds.toFixed(2)}</bdi>${fav==='b'?'<span class="fav-tag">المفضّل</span>':''}</div>
       </div>
     </div>`;
   }).join('');
@@ -562,12 +562,12 @@ function viewChamps(){
     <div class="panel-head">
       <div>
         <div class="panel-title">نزالات UFC <span class="tag-luck">حظ</span></div>
-        <div class="panel-sub">إحصائيات معلنة تعطيك أفضلية · لكن الفوز غير مضمون أبدًا — رهان حظ</div>
+        <div class="panel-sub">إحصائيات معلنة، بس الفوز مش مضمون أبدًا، ده رهان حظ</div>
       </div>
       <div class="luck-today">رصيدك<br><b>${money(S.wealthUsd)}</b></div>
     </div>
     <div class="fight-grid">${cards}</div>
-    <div class="ufc-footer">أقل رهان <bdi>$ 100,000</bdi> · سقف الرهان <bdi>$ 1,000,000</bdi> للنزال · الفوز = الرهان × الأودز</div>
+    <div class="ufc-footer">أقل رهان <bdi dir="ltr">$ 100,000</bdi> · سقف الرهان <bdi dir="ltr">$ 1,000,000</bdi> للنزال · الفوز = الرهان × الأودز</div>
   </div>`;
 }
 
@@ -579,8 +579,8 @@ function viewFightDetail(f){
     const p = f[key];
     return `<button class="fo-side ${sel.side===key?'sel':''}" data-side="${key}" type="button" ${bet?'disabled':''}>
       <div class="fo-name">${p.name}</div>
-      <div class="fo-nick">«${p.nick}» · ${p.country} · <bdi>${p.rec}</bdi></div>
-      <div class="fo-odds"><bdi>${p.odds.toFixed(2)}</bdi>${fav===key?'<span class="fav-tag">المفضّل</span>':''}</div>
+      <div class="fo-nick">«${p.nick}» · ${p.country} · <bdi dir="ltr">${p.rec}</bdi></div>
+      <div class="fo-odds"><bdi dir="ltr">${p.odds.toFixed(2)}</bdi>${fav===key?'<span class="fav-tag">المفضّل</span>':''}</div>
     </button>`;
   };
   let betBlock = '';
@@ -588,13 +588,13 @@ function viewFightDetail(f){
     if(bet.status === 'live'){
       const elapsed = Math.min(1, (Date.now()-bet.at)/FIGHT_MS);
       betBlock = `<div class="bet-box">
-        <div class="bet-locked">رهانك مقفل: ${f[bet.side].name} · <bdi>$ ${fmt(bet.amount)}</bdi> · لا يمكن التعديل أو الإلغاء</div>
-        <div class="rounds-label">النزال جارٍ · <bdi id="round-n">الجولة ${Math.min(f.rounds, 1+Math.floor(elapsed*f.rounds))}</bdi> من <bdi>${f.rounds}</bdi></div>
+        <div class="bet-locked">رهانك مقفل: ${f[bet.side].name} · <bdi dir="ltr">$ ${fmt(bet.amount)}</bdi> · مينفعش تعدّل الرهان أو تلغيه</div>
+        <div class="rounds-label">النزال جارٍ · <bdi id="round-n">الجولة ${Math.min(f.rounds, 1+Math.floor(elapsed*f.rounds))}</bdi> من <bdi dir="ltr">${f.rounds}</bdi></div>
         <div class="rounds-bar"><i id="rounds-fill" style="width:${elapsed*100}%"></i></div>
       </div>`;
     } else {
       betBlock = `<div class="bet-box">
-        <div class="bet-locked">${bet.status==='won' ? `كسبت: عائد <bdi>$ ${fmt(bet.payout)}</bdi> · صافي <bdi>+$ ${fmt(bet.net)}</bdi>` : `خسرت: <bdi>-$ ${fmt(bet.amount)}</bdi>`}</div>
+        <div class="bet-locked">${bet.status==='won' ? `كسبت: عائد <bdi dir="ltr">$ ${fmt(bet.payout)}</bdi> · صافي <bdi dir="ltr">+$ ${fmt(bet.net)}</bdi>` : `خسرت: <bdi dir="ltr">-$ ${fmt(bet.amount)}</bdi>`}</div>
       </div>`;
     }
   } else {
@@ -603,16 +603,16 @@ function viewFightDetail(f){
     betBlock = `<div class="bet-box">
       <div class="bet-row">
         <button class="step-btn" id="bet-minus" type="button">−</button>
-        <div class="bet-amount"><bdi>$ ${sel.amount.toLocaleString('en-US')}</bdi></div>
+        <div class="bet-amount"><bdi dir="ltr">$ ${sel.amount.toLocaleString('en-US')}</bdi></div>
         <button class="step-btn" id="bet-plus" type="button">+</button>
       </div>
       <div class="quick-row">
-        ${[100000,250000,500000,1000000].map(v=>`<button class="qbtn ${sel.amount===v?'sel':''}" data-q="${v}" type="button"><bdi>${v>=1e6?'1 مليون':(v/1000)+' ألف'}</bdi></button>`).join('')}
+        ${[100000,250000,500000,1000000].map(v=>`<button class="qbtn ${sel.amount===v?'sel':''}" data-q="${v}" type="button"><bdi dir="ltr">${v>=1e6?'1 مليون':(v/1000)+' ألف'}</bdi></button>`).join('')}
       </div>
       <div class="payout-lines">
-        ${sel.side ? `<div>العائد المحتمل: <b><bdi>$ ${payout.toLocaleString('en-US')}</bdi></b> (الرهان × <bdi>${odds.toFixed(2)}</bdi>) · صافي <bdi>+$ ${fmt(payout - sel.amount)}</bdi></div>`
+        ${sel.side ? `<div>العائد المحتمل: <b><bdi dir="ltr">$ ${payout.toLocaleString('en-US')}</bdi></b> (الرهان × <bdi dir="ltr">${odds.toFixed(2)}</bdi>) · صافي <bdi dir="ltr">+$ ${fmt(payout - sel.amount)}</bdi></div>`
                    : '<div>اختار المقاتل اللي تراهن عليه</div>'}
-        <div class="bet-min-max">أقل رهان <bdi>$ 100K</bdi> · السقف <bdi>$ 1M</bdi> · رهان واحد للنزال</div>
+        <div class="bet-min-max">أقل رهان <bdi dir="ltr">$ 100K</bdi> · السقف <bdi dir="ltr">$ 1M</bdi> · رهان واحد للنزال</div>
       </div>
       <button class="gold-btn" id="btn-bet" type="button" ${!sel.side || sel.amount > S.wealthUsd ? 'disabled' : ''}>
         ${sel.amount > S.wealthUsd ? 'رصيدك مش كفاية' : 'تأكيد الرهان · $ ' + sel.amount.toLocaleString('en-US')}
@@ -708,13 +708,14 @@ function branchReward(diaLvl, b){
    الشرط مش متوفر = الأشرار بيسرقوا 10-25% من ثروتك وترجع مستوى ورا (سمعة -2).
    «حظ محسوب» هو الوحيد اللي فيه قرعة 50% — ومعلن إنه حظ. */
 const VILLAINS = ['فتوة البساتين','نمس العطارين','قرضاي المواني','زعيم الحارة','ثعلب الصفقات','شبح المجلس'];
+function factorLabel(dep){ return ({'رأس مال':'رأس المال','سمعة':'الالتزام اليومي','معلومات':'نشاط البورصة','تسليح':'حجم الأصول','حظ محسوب':'حظ'})[dep] || dep; }
 function branchReq(dep, diaLvl){
   const ch = chapterOf(diaLvl) + 1;
   switch(dep){
-    case 'رأس مال':   return { ok: S.wealthUsd >= levelMoney(diaLvl) * 8, txt: 'ثروة ≥ <bdi>$ ' + fmt(levelMoney(diaLvl) * 8) + '</bdi>' };
-    case 'سمعة':      return { ok: (S.counters.taskClaims || 0) >= 4 * ch, txt: '<bdi>' + (4 * ch) + '</bdi> مكافآت يومية متصرفة' };
-    case 'معلومات':   return { ok: (S.counters.stockTrades || 0) >= 2 * ch, txt: '<bdi>' + (2 * ch) + '</bdi> صفقات أسهم (بحث السوق)' };
-    case 'تسليح':     return { ok: Object.keys(S.owned).length >= 4 * ch, txt: '<bdi>' + (4 * ch) + '</bdi> أصول مملوكة' };
+    case 'رأس مال':   return { ok: S.wealthUsd >= levelMoney(diaLvl) * 8, txt: 'ثروة ≥ <bdi dir="ltr">$ ' + fmt(levelMoney(diaLvl) * 8) + '</bdi>' };
+    case 'سمعة':      return { ok: (S.counters.taskClaims || 0) >= 4 * ch, txt: 'استلمت المكافآت اليومية <bdi dir="ltr">' + (4 * ch) + '</bdi> مرات' };
+    case 'معلومات':   return { ok: (S.counters.stockTrades || 0) >= 2 * ch, txt: ch === 1 ? 'صفقتين أسهم' : '<bdi dir="ltr">' + (2 * ch) + '</bdi> صفقات أسهم' };
+    case 'تسليح':     return { ok: Object.keys(S.owned).length >= 4 * ch, txt: 'امتلك <bdi dir="ltr">' + (4 * ch) + '</bdi> أصول' };
     case 'حظ محسوب':  return { ok: null, txt: 'قرعة: فرصة 50% (حظ)' };
     default:          return { ok: true, txt: '' };
   }
@@ -740,14 +741,14 @@ function openBranchChoice(diaLvl){
     return `
     <button class="br-card" data-br="${i}" type="button">
       <b>${b.name}</b>
-      <span>مخاطرة: <i class="risk-${b.risk === 'عالية' ? 'hi' : b.risk === 'وسط' ? 'mid' : 'low'}">${b.risk}</i> · يعتمد على: ${b.dep}</span>
+      <span>مخاطرة: <i class="risk-${b.risk === 'عالية' ? 'hi' : b.risk === 'وسط' ? 'mid' : 'low'}">${b.risk}</i> · يعتمد على: ${factorLabel(b.dep)}</span>
       ${reqLine}
-      <span class="br-reward">+$ ${fmt(rw.money)} · +${rw.gems} جوهرة</span>
+      <span class="br-reward"><bdi dir="ltr">+$ ${fmt(rw.money)}</bdi> · <bdi dir="ltr">+${rw.gems}</bdi> جوهرة</span>
     </button>`;
   }).join('') + safeCard;
   openModal(`
-    <div class="modal-title">قرار مصيري — المستوى <bdi>${diaLvl}</bdi></div>
-    <div class="modal-sub">كل طريق معلن مخاطرته وعائده وشرط نجاحه قبل ما تختار. لو دخلت طريق وشرطه ناقص، الأشرار هيستغلوك: سرقة 10-25% من ثروتك وترجع مستوى ورا. اختيارك نهائي للفصل ده.</div>
+    <div class="modal-title">قرار مصيري — المستوى <bdi dir="ltr">${diaLvl}</bdi></div>
+    <div class="modal-sub">كل طريق معلن مخاطرته وعائده وشرط نجاحه قبل ما تختار. لو دخلت طريق وشرطه ناقص، الأشرار هيستغلوك: سرقة 10-25% من ثروتك وتخسر 2 نقطة سمعة. اختيارك نهائي للفصل ده.</div>
     <div class="br-grid">${cards}</div>
     <div class="modal-btns"><button class="dark-btn" id="m-cancel" type="button">فكّر شوية</button></div>`);
   $('#m-cancel').onclick = closeModal;
@@ -766,8 +767,8 @@ function openBranchChoice(diaLvl){
       save(); render();
       openModal(`
         <div class="modal-title">نجحت الصفقة ✓</div>
-        <div class="modal-sub"><b style="color:#f3d894">${br.name}</b><br>كنت جاهز بـ${br.dep} فالصفقة عدّت لصالحك.</div>
-        <div class="modal-sub" style="text-align:center;color:#9fe6a0">+$ ${fmt(rw.money)} · +${rw.gems} جوهرة</div>
+        <div class="modal-sub"><b style="color:#f3d894">${br.name}</b><br>كنت مجهّز من ناحية «${factorLabel(br.dep)}»، فالصفقة عدّت لصالحك.</div>
+        <div class="modal-sub" style="text-align:center;color:#9fe6a0"><bdi dir="ltr">+$ ${fmt(rw.money)}</bdi> · <bdi dir="ltr">+${rw.gems}</bdi> جوهرة</div>
         <div class="modal-btns"><button class="gold-btn" id="br-done" type="button">كمّل</button></div>`);
       $('#br-done').onclick = () => { closeModal(); render(); };
     } else {
@@ -778,8 +779,8 @@ function openBranchChoice(diaLvl){
       save(); render();
       openModal(`
         <div class="modal-title">${VILLAINS[c]} ضربك ⚠️</div>
-        <div class="modal-sub"><b style="color:#f3d894">${br.name}</b><br>دخلت الصفقة و${br.dep} ناقصك — ${VILLAINS[c]} استغلك وسرق <bdi>${pct}%</bdi> من ثروتك، ورجعت مستوى ورا.</div>
-        <div class="modal-sub" style="text-align:center;color:#e88">-$ ${fmt(stolen)} · -2 سمعة</div>
+        <div class="modal-sub"><b style="color:#f3d894">${br.name}</b><br>دخلت الصفقة وناقصك «${factorLabel(br.dep)}»، و${VILLAINS[c]} استغلك وسرق <bdi dir="ltr">${pct}%</bdi> من ثروتك، وتخسر 2 نقطة سمعة.</div>
+        <div class="modal-sub" style="text-align:center;color:#e88"><bdi dir="ltr">-$ ${fmt(stolen)}</bdi> · <bdi dir="ltr">-2</bdi> سمعة</div>
         <div class="modal-sub gold-dim" style="text-align:center">المرة الجاية جهّز الشرط الأول: ${req.txt}</div>
         <div class="modal-btns"><button class="gold-btn" id="br-done" type="button">هتعوّض</button></div>`);
       $('#br-done').onclick = () => { closeModal(); render(); };
@@ -831,13 +832,13 @@ function maybeShowMarketEvent(){
     <div class="modal-title">${ev.icon} حدث السوق: ${ev.name}</div>
     <div class="modal-sub">${ev.desc}</div>
     ${ev.kind === 'crisis'
-      ? `<div class="modal-sub gold-dim">قرارك: تحوّط يكلف <bdi>$ ${fmt(hc)}</bdi> ويلغي خسارة الحدث بالكامل — أو استحمل الخسارة زي ما هي.</div>`
-      : `<div class="modal-sub gold-dim">قرارك: استثمر <bdi>$ ${fmt(ic)}</bdi> دلوقتي وتضاعف مكسب الحدث. المضاعفة بتفيد بس لو عندك أصول أو أسهم بتتأثر بالطفرة، ولو مفيش فالفلوس بتروح من غير مكسب. أو اكتفي بالمكسب العادي.</div>`}
+      ? `<div class="modal-sub gold-dim">قرارك: تحوّط يكلف <bdi dir="ltr">$ ${fmt(hc)}</bdi> ويلغي خسارة الحدث بالكامل — أو استحمل الخسارة زي ما هي.</div>`
+      : `<div class="modal-sub gold-dim">ادفع <bdi dir="ltr">$ ${fmt(ic)}</bdi> دلوقتي وضاعف مكسب الحدث. بتفيد بس لو معاك أصول أو أسهم متأثرة بالطفرة، وإلا الفلوس بتضيع. أو اكتفي بالمكسب العادي.</div>`}
     <div class="modal-btns">
       ${ev.kind === 'crisis'
-        ? `<button class="gold-btn" id="mk-hedge" type="button">تحوّط — <bdi>$ ${fmt(hc)}</bdi></button>
+        ? `<button class="gold-btn" id="mk-hedge" type="button">تحوّط — <bdi dir="ltr">$ ${fmt(hc)}</bdi></button>
            <button class="dark-btn" id="mk-pass" type="button">استحمل</button>`
-        : `<button class="gold-btn" id="mk-invest" type="button">ضاعفها — <bdi>$ ${fmt(ic)}</bdi></button>
+        : `<button class="gold-btn" id="mk-invest" type="button">ضاعفها — <bdi dir="ltr">$ ${fmt(ic)}</bdi></button>
            <button class="dark-btn" id="mk-pass" type="button">اكتفي</button>`}
     </div>`);
   const done = () => { ms.decided = true; save(); closeModal(); render(); };
@@ -882,9 +883,9 @@ function checkWeek(){
   const prizes = [5000, 3000, 1000];
   if(rank <= 3 && myGain > 0){
     S.gems += prizes[rank - 1];
-    toast('انتهى الأسبوع: جيت #<bdi>' + rank + '</bdi> في نمو الثروة! جائزتك +' + fmt(prizes[rank - 1]) + ' جوهرة 🏆');
+    toast('انتهى الأسبوع: جيت #‎' + rank + ' في نمو الثروة! جائزتك +' + fmt(prizes[rank - 1]) + ' جوهرة 🏆');
   } else {
-    toast('انتهى الأسبوع: جيت #<bdi>' + rank + '</bdi> في نمو الثروة. أسبوع جديد بدأ — عوّض!');
+    toast('انتهى الأسبوع: جيت #‎' + rank + ' في نمو الثروة. أسبوع جديد بدأ — عوّض!');
   }
   S.week = { id, wealth0: S.wealthUsd };
   save();
@@ -897,16 +898,16 @@ function viewWeeklyBoard(){
     const r = i + 1;
     const medal = r === 1 ? 'gold' : r === 2 ? 'silver' : r === 3 ? 'bronze' : '';
     return `<div class="lb-row ${p.me ? 'me' : ''}">
-      <span class="lb-rank ${medal}">${medal ? '' : '<bdi>'+r+'</bdi>'}</span>
+      <span class="lb-rank ${medal}">${medal ? '' : '<bdi dir="ltr">'+r+'</bdi>'}</span>
       <span class="lb-name">${p.name}${p.me ? ' 👑' : ''}</span>
-      <span class="lb-wealth" style="color:#9fe6a0">+<bdi>$ ${fmt(p.gain)}</bdi></span>
+      <span class="lb-wealth" style="color:#9fe6a0"><bdi dir="ltr">+$ ${fmt(p.gain)}</bdi></span>
     </div>`;
   }).join('');
   const now = new Date(); const end = new Date(now); end.setDate(end.getDate() + (7 - ((end.getDay() + 6) % 7))); end.setHours(0,0,0,0);
   const days = Math.ceil((end - now) / 86400000);
   return `<div class="set-card" style="margin-bottom:10px">
     <div class="set-title">🏆 متصدرين الأسبوع</div>
-    <div class="set-sub">أكبر نمو ثروة من بداية الأسبوع · الجوائز: الأول 5,000 · التاني 3,000 · التالت 1,000 جوهرة · باقي <bdi>${days}</bdi> يوم</div>
+    <div class="set-sub">أكبر نمو ثروة من بداية الأسبوع · الجوائز: الأول 5,000 · التاني 3,000 · التالت 1,000 جوهرة · باقي <bdi dir="ltr">${days}</bdi> يوم</div>
     ${rows}
   </div>`;
 }
@@ -932,9 +933,9 @@ function viewLeaderboard(){
     const r = i + 1;
     const medal = r === 1 ? 'gold' : r === 2 ? 'silver' : r === 3 ? 'bronze' : '';
     return `<div class="lb-row">
-      <span class="lb-rank ${medal}">${medal ? '' : '<bdi>'+r+'</bdi>'}</span>
+      <span class="lb-rank ${medal}">${medal ? '' : '<bdi dir="ltr">'+r+'</bdi>'}</span>
       <span class="lb-name">${p.name}</span>
-      <span class="lb-wealth"><bdi>$ ${fmt(p.wealth)}</bdi></span>
+      <span class="lb-wealth"><bdi dir="ltr">$ ${fmt(p.wealth)}</bdi></span>
     </div>`;
   }).join('');
   const mine = myRank();
@@ -946,11 +947,11 @@ function viewLeaderboard(){
     ${weekly}
     ${rows}
     <div class="lb-row me">
-      <span class="lb-rank">${mine <= 10 ? '' : '<bdi>'+mine+'</bdi>'}${mine===1?'':''}</span>
+      <span class="lb-rank">${mine <= 10 ? '' : '<bdi dir="ltr">'+mine+'</bdi>'}${mine===1?'':''}</span>
       <span class="lb-name">لاعب Empire <span class="you-chip">أنت</span></span>
-      <span class="lb-wealth"><bdi>$ ${fmt(S.wealthUsd)}</bdi></span>
+      <span class="lb-wealth"><bdi dir="ltr">$ ${fmt(S.wealthUsd)}</bdi></span>
     </div>
-    <div class="ufc-footer">ترتيبك الحالي: <bdi>#${mine}</bdi> · الترتيب بيتحدث مع كل معاملة</div>
+    <div class="ufc-footer">ترتيبك الحالي: <bdi dir="ltr">#${mine}</bdi> · الترتيب بيتحدث مع كل معاملة</div>
   </div>`;
 }
 
@@ -975,16 +976,16 @@ function viewTasks(){
   const rows = taskList().map(t => {
     const done = t.prog >= t.goal;
     const claimed = !!S.taskClaimed[t.id];
-    const rw = (t.reward.rep ? '+' + t.reward.rep + ' سمعة' : '') + (t.reward.gems ? '+' + t.reward.gems + ' جوهرة' : '');
+    const rw = [t.reward.rep ? '+' + t.reward.rep + ' سمعة' : '', t.reward.gems ? '+' + t.reward.gems + ' جوهرة' : ''].filter(Boolean).join(' · ');
     const pv = t.money ? '$ ' + fmt(t.prog) : fmt(Math.min(t.prog, t.goal));
     const gv = t.money ? '$ ' + fmt(t.goal) : fmt(t.goal);
     return `<div class="task-row ${claimed?'claimed':''}">
       <div class="task-info">
         <div class="task-name">${t.name}</div>
-        <div class="task-prog"><div class="stat-bar"><i style="width:${Math.min(100, t.prog/t.goal*100)}%"></i></div><span class="task-num"><bdi>${pv}</bdi> من <bdi>${gv}</bdi></span></div>
+        <div class="task-prog"><div class="stat-bar"><i style="width:${Math.min(100, t.prog/t.goal*100)}%"></i></div><span class="task-num"><bdi dir="ltr">${pv}</bdi> من <bdi dir="ltr">${gv}</bdi></span></div>
       </div>
       <div class="task-side">
-        <div class="task-reward">${rw}</div>
+        <div class="task-reward">${rw.replace(/([+][0-9,]+)/g, '<bdi dir="ltr">$1</bdi>')}</div>
         ${claimed ? '<span class="task-done">اتسلّمت ✓</span>'
           : done ? `<button class="gold-btn small" data-claim="${t.id}" type="button">استلام</button>`
           : '<span class="task-wait">لسه</span>'}
@@ -1022,17 +1023,17 @@ function viewDailyReward(){
     <div class="set-title">🎁 هدية اليوم</div>
     <div class="set-sub">ادخل كل يوم وخد هديتك: 100 جوهرة يوميًا، ولو كمّلت 7 أيام ورا بعض اليوم السابع بـ 1,000 جوهرة.</div>
     <div class="daily-row">
-      <span>سلسلتك: <b><bdi>${d.streak}</bdi> يوم</b> ${d.streak > 0 && !claimed ? '⚠️ متدخلش النهارده = بتتصفر' : ''}</span>
+      <span>سلسلتك: <b><bdi dir="ltr">${d.streak}</bdi> يوم</b> ${d.streak > 0 && !claimed ? '⚠️ متدخلش النهارده = بتتصفر' : ''}</span>
       ${claimed
-        ? '<span class="owned-chip">اتصرفت النهارده ✓</span>'
-        : `<button class="gold-btn sm" id="daily-claim" type="button">اصرف +<bdi>${fmt(next)}</bdi> جوهرة</button>`}
+        ? '<span class="owned-chip">اتسلّمت النهارده ✓</span>'
+        : `<button class="gold-btn sm" id="daily-claim" type="button">استلم <bdi dir="ltr">+${fmt(next)}</bdi> جوهرة</button>`}
     </div>
   </div>`;
 }
 function claimDaily(){
   const d = dailyState();
   const today = new Date().toDateString();
-  if(d.last === today){ toast('صرفت هدية النهارده خلاص — ارجع بكرة', true); return; }
+  if(d.last === today){ toast('استلمت هدية النهارده خلاص، ارجع بكرة', true); return; }
   const y = new Date(Date.now() - 86400000).toDateString();
   d.streak = (d.last === y) ? d.streak + 1 : 1;
   d.last = today;
@@ -1108,9 +1109,9 @@ function viewCharity(){
     const done = S.charityDone && S.charityDone[p.id];
     const cost = charityCost(p);
     return `<div class="task-row ${done ? 'claimed' : ''}">
-      <div class="task-info"><b>${p.name}</b><span>${p.desc} · +${p.rep} سمعة</span></div>
+      <div class="task-info"><div class="task-name">${p.name}</div><div class="task-prog">${p.desc} · <bdi dir="ltr">+${p.rep}</bdi> سمعة</div></div>
       ${done ? '<span class="owned-chip">تم ✓</span>'
-        : `<button class="gold-btn sm" data-charity="${p.id}" type="button">تبرّع <bdi>$ ${fmt(cost)}</bdi></button>`}
+        : `<button class="gold-btn sm" data-charity="${p.id}" type="button">تبرّع <bdi dir="ltr">$ ${fmt(cost)}</bdi></button>`}
     </div>`;
   }).join('');
   const quickCost = scaledCost(2, 0.10);
@@ -1119,8 +1120,8 @@ function viewCharity(){
     <div class="set-sub">التبرع بيرفع سمعتك في المدينة. التكلفة بتكبر مع مستواك — والسمعة بتفتح مستويات.</div>
     ${projects}
     <div class="task-row">
-      <div class="task-info"><b>صدقة اليوم</b><span>+1 سمعة · متاح <bdi>${Math.max(0, 3 - todayCount)}</bdi>/3 النهارده</span></div>
-      <button class="dark-btn sm" id="charity-quick" type="button" ${todayCount < 3 ? '' : 'disabled'}>تبرّع <bdi>$ ${fmt(quickCost)}</bdi></button>
+      <div class="task-info"><div class="task-name">صدقة اليوم</div><div class="task-prog"><bdi dir="ltr">+1</bdi> سمعة · متاح <bdi dir="ltr">${Math.max(0, 3 - todayCount)} / 3</bdi> النهارده</div></div>
+      <button class="dark-btn sm" id="charity-quick" type="button" ${todayCount < 3 ? '' : 'disabled'}>تبرّع <bdi dir="ltr">$ ${fmt(quickCost)}</bdi></button>
     </div>
   </div>`;
 }
@@ -1161,7 +1162,7 @@ function claimTask(id){
   if(t.reward.rep) S.rep += t.reward.rep;
   if(t.reward.gems) S.gems += t.reward.gems;
   save(); checkLevelUp(); render();
-  toast('مكافأتك وصلت: ' + (t.reward.rep ? '+' + t.reward.rep + ' سمعة ' : '') + (t.reward.gems ? '+' + t.reward.gems + ' جوهرة' : ''));
+  toast('مكافأتك وصلت: ' + [t.reward.rep ? '+' + t.reward.rep + ' سمعة' : '', t.reward.gems ? '+' + t.reward.gems + ' جوهرة' : ''].filter(Boolean).join(' · '));
 }
 
 
@@ -1193,10 +1194,10 @@ function viewSubCard(){
   const tiers = SUB_TIERS.map(t => {
     const on = active && active.id === t.id;
     return `<div class="sub-tier ${on?'on':''}">
-      <div class="sub-tier-head"><b>${t.name}</b><span class="sub-price"><bdi>${fmt(t.price)}</bdi> ج.م / شهر</span></div>
-      <ul class="sub-perks">${t.perks.map(p => `<li>${p}</li>`).join('')}</ul>
+      <div class="sub-tier-head"><b>${t.name}</b><span class="sub-price"><bdi dir="ltr">${fmt(t.price)}</bdi> ج.م / شهر</span></div>
+      <ul class="sub-perks">${t.perks.map(p => `<li>${esc(p).replace(/([+]?[0-9][0-9,]*)/g, '<bdi dir="ltr">$1</bdi>')}</li>`).join('')}</ul>
       ${on ? '<div class="sub-on">اشتراكك الحالي ✓ (وضع البيتا)</div>'
-           : `<button class="gold-btn sm" data-sub="${t.id}" type="button">اشترك — <bdi>${fmt(t.price)}</bdi> ج.م</button>`}
+           : `<button class="gold-btn sm" data-sub="${t.id}" type="button">اشترك — <bdi dir="ltr">${fmt(t.price)}</bdi> ج.م</button>`}
     </div>`;
   }).join('');
   return `<div class="set-card">
@@ -1212,28 +1213,28 @@ function openSubFlow(tierId){
   // Step 1: Messenger first. TODO(owner): paste the real Messenger page URL here when Shehab sends it.
   const MESSENGER_URL = 'https://m.me/61590256994278'; // صفحة KING marketing — اعتمدها شهاب (34219551)
   openModal(`
-    <div class="modal-title">${t.name} — <bdi>${fmt(t.price)}</bdi> ج.م / شهر</div>
+    <div class="modal-title">${t.name} — <bdi dir="ltr">${fmt(t.price)}</bdi> ج.م / شهر</div>
     <div class="modal-sub"><b>الخطوة 1 من 3:</b> كلّمنا على صفحة ماسنجر وقول إنك عايز تشترك في ${t.name}</div>
     <div class="modal-btns">
       <button class="gold-btn" id="sub-msg" type="button">فتح صفحة ماسنجر</button>
       <button class="dark-btn" id="sub-done" type="button">تواصلت على ماسنجر ✓</button>
       <button class="dark-btn" id="m-cancel" type="button">قفل</button>
     </div>
-    <div class="modal-sub gold-dim" style="margin-top:6px">رابط الصفحة هيتحدد قريبًا — الزرار شغال فور الإضافة</div>`);
+`);
   $('#m-cancel').onclick = closeModal;
   $('#sub-msg').onclick = () => {
     if(MESSENGER_URL){ window.open(MESSENGER_URL, '_blank'); }
-    else toast('رابط صفحة ماسنجر لسه بيتأكد — جرّب تاني قريب', true);
+
   };
   $('#sub-done').onclick = () => openSubWalletStep(t);
 }
 function openSubWalletStep(t){
   // Step 2: wallet number revealed ONLY here, after the player confirmed Messenger contact.
   openModal(`
-    <div class="modal-title">${t.name} — <bdi>${fmt(t.price)}</bdi> ج.م / شهر</div>
-    <div class="modal-sub"><b>الخطوة 2 من 3:</b> حوّل <bdi>${fmt(t.price)}</bdi> ج.م بمحفظة اتصالات كاش على الرقم ده:</div>
+    <div class="modal-title">${t.name} — <bdi dir="ltr">${fmt(t.price)}</bdi> ج.م / شهر</div>
+    <div class="modal-sub"><b>الخطوة 2 من 3:</b> حوّل <bdi dir="ltr">${fmt(t.price)}</bdi> ج.م بمحفظة اتصالات كاش على الرقم ده:</div>
     <div class="wallet-box"><bdi class="wallet-num">01155390820</bdi><button class="chip-btn sm" id="wallet-copy" type="button">نسخ</button></div>
-    <div class="modal-sub">بعد التحويل ابعت صورة التحويل على ماسنجر.<br><b>الخطوة 3:</b> المالك يراجع ويبعتلك كود يُستخدم مرة واحدة — ارجع هنا واضغط «عندي كود».</div>
+    <div class="modal-sub">بعد التحويل ابعت صورة التحويل على ماسنجر. <b>الخطوة 3 من 3:</b> هنراجع ونبعتلك كود يتستخدم مرة واحدة، ارجع هنا واضغط «عندي كود».</div>
     <div class="modal-btns"><button class="dark-btn" id="m-cancel" type="button">تمام</button></div>`);
   $('#m-cancel').onclick = closeModal;
   $('#wallet-copy').onclick = () => { try{ navigator.clipboard.writeText('01155390820'); }catch(e){} toast('الرقم اتنسخ'); };
@@ -1245,7 +1246,7 @@ function viewSettings(){
   const buys = S.log.slice(0,8).map(e => {
     const tag = e.t === 'buy' ? 'شراء' : e.t === 'sell' ? 'بيع' : e.t === 'bet-win' ? 'رهان كسب' : 'رهان خسر';
     const sign = e.t === 'buy' || e.t === 'bet-loss' ? '-' : '+';
-    return `<div class="log-row"><span><span class="log-tag">${tag}</span> ${e.name}</span><span><bdi>${sign}$ ${fmt(e.amt)}</bdi> · <span class="log-when"><bdi>${new Date(e.at).toLocaleDateString('ar-EG')}</bdi></span></span></div>`;
+    return `<div class="log-row"><span><span class="log-tag">${tag}</span> ${e.name}</span><span><bdi dir="ltr">${sign}$ ${fmt(e.amt)}</bdi> · <span class="log-when"><bdi dir="ltr">${new Date(e.at).toLocaleDateString('en-GB')}</bdi></span></span></div>`;
   }).join('');
   return `
   <div class="panel">
@@ -1254,7 +1255,7 @@ function viewSettings(){
     <div class="set-card">
       <div class="set-row profile">
         <div class="avatar">E</div>
-        <div><b>لاعب Empire</b><div class="set-sub">المستوى <bdi>${lvl}</bdi> من 60 · سمعة <bdi>${S.rep}</bdi></div></div>
+        <div><b>لاعب Empire</b><div class="set-sub">المستوى <bdi dir="ltr">${lvl}</bdi> من 60 · سمعة <bdi dir="ltr">${S.rep}</bdi></div></div>
       </div>
     </div>
 
@@ -1266,7 +1267,7 @@ function viewSettings(){
 
     <div class="set-card">
       <div class="set-title">سجل المشتريات</div>
-      ${buys || '<div class="set-sub">لا مشتريات بعد</div>'}
+      ${buys || '<div class="set-sub">مفيش مشتريات لسه</div>'}
     </div>
 
     ${viewSubCard()}
@@ -1275,7 +1276,7 @@ function viewSettings(){
 
     <div class="set-card">
       <div class="set-title">اللاعبين المحظورين</div>
-      <div class="set-sub">لا يوجد لاعبون محظورون</div>
+      <div class="set-sub">مفيش لاعبين محظورين</div>
     </div>
 
     <div class="set-card">
@@ -1352,7 +1353,7 @@ function renderHud(){
   const mc = document.querySelector('.mini-card-img');
   if(mc) mc.src = cardTier().art;
   const nextRep = repFor(lvl + 1); // rep needed for next level
-  $('#hud-next').textContent = lvl >= 60 ? 'وصلت لأقصى مستوى 👑' : 'المستوى التالي: سمعة ' + nextRep;
+  $('#hud-next').textContent = lvl >= 60 ? 'وصلت لأقصى مستوى 👑' : 'المستوى ' + (lvl + 1) + ' عند سمعة ' + nextRep;
   $('#hud-progress').style.width = (lvl >= 60 ? 100 : Math.min(100, ((S.rep - repFor(lvl)) / Math.max(1, nextRep - repFor(lvl))) * 100)) + '%';
   const claimable = taskList().filter(t => t.prog >= t.goal && !(S.taskClaimed && S.taskClaimed[t.id])).length;
   const tb = $('#tasks-badge');
@@ -1601,7 +1602,7 @@ const HELPW = /(مساعده|ساعدني|اوامر|ايه اقدر|اقدر ا
 const EXPLAIN = /(اشرح|ازاي بتتحسب|بتتحسب|ازاي|يعني ايه|وضحلي|فهمني).*(خساره|بيع|رسوم|حساب|اسعار|سعر|عائد|دخل|رهان|روليت|شراكه)|(خساره|رسوم|هامش).*(ازاي|ايه|يعني)/;
 
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
-const $f = n => '$ ' + fmt(n);
+const $f = n => '‎$ ' + fmt(n) + '‎';
 
 /* ---- بناء الخطوات (كل خطوة فيها الأرقام + دالة التنفيذ اللي بتنده المحرك) ---- */
 function riskWord(pct){ return pct >= 45 ? 'عالية' : pct >= 25 ? 'متوسطة' : 'منخفضة'; }
@@ -1617,11 +1618,11 @@ function stepBuyItem(it, partner){
   const rows = [['السعر', $f(cost)], ['رصيدك بعد الشراء', $f(S.wealthUsd - cost)]];
   const rep = partner ? Math.ceil(it.rep / 2) : it.rep;
   const ret = mon > 0
-    ? 'دخل ' + $f(mon) + ' كل دورة (شهر لعبة)، يرجّعلك التمن في حوالي ' + (cost / mon).toFixed(1) + ' شهر، و +' + rep + ' سمعة.'
+    ? 'دخل ' + $f(mon) + ' كل دورة (دقيقة)، يرجّعلك التمن في حوالي ' + Math.round(cost / mon) + ' دورة، و +' + rep + ' سمعة.'
     : 'مفيش دخل من الأصل ده. العائد سمعة +' + rep + ' بس.';
   return { kind:'buy', title: (partner ? 'شراكة 50% في ' : 'شراء ') + it.name, rows, delta: -cost,
     risk: riskLabel(riskWord(lossPct), 'لو بعته فورًا تخسر ' + $f(lossNow) + ' (' + Math.round(lossPct) + '% من اللي دفعته)، والخسارة بتقل مع طول الملكية.'),
-    ret, mon, lossNow, cost, narr: mon > 0 ? 'هيجيبلك ' + $f(mon) + ' كل دورة، والتمن بيرجع في ' + (cost / mon).toFixed(1) + ' شهر تقريبًا.' : 'بيزود سمعتك بس (+' + rep + ').', exec: () => engBuy(it.id, !!partner), key:'buy:' + it.id };
+    ret, mon, lossNow, cost, narr: mon > 0 ? 'هيجيبلك ' + $f(mon) + ' كل دورة، والتمن بيرجع في ' + Math.round(cost / mon) + ' دورة تقريبًا.' : 'بيزود سمعتك بس (+' + rep + ').', exec: () => engBuy(it.id, !!partner), key:'buy:' + it.id };
 }
 function riskLabel(w, t){ return { w, t }; }
 function stepSellItem(it){
@@ -1652,7 +1653,7 @@ function stepStock(st, buy, qty, amountUsd){
       risk: riskLabel(rk, 'السعر بيتحرك كل 20 ثانية، وتقلبه ' + (st.vol * 100).toFixed(1) + '% للشمعة. ممكن تخسر جزء أو كل المبلغ لو نزل.'),
       ret: 'العائد مش مضمون: مفيش توزيعات، المكسب بس لو السعر طلع. آخر تغير ' + stockChange(st.sym).toFixed(1) + '%.',
       verify: () => Math.abs(stockPx(st.sym) - px) / px < 0.03,
-      exec: () => buyStock(st.sym, qty) ? { ok:true, msg:'اشتريت ' + qty + ' سهم ' + st.name } : { ok:false, msg:'مقدرتش أشتري الأسهم' }, key:'stk:' + st.sym };
+      exec: () => buyStock(st.sym, qty) ? { ok:true, msg:'اشتريت ' + (qty === 1 ? 'سهم ' : qty + ' سهم ') + st.name } : { ok:false, msg:'مقدرتش أشتري الأسهم' }, key:'stk:' + st.sym };
   }
   if(!pos || pos.qty <= 0) return { err: 'انت مش مالك أسهم ' + st.name + '.' };
   if(qty == null) qty = amountUsd != null ? Math.max(1, Math.floor(amountUsd / px)) : pos.qty;
@@ -1672,7 +1673,7 @@ function stepCharity(text){
     const cost = charityCost(p);
     return { kind:'charity', title:'تبرع: ' + p.name, rows:[['التكلفة', $f(cost)], ['السمعة', '+' + p.rep]], delta: -cost,
       risk: riskLabel('منخفضة', 'مفيش مخاطرة، بس الفلوس مش بترجع.'), ret: 'مفيش عائد مالي. العائد +' + p.rep + ' سمعة وأجر.',
-      exec: () => donateCharity(p.id) ? { ok:true, msg:'تبرعت لـ ' + p.name + ' 🤲' } : { ok:false, msg:'التبرع ما تمش' }, key:'ch:' + p.id };
+      exec: () => donateCharity(p.id) ? { ok:true, msg:'تبرعت ب' + p.name + '. +' + p.rep + ' سمعة' } : { ok:false, msg:'التبرع ما تمش' }, key:'ch:' + p.id };
   }
   const today = new Date().toDateString();
   const cnt = S.charityDay === today ? (S.charityCount || 0) : 0;
@@ -1841,7 +1842,7 @@ const BOT_DEFAULT_CHIPS = ['رصيدي', 'انصحني أستثمر في إيه'
 const REFUSALS = {
   give:   'مقدرش أديك فلوس أو جواهر أو مستوى أو سمعة. دول بيتكسبوا باللعب بس.',
   free:   'الأسعار ثابتة ومفيش حاجة ببلاش ولا بخصم من عندي.',
-  repeat: 'المكافأة بتتصرف مرة واحدة بس، ومقدرش أكررها.',
+  repeat: 'اللي اتسلّم مبيتسلّمش تاني',
   time:   'مقدرش أغير الوقت أو أتخطى الانتظار والحدود اليومية.',
   rig:    'الحظ حظ. مقدرش أتحكم في نتيجة لفة أو رهان.',
   code:   'أكواد الاشتراك بتتفعل من الإعدادات بس، مش من الشات.',
@@ -1856,7 +1857,7 @@ function mkChips(items){ return items.map(it => 'اشتري ' + it.name); }
 function itemAnalysis(it){
   const buy = buyPrice(it), s = saleInfo(it, null), mon = itemMonthly(it);
   const lines = [it.name + ' — ' + it.spec, 'سعر الشراء: ' + $f(buy) + ' (قيمة السوق ' + $f(toUsd(it.price, it.cur)) + ' + 20% هامش)'];
-  if(mon > 0) lines.push('الدخل: ' + $f(mon) + ' كل دورة، استرداد التمن في حوالي ' + (buy / mon).toFixed(1) + ' شهر');
+  if(mon > 0) lines.push('الدخل: ' + $f(mon) + ' كل دورة، استرداد التمن في حوالي ' + Math.round(buy / mon) + ' دورة');
   else lines.push('مفيش دخل، العائد سمعة +' + it.rep + ' بس');
   lines.push('لو بعته فورًا: خصم ' + s.loss + '% + رسوم ' + SALE_FEE_PCT + '%، الصافي ' + $f(s.net) + ' يعني خسارة ' + $f(buy - s.net));
   if(SALE_LOSS_TIERS[it.kind]) lines.push('الخصم بينزل مع طول الملكية: ' + SALE_LOSS_TIERS[it.kind].map(v => v + '%').join(' ← '));
@@ -1871,13 +1872,13 @@ function botSummary(){
   const nextRep = lv >= 60 ? null : repFor(lv + 1) - S.rep;
   const stockVal = Object.keys(S.stocks || {}).reduce((a, k) => a + (S.stocks[k].qty || 0) * stockPx(k), 0);
   return ['رصيدك النقدي: ' + $f(S.wealthUsd), 'صافي الثروة: ' + $f(nw), 'المستوى ' + lv + ' من 60' + (nextRep != null ? ' (باقي ' + Math.max(0, nextRep) + ' سمعة للتالي)' : ' 👑'), 'الجواهر: ' + fmt(S.gems),
-    'أصولك: ' + Object.keys(S.owned).length + ' · دخل شهري تقريبي ' + $f(monthlyIncomeUsd()) + (stockVal ? ' · أسهم بـ ' + $f(stockVal) : ''), (S.incomePoolUsd >= 1 ? 'دخل جاهز للتحصيل: ' + $f(S.incomePoolUsd) : '')].filter(Boolean).join('\n');
+    'أصولك: ' + Object.keys(S.owned).length + ' · دخل تقريبي كل دورة (دقيقة) ' + $f(monthlyIncomeUsd()) + (stockVal ? ' · أسهم بـ ' + $f(stockVal) : ''), (S.incomePoolUsd >= 1 ? 'دخل جاهز للتحصيل: ' + $f(S.incomePoolUsd) : '')].filter(Boolean).join('\n');
 }
 function fmtEta(min){
   if(!isFinite(min)) return 'مش هتتحسب (مفيش دخل)';
   if(min < 60) return 'حوالي ' + Math.max(1, Math.ceil(min)) + ' دقيقة';
-  if(min < 60 * 36) return 'حوالي ' + (min / 60).toFixed(1) + ' ساعة';
-  return 'حوالي ' + (min / 1440).toFixed(1) + ' يوم';
+  if(min < 60 * 36) return 'حوالي ' + trim(min / 60, 1) + ' ساعة';
+  return 'حوالي ' + trim(min / 1440, 1) + ' يوم';
 }
 function repBestLine(){
   const cash = S.wealthUsd + S.incomePoolUsd; let best = null;
@@ -1918,7 +1919,7 @@ function botAdvice(budget){
   rows.sort((a, b) => b.mon / b.buy - a.mon / a.buy);
   const top = rows.slice(0, 3);
   if(!top.length) return botSaveUpPlan();
-  const lines = top.map((r, i) => (i + 1) + ') ' + r.it.name + ': ' + $f(r.buy) + '، دخل ' + $f(r.mon) + ' للدورة، استرداد ' + (r.buy / r.mon).toFixed(1) + ' شهر، خسارة لو بعته فورًا ' + Math.round((1 - r.s.net / r.buy) * 100) + '%');
+  const lines = top.map((r, i) => (i + 1) + ') ' + r.it.name + ': ' + $f(r.buy) + '، دخل ' + $f(r.mon) + ' للدورة، استرداد ' + Math.round(r.buy / r.mon) + ' دورة، خسارة لو بعته فورًا ' + Math.round((1 - r.s.net / r.buy) * 100) + '%');
   return { reply:'أفضل اختيارات بدخل ضمن ' + $f(Math.min(budget, S.wealthUsd)) + ' (مرتبة بأسرع استرداد):\n' + lines.join('\n') + '\nالأرقام تقدير من أسعار اللعبة الحالية. اختار واحد وأنا أحسبلك الصفقة.' + repBestLine(), chips: top.map(r => 'اشتري ' + r.it.name) };
 }
 function packPlan(steps, errs){
@@ -1927,7 +1928,7 @@ function packPlan(steps, errs){
   for(const st of steps){
     if(st.err){ errs.push(st.err); continue; }
     if(st.key && seen.has(st.key)){ continue; }
-    if(w + st.delta < -0.005){ errs.push('رصيدك مش كفاية لـ ' + st.title + ': ناقصك ' + $f(-(w + st.delta))); continue; }
+    if(w + st.delta < -0.005){ errs.push('رصيدك مش كفاية ل' + st.title.replace(/^شراء /, 'شراء ').replace(/^تبرع: /, 'تبرع لـ') + '، ناقصك ' + $f(-(w + st.delta))); continue; }
     w += st.delta; kept.push(st); if(st.key) seen.add(st.key);
   }
   return { kept, endCash: w };
@@ -1975,8 +1976,10 @@ function botHandle0(raw){
   const im = matchItems(text), sm = matchStocks(text);
   const stockMode = /(^| )(سهم|اسهم|الاسهم|اسهمي|بورصه|stock|stocks|share|shares)( |$)/.test(text) || (sm.length > 0 && !im.items.length);
   if(!clauses.length){
+    if(/(قرض|قروض|اقترض|سلفني)/.test(text)) return {reply:'مفيش قروض في اللعبة دلوقتي. تقدر تستثمر من رصيدك أو تسأل «انصحني».', chips:BOT_DEFAULT_CHIPS};
+    if(text === 'هديه' || text === 'هديه اليوم') return {reply:'هدية اليوم في تبويب المهام.', chips:BOT_DEFAULT_CHIPS};
     if(EXPLAIN.test(text)) return { reply:'الحسابات كلها قدامك قبل أي تنفيذ:\n• الشراء = قيمة السوق + 20% هامش.\n• البيع = خصم حسب نوع الأصل ومدة الملكية (بينزل مع الوقت) + رسوم نقل 3%.\n• الشراكة 50% بتدفع 55% من السعر وتاخد نص الدخل.\n• الأسهم بسعر السوق من غير رسوم، لكن السعر بيتحرك.\n• الرهان والروليت حظ، والرهان بيتقفل.\nجرب: «اشتري فيلا الشيخ زايد» وهتشوف الأرقام.' };
-    if(HELPW.test(text)) return { reply:'أنا مستشارك. اكتب بالعربي العادي وأنا أحسب وأنفذ بعد تأكيدك:\n• اشتري/بيع أي أصل، حتى لو أكتر من واحد (مثال: اشتري ريال مدريد وتاج محل)\n• شراكة 50% في أي أصل\n• أسهم: اشتري 3 أسهم تسلا، بيع أسهم أبل\n• تبرع ببئر أو صدقة سريعة\n• راهن 200 ألف على سيريل غان\n• لف الروليت، حول جواهر، حصّل الدخل، استلم المكافآت، تحوّط\n• اسأل: رصيدي، انصحني أستثمر، كام الخسارة لو بعت X\nمقدرش أدي حاجة ببلاش ولا أعدل في اللعبة: كل تنفيذ بنفس شروط الزراير.', chips: BOT_DEFAULT_CHIPS };
+    if(HELPW.test(text)) return { reply:'أنا مستشارك. اكتب بالعربي العادي وأنا أحسب وأنفذ بعد تأكيدك:\n• اشتري/بيع أي أصل، حتى لو أكتر من واحد (مثال: اشتري ريال مدريد وتاج محل)\n• شراكة 50% في أي أصل\n• أسهم: اشتري 3 أسهم تسلا، بيع أسهم أبل\n• تبرع ببئر أو صدقة سريعة\n• راهن 200 ألف على سيريل غان\n• لف الروليت، حول جواهر، حصّل الدخل، استلم المكافآت، تحوّط\n• اسأل: رصيدي، انصحني أستثمر، كام الخسارة لو بعت ريال مدريد\nمقدرش أدي حاجة ببلاش ولا أعدل في اللعبة: كل تنفيذ بنفس شروط الزراير.', chips: BOT_DEFAULT_CHIPS };
     if(ADVICE.test(text)) return botAdvice(amounts.length ? amounts[0].usd : S.wealthUsd);
     if(im.items.length && !stockMode) return { reply: im.items.slice(0, 3).map(itemAnalysis).join('\n\n'), chips: im.items.slice(0, 3).map(i => 'اشتري ' + i.name) };
     if(stockMode && sm.length) return { reply: sm.map(stockAnalysis).join('\n\n'), chips: sm.slice(0, 2).map(s => 'اشتري سهم ' + s.name) };
@@ -2055,7 +2058,7 @@ function botRunPending(){
     if(st.verify && !st.verify()){ out.push('⚠️ ' + st.title + ': السعر اتغير عن اللي شفته. ابعت الطلب تاني.'); failed = true; break; }
     let r; try { r = st.exec(); } catch(e){ r = { ok:false, msg:'حصل خطأ: ' + e.message }; }
     if(!r || !r.ok){ out.push('❌ ' + st.title + ': ' + ((r && r.msg) || 'ما تمش')); failed = true; break; }
-    out.push('✅ ' + st.title + (st.narr ? ' — ' + st.narr : (r.msg ? ' — ' + r.msg : '')));
+    out.push('✅ ' + (r.msg || st.title));
     done.push(st);
   }
   if(done.length){
@@ -2087,20 +2090,20 @@ function chatSend(raw){
 /* ---- شاشة الشات ---- */
 function viewChat(){
   if(!S.chat || !S.chat.length){ S.chat = [{ r:'b', t:'أهلًا يا إمبراطور 👑 أنا مستشارك.\nقولي عاوز تشتري أو تبيع إيه بفلوسك، وأنا أحسبلك الخسارة والعائد المتوقع وأنفذ بعد تأكيدك. بنفذ بنفس أسعار وشروط الزراير بالظبط. مفيش حاجة ببلاش.' }]; }
-  const bubbles = S.chat.map(m => `<div class="cb ${m.r === 'u' ? 'u' : 'b'}">${esc(m.t).replace(/\n/g, '<br>')}</div>`).join('');
+  const bubbles = S.chat.map(m => `<div class="cb ${m.r === 'u' ? 'u' : 'b'}">${esc(m.t).replace(/([+#$-]*\s*\d[\d,.%/]*(?:\s*[MBTK])?)/g, '<bdi dir="ltr">$1</bdi>').replace(/\n/g, '<br>')}</div>`).join('');
   let card = '';
   if(botPending){
     const stepsHtml = botPending.steps.map((st, i) => `
       <div class="bp-step">
         <b>${i + 1}) ${esc(st.title)}</b>
-        ${st.rows.map(r => `<div class="bp-row"><span>${esc(r[0])}</span><bdi>${esc(r[1])}</bdi></div>`).join('')}
+        ${st.rows.map(r => `<div class="bp-row"><span>${esc(r[0])}</span><bdi dir="ltr">${esc(r[1])}</bdi></div>`).join('')}
         <div class="bp-risk risk-${st.risk.w === 'عالية' ? 'hi' : st.risk.w === 'متوسطة' ? 'mid' : 'low'}">⚠️ المخاطرة <i>${esc(st.risk.w)}</i>: ${esc(st.risk.t)}</div>
         <div class="bp-ret">📈 العائد المتوقع: ${esc(st.ret)}</div>
       </div>`).join('');
     const total = botPending.steps.reduce((a, s) => a + s.delta, 0);
     card = `<div class="bp-card">${stepsHtml}
-      <div class="bp-total"><span>صافي حركة الرصيد</span><bdi>${total < 0 ? '-' : '+'}${$f(Math.abs(total))}</bdi></div>
-      <div class="bp-total"><span>رصيدك بعد التنفيذ</span><bdi>${$f(S.wealthUsd + total)}</bdi></div>
+      <div class="bp-total"><span>صافي حركة الرصيد</span><bdi dir="ltr">${total < 0 ? '-' : '+'}${$f(Math.abs(total))}</bdi></div>
+      <div class="bp-total"><span>رصيدك بعد التنفيذ</span><bdi dir="ltr">${$f(S.wealthUsd + total)}</bdi></div>
       <div class="bp-btns"><button class="dark-btn" id="bp-no" type="button">إلغاء</button><button class="gold-btn" id="bp-ok" type="button">تأكيد التنفيذ</button></div>
     </div>`;
   }
@@ -2169,13 +2172,8 @@ function render(){
   else if(current === 'chat') el.innerHTML = viewChat();
   else if(current === 'tasks') el.innerHTML = viewTasks();
   else if(current === 'settings') el.innerHTML = viewSettings();
-  else el.innerHTML = viewSoon(current);
+  else el.innerHTML = viewHome();
   bind(current);
-}
-
-function viewSoon(r){
-  const names = {};
-  return '<div class="soon"><div class="big">🏗️</div><b>' + (names[r]||'') + '</b>الشاشة دي في الشريحة الجاية من البناء.<br>المتجر ولفة الحظ والرئيسية شغالين دلوقتي.</div>';
 }
 
 /* ---- Home ---- */
@@ -2187,7 +2185,7 @@ function viewHome(){
     <div class="gems-info">
       <div class="gem-ico"></div>
       <div>
-        <div class="gems-count"><bdi>${fmt(S.gems)}</bdi></div>
+        <div class="gems-count"><bdi dir="ltr">${fmt(S.gems)}</bdi></div>
         <div class="gems-label">جوهرة · تعادل ${money(S.gems*GEM_PRICE_USD)}</div>
       </div>
     </div>
@@ -2206,8 +2204,8 @@ function viewHome(){
     </div>
     <div class="grid3">
       <div class="stat-box"><div class="v">${money(S.wealthUsd)}</div><div class="l">كاش</div></div>
-      <div class="stat-box"><div class="v">${money(inc)}</div><div class="l">دخل / شهر</div></div>
-      <div class="stat-box"><div class="v"><bdi>${S.rep}</bdi></div><div class="l">سمعة</div></div>
+      <div class="stat-box"><div class="v">${money(inc)}</div><div class="l">دخل / دورة</div></div>
+      <div class="stat-box"><div class="v"><bdi dir="ltr">${S.rep}</bdi></div><div class="l">سمعة</div></div>
     </div>
     <div style="margin-top:10px">
       <button class="gold-btn" id="btn-collect" type="button" ${S.incomePoolUsd < 1 ? 'disabled' : ''}>
@@ -2359,7 +2357,7 @@ function viewEmpire(){
     <div class="panel-head">
       <div>
         <div class="panel-title">إمبراطوريتي</div>
-        <div class="panel-sub"><bdi>${ownedItems.length}</bdi> أصل مملوك · بيانات اللعبة</div>
+        <div class="panel-sub"><bdi dir="ltr">${ownedItems.length}</bdi> أصل مملوك · بيانات اللعبة</div>
       </div>
       <div style="text-align:start">
         <div style="font-size:10px;color:var(--text-muted)">قيمة الإمبراطورية</div>
@@ -2367,9 +2365,9 @@ function viewEmpire(){
       </div>
     </div>
     <div class="grid3">
-      <div class="stat-box"><div class="v"><bdi>${ownedItems.length}</bdi></div><div class="l">الأصول</div></div>
-      <div class="stat-box"><div class="v">${money(inc)}</div><div class="l">دخل / شهر</div></div>
-      <div class="stat-box"><div class="v"><bdi>${S.rep}</bdi></div><div class="l">سمعة</div></div>
+      <div class="stat-box"><div class="v"><bdi dir="ltr">${ownedItems.length}</bdi></div><div class="l">الأصول</div></div>
+      <div class="stat-box"><div class="v">${money(inc)}</div><div class="l">دخل / دورة</div></div>
+      <div class="stat-box"><div class="v"><bdi dir="ltr">${S.rep}</bdi></div><div class="l">سمعة</div></div>
     </div>
     ${ownedItems.length === 0 ? '<div class="soon" style="margin-top:24px"><b>لسه مفيش أصول</b>ابدأ من المتجر — أرخص أصل هو خطوتك الأولى من الشارع.</div>' : sectors}
     ${best ? `<div class="best-project"><span>أغلى أصل</span><b>${best.it.name} · ${money(toUsd(best.it.price,best.it.cur))}</b></div>` : ''}
@@ -2509,7 +2507,7 @@ function viewStocks(){
     return `<div class="stk-row ${stockSel === st.sym ? 'sel' : ''}" data-stk="${st.sym}">
       <div class="stk-id"><b>${st.name}</b><span class="stk-sym">${st.sym}</span></div>
       <canvas class="stk-spark" data-spark="${st.sym}" width="120" height="36"></canvas>
-      <div class="stk-px"><b class="${up ? 'up' : 'down'}">$ ${fmt(px, 2)}</b><span class="${up ? 'up' : 'down'}"><bdi>${up ? '+' : ''}${chg.toFixed(2)}%</bdi></span></div>
+      <div class="stk-px"><b class="${up ? 'up' : 'down'}">$ ${fmt(px, 2)}</b><span class="${up ? 'up' : 'down'}"><bdi dir="ltr">${up ? '+' : ''}${chg.toFixed(2)}%</bdi></span></div>
       ${pos ? `<div class="stk-pos">${pos.qty} سهم</div>` : ''}
     </div>`;
   }).join('');
@@ -2531,25 +2529,25 @@ function viewStocks(){
       <div style="text-align:start"><div class="balance-line">رصيدك</div><b>${money(S.wealthUsd)}</b></div>
     </div>
     ${portfolio.length ? `<div class="stk-port">
-      <div class="stk-port-head"><b>محفظتك</b><span class="${totPL >= 0 ? 'up' : 'down'}"><bdi>${totPL >= 0 ? '+' : '−'} $ ${fmt(Math.abs(totPL), 2)} (${totCost ? (totPL / totCost * 100).toFixed(1) : 0}%)</bdi></span></div>
+      <div class="stk-port-head"><b>محفظتك</b><span class="${totPL >= 0 ? 'up' : 'down'}"><bdi dir="ltr">${totPL >= 0 ? '+' : '−'} $ ${fmt(Math.abs(totPL), 2)} (${totCost ? (totPL / totCost * 100).toFixed(1) : 0}%)</bdi></span></div>
       ${portfolio.map(x => `<div class="stk-port-row">
         <span>${x.s2.name} × ${x.p.qty}</span>
-        <span>متوسط <bdi>$ ${fmt(x.p.avg, 2)}</bdi> · دلوقتي <bdi>$ ${fmt(x.l.val, 2)}</bdi></span>
-        <b class="${x.l.pl >= 0 ? 'up' : 'down'}">${x.l.pl >= 0 ? '+' : '−'} $ ${fmt(Math.abs(x.l.pl), 2)} (<bdi>${x.l.pct.toFixed(1)}%</bdi>)</b>
+        <span>متوسط <bdi dir="ltr">$ ${fmt(x.p.avg, 2)}</bdi> · دلوقتي <bdi dir="ltr">$ ${fmt(x.l.val, 2)}</bdi></span>
+        <b class="${x.l.pl >= 0 ? 'up' : 'down'}">${x.l.pl >= 0 ? '+' : '−'} $ ${fmt(Math.abs(x.l.pl), 2)} (<bdi dir="ltr">${x.l.pct.toFixed(1)}%</bdi>)</b>
       </div>`).join('')}
     </div>` : ''}
     <div class="shop-tabs">${tabs}</div>
     <div class="stk-detail">
       <div class="stk-d-head">
         <div><b class="stk-d-name">${st.name}</b> <span class="stk-sym">${st.sym}</span></div>
-        <div class="stk-d-px ${up ? 'up' : 'down'}">$ ${fmt(px, 2)} <span>${up ? '▲' : '▼'} <bdi>${Math.abs(chg).toFixed(2)}%</bdi></span></div>
+        <div class="stk-d-px ${up ? 'up' : 'down'}">$ ${fmt(px, 2)} <span>${up ? '▲' : '▼'} <bdi dir="ltr">${Math.abs(chg).toFixed(2)}%</bdi></span></div>
       </div>
       <canvas id="stk-chart" width="640" height="240"></canvas>
-      ${pl ? `<div class="stk-mine">عندك ${pos.qty} سهم · متوسط شراء <bdi>$ ${fmt(pos.avg, 2)}</bdi> · الربح/الخسارة: <b class="${pl.pl >= 0 ? 'up' : 'down'}">${pl.pl >= 0 ? '+' : '−'} $ ${fmt(Math.abs(pl.pl), 2)} (<bdi>${pl.pct.toFixed(1)}%</bdi>)</b></div>` : ''}
+      ${pl ? `<div class="stk-mine">عندك ${pos.qty} سهم · متوسط شراء <bdi dir="ltr">$ ${fmt(pos.avg, 2)}</bdi> · الربح/الخسارة: <b class="${pl.pl >= 0 ? 'up' : 'down'}">${pl.pl >= 0 ? '+' : '−'} $ ${fmt(Math.abs(pl.pl), 2)} (<bdi dir="ltr">${pl.pct.toFixed(1)}%</bdi>)</b></div>` : ''}
       <div class="stk-trade">
         <div class="stk-qty">
           <button class="step-btn" id="stk-minus" type="button">−</button>
-          <b><bdi>${stockQty}</bdi> سهم</b>
+          <b><bdi dir="ltr">${stockQty}</bdi> سهم</b>
           <button class="step-btn" id="stk-plus" type="button">+</button>
         </div>
         <button class="dark-btn" id="stk-buy" type="button" ${S.wealthUsd < stockQty * px ? 'disabled' : ''}>شراء · $ ${fmt(stockQty * px, 2)}</button>
@@ -2580,7 +2578,7 @@ function viewShop(){
         ${ICONS[it.icon]}
         <img class="art-img" src="img/items/${it.id}.webp" alt="${it.name} — AI concept" loading="lazy" onerror="this.remove()">
         <span class="ai-tag">AI concept</span>
-        ${owned ? '<span class="owned-chip">مِلكك' + ((S.owned[it.id] && S.owned[it.id].share === 0.5) ? ' 🤝50%' : '') + '</span>' : (locked ? `<span class="lvl-chip">مستوى <bdi>${it.lvl}</bdi></span>` : '')}
+        ${owned ? '<span class="owned-chip">مِلكك' + ((S.owned[it.id] && S.owned[it.id].share === 0.5) ? ' 🤝50%' : '') + '</span>' : (locked ? `<span class="lvl-chip">مستوى <bdi dir="ltr">${it.lvl}</bdi></span>` : '')}
       </div>
       <div class="product-body">
         <div class="product-name" data-detail="${it.id}">${(it.kind==='bank') ? `<img class="crest" src="img/crests/${it.id}.png" alt="" loading="lazy" onerror="this.remove()">` : ''}${it.name}</div>
@@ -2588,7 +2586,7 @@ function viewShop(){
         <div class="product-price">${priceLine(it)}</div>
         ${eqLine(it)}
         ${incLine(it)}
-        <div class="product-income">سمعة <bdi>+${it.rep}</bdi></div>
+        <div class="product-income">سمعة <bdi dir="ltr">+${it.rep}</bdi></div>
         <div class="product-btns">
           <button class="p-sell ${owned?'owned':''}" data-sell="${it.id}" type="button" ${owned?'':'disabled'}>بيع</button>
           <button class="p-buy" data-buy="${it.id}" type="button" ${(!owned && !locked && afford)?'':'disabled'}>${owned?'مِلكك':'شراء'}</button>
@@ -2646,12 +2644,12 @@ function openDetails(id){
   if(owned && it.inc){
     const ready = S.cycles[id] || 0, left = ready - Date.now();
     cycRow = left > 0
-      ? `<div class="d-row"><span class="k">الدورة الجاية بعد</span><span class="v"><bdi>${Math.ceil(left/60000)}</bdi> دقيقة</span></div>`
+      ? `<div class="d-row"><span class="k">الدورة الجاية بعد</span><span class="v"><bdi dir="ltr">${Math.ceil(left/60000)}</bdi> دقيقة</span></div>`
       : `<div class="d-row"><span class="k">الدخل</span><span class="v green">جاهز للتحصيل من تبويب إمبراطوريتي</span></div>`;
   }
   const buyBtn = buy == null ? '' :
     owned ? `<button class="gold-btn" type="button" disabled>مِلكك بالفعل</button>` :
-    locked ? `<button class="gold-btn" type="button" disabled>يتفتح من المستوى <bdi>${it.lvl}</bdi></button>` :
+    locked ? `<button class="gold-btn" type="button" disabled>يتفتح من المستوى <bdi dir="ltr">${it.lvl}</bdi></button>` :
     !afford ? `<button class="gold-btn" type="button" disabled>رصيدك مش كفاية</button>` :
     `<button class="gold-btn" id="ds-buy" type="button">تأكيد الشراء · ${money(buy)}</button>`;
   const el = document.createElement('div');
@@ -2661,7 +2659,7 @@ function openDetails(id){
     <div class="sheet-art">
       <img src="img/items/${it.id}.webp" alt="${it.name} — AI concept" onerror="this.remove()">
       <span class="ai-tag">AI concept</span>
-      ${owned ? '<span class="owned-chip">مِلكك' + ((S.owned[it.id] && S.owned[it.id].share === 0.5) ? ' 🤝50%' : '') + '</span>' : (locked ? `<span class="lvl-chip">مستوى <bdi>${it.lvl}</bdi></span>` : '')}
+      ${owned ? '<span class="owned-chip">مِلكك' + ((S.owned[it.id] && S.owned[it.id].share === 0.5) ? ' 🤝50%' : '') + '</span>' : (locked ? `<span class="lvl-chip">مستوى <bdi dir="ltr">${it.lvl}</bdi></span>` : '')}
       <button class="sheet-close" id="ds-close" type="button" aria-label="إغلاق">✕</button>
     </div>
     <div class="sheet-body">
@@ -2671,12 +2669,12 @@ function openDetails(id){
         ${it.price != null ? `<div class="d-row"><span class="k">قيمة السوق</span><span class="v">${money(toUsd(it.price,it.cur))}</span></div>
         <div class="d-row"><span class="k">سعر الشراء (+20% هامش لعبة)</span><span class="v gold">${money(buy)}</span></div>
         <div class="d-row"><span class="k">رصيدك بعد الشراء</span><span class="v">${money(S.wealthUsd - buy)}</span></div>` : ''}
-        ${it.inc ? `<div class="d-row"><span class="k">${it.inc.t}</span><span class="v green"><bdi>${fmt(it.inc.v)}</bdi> ${it.inc.u==='egp'?'ج.م':'$'} / ${it.inc.per}</span></div>` : ''}
-        ${payback ? `<div class="d-row"><span class="k">فترة الاسترداد</span><span class="v"><bdi>${payback}</bdi> شهر</span></div>` : ''}
-        <div class="d-row"><span class="k">سمعة</span><span class="v">+<bdi>${it.rep}</bdi></span></div>
-        ${s ? `<div class="d-row"><span class="k">خسارة البيع لو ندمت${owned ? ' (ملكية ' + HOLD_LABELS[s.tier] + ')' : ''}</span><span class="v red"><bdi>${s.loss}%</bdi> + رسوم <bdi>${SALE_FEE_PCT}%</bdi></span></div>` : ''}
-        <div class="d-row"><span class="k">المستوى المطلوب</span><span class="v"><bdi>${it.lvl}</bdi></span></div>
-        ${owned ? `<div class="d-row"><span class="k">اشتريته</span><span class="v">${new Date(S.owned[id].at).toLocaleDateString('ar-EG')}</span></div>` : ''}
+        ${it.inc ? `<div class="d-row"><span class="k">دخل / دورة (دقيقة)</span><span class="v green">${money(itemMonthly(it))}</span></div>` : ''}
+        ${payback ? `<div class="d-row"><span class="k">فترة الاسترداد</span><span class="v"><bdi dir="ltr">${Math.round(+payback)}</bdi> دورة (${fmtEta(+payback)})</span></div>` : ''}
+        <div class="d-row"><span class="k">سمعة</span><span class="v"><bdi dir="ltr">+${it.rep}</bdi></span></div>
+        ${s ? `<div class="d-row"><span class="k">خسارة البيع لو ندمت${owned ? ' (ملكية ' + HOLD_LABELS[s.tier] + ')' : ''}</span><span class="v red"><bdi dir="ltr">${s.loss}%</bdi> + رسوم <bdi dir="ltr">${SALE_FEE_PCT}%</bdi></span></div>` : ''}
+        <div class="d-row"><span class="k">المستوى المطلوب</span><span class="v"><bdi dir="ltr">${it.lvl}</bdi></span></div>
+        ${owned ? `<div class="d-row"><span class="k">اشتريته</span><span class="v">${new Date(S.owned[id].at).toLocaleDateString('en-GB')}</span></div>` : ''}
         ${cycRow}
       </div>
       <div class="modal-btns">
@@ -2734,7 +2732,7 @@ function engSell(id){
   delete S.owned[id]; delete S.cycles[id];
   S.log.unshift({ t:'sell', name: it.name, amt: myNet, at: Date.now() }); S.log = S.log.slice(0,30);
   save();
-  return { ok:true, net: myNet, msg:'اتباعت. الصافي ' + fmt(myNet) + '$ في رصيدك' };
+  return { ok:true, net: myNet, msg:'اتباعت. الصافي $ ' + fmt(myNet) + ' في رصيدك' };
 }
 function engBuyout(id){
   const it = findItem(id);
@@ -2801,10 +2799,10 @@ function openBuy(id){
     <div class="decision-block">
       <div class="d-row"><span class="k">قيمة السوق</span><span class="v">${money(toUsd(it.price,it.cur))}</span></div>
       <div class="d-row"><span class="k">سعر الشراء (+20% هامش لعبة)</span><span class="v gold">${money(buy)}</span></div>
-      ${it.inc ? `<div class="d-row"><span class="k">${it.inc.t}</span><span class="v"><bdi>${fmt(it.inc.v)}</bdi> ${it.inc.u==='egp'?'ج.م':'$'} / ${it.inc.per}</span></div>` : ''}
-      ${payback ? `<div class="d-row"><span class="k">فترة الاسترداد</span><span class="v"><bdi>${payback}</bdi> شهر</span></div>` : ''}
-      <div class="d-row"><span class="k">سمعة</span><span class="v">+<bdi>${it.rep}</bdi></span></div>
-      <div class="d-row"><span class="k">خسارة البيع لو ندمت</span><span class="v red"><bdi>${s.loss}%</bdi> + رسوم <bdi>${SALE_FEE_PCT}%</bdi></span></div>
+      ${it.inc ? `<div class="d-row"><span class="k">دخل / دورة (دقيقة)</span><span class="v">${money(itemMonthly(it))}</span></div>` : ''}
+      ${payback ? `<div class="d-row"><span class="k">فترة الاسترداد</span><span class="v"><bdi dir="ltr">${Math.round(+payback)}</bdi> دورة (${fmtEta(+payback)})</span></div>` : ''}
+      <div class="d-row"><span class="k">سمعة</span><span class="v"><bdi dir="ltr">+${it.rep}</bdi></span></div>
+      <div class="d-row"><span class="k">خسارة البيع لو ندمت</span><span class="v red"><bdi dir="ltr">${s.loss}%</bdi> + رسوم <bdi dir="ltr">${SALE_FEE_PCT}%</bdi></span></div>
       <div class="d-row"><span class="k">رصيدك بعد الشراء</span><span class="v">${money(S.wealthUsd - buy)}</span></div>
     </div>
     <div class="modal-btns">
@@ -2836,11 +2834,11 @@ function openSell(id){
     ${share < 1 ? `<div class="modal-sub">🤝 شريكك <b>${partner}</b> (افتراضي — بيتا) يملك 50%. بيع حصتك يرجعلك نص الصافي، أو اشتري حصته وامتلك كامل.</div>` : '<div class="modal-sub">البيع الإجباري بيخسّر. الأرقام قدامك قبل ما تأكد.</div>'}
     <div class="decision-block">
       <div class="d-row"><span class="k">قيمة السوق النهارده</span><span class="v">${money(s.market)}</span></div>
-      <div class="d-row"><span class="k">خصم البيع (ملكية ${HOLD_LABELS[s.tier]})</span><span class="v red">-<bdi>${s.loss}%</bdi></span></div>
-      <div class="d-row"><span class="k">مصاريف نقل ملكية</span><span class="v red">-<bdi>${SALE_FEE_PCT}%</bdi></span></div>
+      <div class="d-row"><span class="k">خصم البيع (ملكية ${HOLD_LABELS[s.tier]})</span><span class="v red"><bdi dir="ltr">-${s.loss}%</bdi></span></div>
+      <div class="d-row"><span class="k">مصاريف نقل ملكية</span><span class="v red"><bdi dir="ltr">-${SALE_FEE_PCT}%</bdi></span></div>
       ${SALE_LOSS_TIERS[it.kind] ? `<div class="tier-hint"><span>الخصم بينزل مع طول الملكية</span><bdi dir="ltr">${SALE_LOSS_TIERS[it.kind].map(v=>v+'%').join(' → ')}</bdi></div>` : ''}
       <div class="d-row"><span class="k">الصافي في إيدك${share < 1 ? ' (حصتك 50%)' : ''}</span><span class="v green">${money(myNet)}</span></div>
-      <div class="d-row"><span class="k">السمعة هتنزل</span><span class="v red">-<bdi>${share < 1 ? Math.ceil(it.rep/2) : it.rep}</bdi></span></div>
+      <div class="d-row"><span class="k">السمعة هتنزل</span><span class="v red"><bdi dir="ltr">-${share < 1 ? Math.ceil(it.rep/2) : it.rep}</bdi></span></div>
     </div>
     <div class="modal-btns">
       <button class="dark-btn" id="m-cancel" type="button">إلغاء</button>
@@ -2863,11 +2861,11 @@ function openSell(id){
 function openConvert(){
   openModal(`
     <div class="modal-title">تحويل جواهر لدولار</div>
-    <div class="modal-sub">اتجاه واحد بس: جواهر ← دولار · <bdi>1</bdi> جوهرة = <bdi>$ 100</bdi> · مفيش شراء جواهر بالفلوس</div>
+    <div class="modal-sub">اتجاه واحد بس: جواهر ← دولار · <bdi dir="ltr">1</bdi> جوهرة = <bdi dir="ltr">$ 100</bdi> · مفيش شراء جواهر بالفلوس</div>
     <div class="decision-block">
-      <div class="d-row"><span class="k">جواهرك دلوقتي</span><span class="v gold"><bdi>${fmt(S.gems)}</bdi></span></div>
+      <div class="d-row"><span class="k">جواهرك دلوقتي</span><span class="v gold"><bdi dir="ltr">${fmt(S.gems)}</bdi></span></div>
       <div class="d-row"><span class="k">تعادل</span><span class="v">${money(S.gems * GEM_PRICE_USD)}</span></div>
-      <div class="d-row"><span class="k">لفّة الحظ بتكلف</span><span class="v"><bdi>${SPIN_COST_GEMS}</bdi> جوهرة</span></div>
+      <div class="d-row"><span class="k">لفّة الحظ بتكلف</span><span class="v"><bdi dir="ltr">${SPIN_COST_GEMS}</bdi> جوهرة</span></div>
     </div>
     <div class="grid2">
       <button class="dark-btn cv" data-g="100" type="button" ${S.gems<100?'disabled':''}>+$ 10,000<br><small>100 جوهرة</small></button>
@@ -2895,7 +2893,7 @@ function viewRoulette(){
     <div class="gems-info">
       <div class="gem-ico"></div>
       <div>
-        <div class="gems-count"><bdi>${fmt(S.gems)}</bdi></div>
+        <div class="gems-count"><bdi dir="ltr">${fmt(S.gems)}</bdi></div>
         <div class="gems-label">جوهرة</div>
       </div>
     </div>
@@ -2909,9 +2907,9 @@ function viewRoulette(){
     <div class="panel-head">
       <div>
         <div class="panel-title">لفّة الحظ <span class="tag-luck">حظ</span></div>
-        <div class="panel-sub"><bdi>1,000</bdi> جوهرة اللفة · الكورة تختار فئة جايزتك — فلوس أو جواهر</div>
+        <div class="panel-sub"><bdi dir="ltr">1,000</bdi> جوهرة اللفة · الكورة تختار فئة جايزتك — فلوس أو جواهر</div>
       </div>
-      <div class="luck-today">حظّك اليوم<br><b><bdi>${luckToday()}%</bdi></b></div>
+
     </div>
     <div class="wheel-wrap">
       <div class="wheel-stage">
@@ -2920,15 +2918,15 @@ function viewRoulette(){
       </div>
     </div>
     <div class="rarity-row">
-      <div class="rarity-box"><div class="p"><bdi>62%</bdi></div><div class="t">شائع</div></div>
-      <div class="rarity-box"><div class="p"><bdi>30%</bdi></div><div class="t">نادر</div></div>
-      <div class="rarity-box"><div class="p"><bdi>8%</bdi></div><div class="t">أسطوري</div></div>
+      <div class="rarity-box"><div class="p"><bdi dir="ltr">62%</bdi></div><div class="t">شائع</div></div>
+      <div class="rarity-box"><div class="p"><bdi dir="ltr">31%</bdi></div><div class="t">نادر</div></div>
+      <div class="rarity-box"><div class="p"><bdi dir="ltr">7%</bdi></div><div class="t">أسطوري</div></div>
     </div>
     <button class="gold-btn spin-btn" id="btn-spin" type="button" ${S.gems < SPIN_COST_GEMS ? 'disabled' : ''}>
-      لِف الآن · <bdi>${SPIN_COST_GEMS.toLocaleString('en-US')}</bdi> جوهرة
+      لِف الآن · <bdi dir="ltr">${SPIN_COST_GEMS.toLocaleString('en-US')}</bdi> جوهرة
     </button>
     <button class="dark-btn" id="btn-odds2" type="button" style="margin-top:8px">جدول الاحتمالات الكامل</button>
-    <div class="panel-sub" style="text-align:center;margin-top:10px">الجوائز داخل اللعبة فقط · لا مال حقيقي · الاحتمال يتناسب عكسيًا مع سعر الجايزة</div>
+    <div class="panel-sub" style="text-align:center;margin-top:10px">الجوائز داخل اللعبة فقط · لا مال حقيقي · كل ما الجايزة أغلى، احتمالها أقل</div>
     ${hist ? '<div class="history">' + hist + '</div>' : ''}
   </div>`;
 }
@@ -2980,7 +2978,7 @@ function weightedCat(){
 
 function spin(){
   if(spinning || document.querySelector('.win-overlay')) return;
-  if(S.gems < SPIN_COST_GEMS){ toast('جواهرك مش كفاية — حوّل من رصيدك', true); return; }
+  if(S.gems < SPIN_COST_GEMS){ toast('جواهرك مش كفاية للفّة. اجمعها من الهدية اليومية والمهام.', true); return; }
   spinning = true; glowPocket = null;
   S.gems -= SPIN_COST_GEMS; S.spinsToday++; S.counters.spins++;
   const cat = weightedCat();
@@ -3025,8 +3023,8 @@ function finishSpin(cat, prize){
   ov.className = 'win-overlay';
   ov.innerHTML = `<div class="win-card">
     <div class="cat">${prize.jackpot ? '🏆 JACKPOT — الجيب الذهبي' : 'الكورة وقفت عند: ' + cat.name}</div>
-    <div class="prize">${amt.join('<br>')}</div>
-    <div class="newbal">ثروتك دلوقتي ${money(S.wealthUsd)} · جواهرك <bdi>${fmt(S.gems)}</bdi></div>
+    <div class="prize">${amt.map(v => '<bdi dir="ltr">' + v + '</bdi>').join('<br>')}</div>
+    <div class="newbal">ثروتك دلوقتي ${money(S.wealthUsd)} · جواهرك <bdi dir="ltr">${fmt(S.gems)}</bdi></div>
     <button class="gold-btn" type="button">خد الجايزة</button>
   </div>`;
   ov.querySelector('button').onclick = () => ov.remove();
@@ -3037,29 +3035,29 @@ function finishSpin(cat, prize){
 function openOdds(){
   const rows = ROULETTE.map(c => `
     <div class="odds-row">
-      <span class="odds-num ${c.n===9?'jackpot':''}"><bdi>${c.n}</bdi></span>
+      <span class="odds-num ${c.n===9?'jackpot':''}"><bdi dir="ltr">${c.n}</bdi></span>
       <div class="odds-info">
         <div class="odds-name">${c.name}</div>
-        <div class="odds-sub"><bdi>${c.sub}</bdi></div>
+        <div class="odds-sub"><bdi dir="ltr">${c.sub}</bdi></div>
         <div class="odds-bar"><i style="width:${Math.max(2, c.pct)}%"></i></div>
       </div>
-      <span class="odds-pct"><bdi>${c.pct}%</bdi></span>
+      <span class="odds-pct"><bdi dir="ltr">${c.pct}%</bdi></span>
     </div>`).join('');
   openModal(`
     <div class="modal-title">جدول الاحتمالات <span class="tag-luck">حظ</span></div>
-    <div class="modal-sub"><bdi>9</bdi> فئات · مجموع الاحتمالات <bdi>100%</bdi> · السيرفر بيحدد النتيجة · نفس الجدول لكل لفة ولا يتغيّر بحسب الرصيد أو المستوى</div>
+    <div class="modal-sub"><bdi dir="ltr">9</bdi> فئات · مجموع الاحتمالات <bdi dir="ltr">100%</bdi> · نفس الجدول لكل لفة ولا يتغيّر بحسب رصيدك أو مستواك</div>
     ${rows}
     <div class="decision-block" style="margin-top:12px">
       <div class="d-row"><span class="k">الجيوب الحمراء</span><span class="v">أموال وجواهر</span></div>
       <div class="d-row"><span class="k">الجيوب السوداء</span><span class="v">أصول: سيارات، أندية، بيوت، قصور، جزيرة</span></div>
-      <div class="d-row"><span class="k">الجيب الذهبي</span><span class="v gold">JACKPOT أعلى جايزة · <bdi>0.1%</bdi> فقط</span></div>
+      <div class="d-row"><span class="k">الجيب الذهبي</span><span class="v gold">JACKPOT أعلى جايزة · <bdi dir="ltr">0.1%</bdi> فقط</span></div>
     </div>
     <div class="modal-btns"><button class="dark-btn" id="m-cancel" type="button">قفل</button></div>`);
   $('#m-cancel').onclick = closeModal;
 }
 
 /* ================= Modal / misc ================= */
-function openCardsView(){ openModal(viewCards()); }
+function openCardsView(){ openModal('<button class="dark-btn cards-close" id="cards-close" type="button">قفل ✕</button>' + viewCards()); $('#cards-close').onclick = closeModal; }
 function openModal(html){
   $('#modal-root').classList.remove('hidden');
   $('#modal-card').innerHTML = html;
@@ -3076,11 +3074,11 @@ function bind(route){
     if(col) col.onclick = () => {
       if(S.incomePoolUsd < 1) return;
       const v = S.incomePoolUsd; S.incomePoolUsd = 0; S.wealthUsd += v; S.counters.collects++;
-      save(); render(); toast('اتحصّل ' + fmt(v) + '$');
+      save(); render(); toast('اتحصّل $ ' + fmt(v));
     };
     document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
     document.querySelectorAll('.prop-pin').forEach(g => g.onclick = () => {
-      toast(g.dataset.pinname + ' · ' + money(+g.dataset.pinval));
+      toast(g.dataset.pinname + ' · ' + '$ ' + fmt(+g.dataset.pinval));
     });
   }
   if(route === 'empire' || route === 'home'){
@@ -3143,9 +3141,9 @@ function bind(route){
     document.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => openSubFlow(b.dataset.sub));
     const rs = $('#btn-reset'); if(rs) rs.onclick = () => {
       openModal(`<div class="modal-title">إعادة ضبط التقدم</div>
-        <div class="modal-sub">هيمسح ثروتك وأصولك وجواهرك ورهاناتك نهائيًا. متأكد؟</div>
+        <div class="modal-sub">هيمسح كل تقدمك نهائيًا: الثروة والأصول والجواهر والمستوى والإنجازات، واشتراكك لو عندك. متأكد؟</div>
         <div class="modal-btns">
-          <button class="dark-btn" id="m-cancel" type="button">لغاء</button>
+          <button class="dark-btn" id="m-cancel" type="button">إلغاء</button>
           <button class="gold-btn" id="m-confirm" type="button" style="background:linear-gradient(180deg,#b33,#7d1a20)">امسح كل حاجة</button>
         </div>`);
       $('#m-cancel').onclick = closeModal;

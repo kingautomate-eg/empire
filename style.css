@@ -1277,3 +1277,27 @@ body.chat-tab.kb .hud{display:none}
 .wealth-card.has-hero .wealth-label,.wealth-card.has-hero .wealth-value{text-shadow:0 1px 6px rgba(0,0,0,.9)}
 /* v63: stronger contrast for small sub-lines over hero art */
 .wealth-card.has-hero .wealth-sub,.wealth-card.has-hero .wealth-next{color:#f1e6cc;text-shadow:0 0 4px #000,0 1px 5px rgba(0,0,0,.95)}
+/* v64: audit fixes, presentation only */
+.toast{top:max(14px,env(safe-area-inset-top));bottom:auto!important}
+.poster-wrap,.fight-card,.poster-names,.fo-side{min-width:0;max-width:100%}
+.poster-names span,.fo-name{min-width:0;white-space:normal!important;overflow-wrap:anywhere;line-height:1.4!important}
+.poster-names span{flex:1 1 0}
+.log-row{gap:8px;flex-wrap:wrap}
+.log-row>span{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.log-row>span:last-child{display:flex;flex-wrap:wrap;gap:4px}
+.wheel-wrap,.wheel-stage{min-width:0;max-width:100%;box-sizing:border-box}
+.wheel-img{max-width:100%;height:auto;box-sizing:border-box}
+.task-info .task-prog{font-size:11px;line-height:1.6;white-space:normal}
+@media(max-width:390px){
+ .poster-names,.poster-wrap.big .poster-names{font-size:11px!important;padding-inline:6px}
+ .fo-name{font-size:12px!important}
+ .task-row{gap:8px}
+}
+@media(max-width:390px){
+ .fight-grid{grid-template-columns:1fr!important}
+ .poster-names span{font-size:12px!important;overflow-wrap:normal;word-break:normal}
+}
+.task-info .task-prog{display:block}
+.task-info .task-prog bdi{white-space:nowrap}
+
+.cards-close{position:sticky;top:0;z-index:3;width:auto;min-width:80px;margin-bottom:8px}
