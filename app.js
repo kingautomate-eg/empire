@@ -275,7 +275,7 @@ function showFinale(){
       <div class="finale-sub">وصلت للمستوى 60 وبنيت إمبراطوريتك من أول جنيه لحد العرش. دي نهاية الرحلة — وبداية أسطورتك.</div>
       <div class="finale-stats">
         <div><b>${money(netWorthUsd())}</b><span>صافي ثروتك</span></div>
-        <div><b><bdi>${assets}</bdi></b><span>أصل تملّكه</span></div>
+        <div><b><bdi>${assets}</bdi></b><span>أصول تملّكها</span></div>
         <div><b><bdi>${choices}</bdi> / 6</b><span>قرارات مصيرية</span></div>
         <div><b>#<bdi>${rank}</bdi></b><span>ترتيبك</span></div>
       </div>
