@@ -356,6 +356,7 @@ function fmt(n, dp){
   return (neg?'-':'') + s;
 }
 function trim(v, dp){ const s = v.toFixed(dp); return s.includes('.') ? s.replace(/\.?0+$/,'') : s; }
+function atomicNumber(token){ return '<bdi class="bidi-token" dir="ltr" style="display:inline-block!important;direction:ltr!important;unicode-bidi:isolate!important;white-space:nowrap!important">\u2066' + esc(String(token)).replace(/ /g,'&nbsp;') + '\u2069</bdi>'; }
 function money(usd){ return '<bdi dir="ltr">$ ' + fmt(usd) + '</bdi>'; }
 function priceLine(it){
   if(it.price == null) return '<span class="cur">—</span>';
@@ -500,13 +501,13 @@ function showFightResult(f, bet){
     ov.innerHTML = `<div class="win-card">
       <div class="cat">🏆 ${mine.name} كسب النزال</div>
       <div class="prize"><bdi dir="ltr">$ ${fmt(bet.payout)}</bdi></div>
-      <div class="newbal">صافي الربح <bdi dir="ltr">+$ ${fmt(bet.net)}</bdi> · ثروتك دلوقتي ${money(S.wealthUsd)}</div>
+      <div class="newbal">صافي الربح ${atomicNumber('+$ ' + fmt(bet.net))} · ثروتك دلوقتي ${money(S.wealthUsd)}</div>
       <button class="gold-btn" type="button">تمام</button>
     </div>`;
   } else {
     ov.innerHTML = `<div class="win-card">
       <div class="cat">${mine.name} خسر النزال</div>
-      <div class="prize" style="color:#e88"><bdi dir="ltr">-$ ${fmt(bet.amount)}</bdi></div>
+      <div class="prize" style="color:#e88">${atomicNumber('-$ ' + fmt(bet.amount))}</div>
       <div class="newbal">ثروتك دلوقتي ${money(S.wealthUsd)}</div>
       <button class="gold-btn" type="button">تمام</button>
     </div>`;
@@ -593,7 +594,7 @@ function viewFightDetail(f){
       </div>`;
     } else {
       betBlock = `<div class="bet-box">
-        <div class="bet-locked">${bet.status==='won' ? `كسبت: عائد <bdi dir="ltr">$ ${fmt(bet.payout)}</bdi> · صافي <bdi dir="ltr">+$ ${fmt(bet.net)}</bdi>` : `خسرت: <bdi dir="ltr">-$ ${fmt(bet.amount)}</bdi>`}</div>
+        <div class="bet-locked">${bet.status==='won' ? `كسبت: عائد <bdi dir="ltr">$ ${fmt(bet.payout)}</bdi> · صافي ${atomicNumber('+$ ' + fmt(bet.net))}` : `خسرت: ${atomicNumber('-$ ' + fmt(bet.amount))}`}</div>
       </div>`;
     }
   } else {
@@ -1108,7 +1109,7 @@ function viewCharity(){
     const done = S.charityDone && S.charityDone[p.id];
     const cost = charityCost(p);
     return `<div class="task-row ${done ? 'claimed' : ''}">
-      <div class="task-info"><div class="task-name">${p.name}</div><div class="task-prog">${p.desc} · <bdi dir="ltr">+${p.rep}</bdi> سمعة</div></div>
+      <div class="task-info"><div class="task-name">${p.name}</div><div class="task-prog">${p.desc} · ${atomicNumber('+' + p.rep)} سمعة</div></div>
       ${done ? '<span class="owned-chip">تم ✓</span>'
         : `<button class="gold-btn sm" data-charity="${p.id}" type="button">تبرّع <bdi dir="ltr">$ ${fmt(cost)}</bdi></button>`}
     </div>`;
@@ -1119,7 +1120,7 @@ function viewCharity(){
     <div class="set-sub">التبرع بيرفع سمعتك في المدينة. التكلفة بتكبر مع مستواك — والسمعة بتفتح مستويات.</div>
     ${projects}
     <div class="task-row">
-      <div class="task-info"><div class="task-name">صدقة اليوم</div><div class="task-prog"><bdi dir="ltr">+1</bdi> سمعة · متاح <bdi dir="ltr">${Math.max(0, 3 - todayCount)} / 3</bdi> النهارده</div></div>
+      <div class="task-info"><div class="task-name">صدقة اليوم</div><div class="task-prog">${atomicNumber("+1")} سمعة · متاح <bdi dir="ltr">${Math.max(0, 3 - todayCount)} / 3</bdi> النهارده</div></div>
       <button class="dark-btn sm" id="charity-quick" type="button" ${todayCount < 3 ? '' : 'disabled'}>تبرّع <bdi dir="ltr">$ ${fmt(quickCost)}</bdi></button>
     </div>
   </div>`;
@@ -1245,7 +1246,7 @@ function viewSettings(){
   const buys = S.log.slice(0,8).map(e => {
     const tag = e.t === 'buy' ? 'شراء' : e.t === 'sell' ? 'بيع' : e.t === 'bet-win' ? 'رهان كسب' : 'رهان خسر';
     const sign = e.t === 'buy' || e.t === 'bet-loss' ? '-' : '+';
-    return `<div class="log-row"><span><span class="log-tag">${tag}</span> ${e.name}</span><span><bdi dir="ltr">${sign}$ ${fmt(e.amt)}</bdi> · <span class="log-when"><bdi dir="ltr">${new Date(e.at).toLocaleDateString('en-GB')}</bdi></span></span></div>`;
+    return `<div class="log-row"><span><span class="log-tag">${tag}</span> ${e.name}</span><span>${atomicNumber(sign + '$ ' + fmt(e.amt))} · <span class="log-when"><bdi dir="ltr">${new Date(e.at).toLocaleDateString('en-GB')}</bdi></span></span></div>`;
   }).join('');
   return `
   <div class="panel">
