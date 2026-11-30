@@ -1301,3 +1301,6 @@ body.chat-tab.kb .hud{display:none}
 .task-info .task-prog bdi{white-space:nowrap}
 
 .cards-close{position:sticky;top:0;z-index:3;width:auto;min-width:80px;margin-bottom:8px}
+
+/* Atomic direction and wrapping for numbers in every dynamic text surface. */
+.bidi-token{display:inline!important;direction:ltr!important;unicode-bidi:isolate!important;white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important}

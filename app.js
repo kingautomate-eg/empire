@@ -256,8 +256,7 @@ function checkLevelUp(){
     const cap = Math.round(netWorthUsd() * LEVEL_REWARD_PCT / 50) * 50;
     m = Math.min(m, cap); g = Math.min(g, Math.floor(cap / GEM_PRICE_USD));
     S.gems += g; S.wealthUsd += m; S.lastLevel = l; save();
-    toast((l > prev + 1 ? 'مستوى ' + l + '! (+' + (l - prev) + ' مستويات) ' : 'مستوى ' + l + '! ')
-      + 'جائزتك: +$ ' + fmt(m) + ' و +' + fmt(g) + ' جوهرة');
+    toast('مستوى جديد: ' + l + ' · جائزتك +$ ' + fmt(m) + ' و +' + fmt(g) + ' جوهرة');
   } else S.lastLevel = Math.max(prev, l);
   if(l >= 60 && !S.finaleShown){ S.finaleShown = true; save(); showFinale(); }
 }
@@ -391,7 +390,7 @@ function toastNext(){
   toastBusy = true;
   const t = document.createElement('div');
   t.className = 'toast' + (n[1] ? ' err' : '');
-  t.textContent = String(n[0]).replace(/<\/?bdi[^>]*>/g, '').replace(/([+#$-]*\s*\d[\d,.%/]*(?:\s*[MBTK])?)/g, '‎$1‎');
+  t.textContent = String(n[0]).replace(/<\/?bdi[^>]*>/g, '');
   document.body.appendChild(t);
   setTimeout(() => { t.remove(); toastNext(); }, toastQ.length ? 1500 : 2600);
 }
@@ -1602,7 +1601,7 @@ const HELPW = /(مساعده|ساعدني|اوامر|ايه اقدر|اقدر ا
 const EXPLAIN = /(اشرح|ازاي بتتحسب|بتتحسب|ازاي|يعني ايه|وضحلي|فهمني).*(خساره|بيع|رسوم|حساب|اسعار|سعر|عائد|دخل|رهان|روليت|شراكه)|(خساره|رسوم|هامش).*(ازاي|ايه|يعني)/;
 
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
-const $f = n => '‎$ ' + fmt(n) + '‎';
+const $f = n => '$ ' + fmt(n);
 
 /* ---- بناء الخطوات (كل خطوة فيها الأرقام + دالة التنفيذ اللي بتنده المحرك) ---- */
 function riskWord(pct){ return pct >= 45 ? 'عالية' : pct >= 25 ? 'متوسطة' : 'منخفضة'; }
@@ -2090,7 +2089,7 @@ function chatSend(raw){
 /* ---- شاشة الشات ---- */
 function viewChat(){
   if(!S.chat || !S.chat.length){ S.chat = [{ r:'b', t:'أهلًا يا إمبراطور 👑 أنا مستشارك.\nقولي عاوز تشتري أو تبيع إيه بفلوسك، وأنا أحسبلك الخسارة والعائد المتوقع وأنفذ بعد تأكيدك. بنفذ بنفس أسعار وشروط الزراير بالظبط. مفيش حاجة ببلاش.' }]; }
-  const bubbles = S.chat.map(m => `<div class="cb ${m.r === 'u' ? 'u' : 'b'}">${esc(m.t).replace(/([+#$-]*\s*\d[\d,.%/]*(?:\s*[MBTK])?)/g, '<bdi dir="ltr">$1</bdi>').replace(/\n/g, '<br>')}</div>`).join('');
+  const bubbles = S.chat.map(m => `<div class="cb ${m.r === 'u' ? 'u' : 'b'}">${esc(m.t.replace(/[ \t]*·[ \t]*$/gm, '')).replace(/\n/g, '<br>')}</div>`).join('');
   let card = '';
   if(botPending){
     const stepsHtml = botPending.steps.map((st, i) => `
@@ -3216,3 +3215,36 @@ if(S.started){
 }
 // passive income ticker
 setInterval(() => { tickIncome(); tickStocks(); if(current === 'home' || current === 'empire') render(); }, 30000);
+
+/* v65: one presentation-only bidi pass for dynamic text, including toasts.
+   Keep numbers/signs/currency/percent together. Wallet identifier is untouched. */
+function isolateNumberTokens(root){
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = []; let node;
+  while((node = walker.nextNode())){
+    const p = node.parentElement;
+    if(!p || p.closest('script,style,textarea,input,svg,canvas,.bidi-token,.wallet-num')) continue;
+    if(/[0-9]/.test(node.nodeValue)) nodes.push(node);
+  }
+  for(const n of nodes){
+    const text = n.nodeValue.replace(/[\u200e\u200f\u2066-\u2069]/g, '');
+    const re = /(?:[+#-][ \t]*)?(?:\$[ \t]*)?[0-9][0-9,]*(?:\.[0-9]+)?(?:[MBTK]|%)?/g;
+    const fragment = document.createDocumentFragment(); let last = 0, m;
+    while((m = re.exec(text))){
+      fragment.appendChild(document.createTextNode(text.slice(last,m.index)));
+      const span = document.createElement('span'); span.className = 'bidi-token'; span.dir = 'ltr';
+      span.textContent = '\u2066' + m[0].replace(/[ \t]+/g, '\u00a0') + '\u2069';
+      fragment.appendChild(span); last = re.lastIndex;
+    }
+    fragment.appendChild(document.createTextNode(text.slice(last))); n.replaceWith(fragment);
+  }
+}
+// Apply after every UI entry point, not through a mutation observer.
+// This also keeps long simulations from queuing detached render trees.
+for(const name of ['render','renderHud','openModal','toastNext','showFightResult','showFinale','openDetails']){
+  const original = window[name];
+  if(typeof original === 'function') window[name] = function(...args){
+    const result = original.apply(this,args); isolateNumberTokens(document.body); return result;
+  };
+}
+isolateNumberTokens(document.body);
