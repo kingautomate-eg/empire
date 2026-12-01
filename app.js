@@ -1229,15 +1229,13 @@ function openSubFlow(tierId){
   $('#sub-done').onclick = () => openSubWalletStep(t);
 }
 function openSubWalletStep(t){
-  // Step 2: wallet number revealed ONLY here, after the player confirmed Messenger contact.
+  // Step 2: the payment number is NOT in the client. It is shared only inside Messenger.
   openModal(`
     <div class="modal-title">${t.name} — <bdi dir="ltr">${fmt(t.price)}</bdi> ج.م / شهر</div>
-    <div class="modal-sub"><b>الخطوة 2 من 3:</b> حوّل <bdi dir="ltr">${fmt(t.price)}</bdi> ج.م بمحفظة اتصالات كاش على الرقم ده:</div>
-    <div class="wallet-box"><bdi class="wallet-num">01155390820</bdi><button class="chip-btn sm" id="wallet-copy" type="button">نسخ</button></div>
-    <div class="modal-sub">بعد التحويل ابعت صورة التحويل على ماسنجر. <b>الخطوة 3 من 3:</b> هنراجع ونبعتلك كود يتستخدم مرة واحدة، ارجع هنا واضغط «عندي كود».</div>
+    <div class="modal-sub"><b>الخطوة 2 من 3:</b> رقم التحويل بيتبعتلك على ماسنجر بس. ابعتلنا هناك إنك عايز تشترك في ${t.name} وهنرد عليك بالرقم وطريقة الدفع.</div>
+    <div class="modal-sub"><b>الخطوة 3 من 3:</b> بعد التحويل ابعت صورة التحويل على ماسنجر، هنراجع ونبعتلك كود يتستخدم مرة واحدة، ارجع هنا واضغط «عندي كود».</div>
     <div class="modal-btns"><button class="dark-btn" id="m-cancel" type="button">تمام</button></div>`);
   $('#m-cancel').onclick = closeModal;
-  $('#wallet-copy').onclick = () => { try{ navigator.clipboard.writeText('01155390820'); }catch(e){} toast('الرقم اتنسخ'); };
 }
 
 /* ================= Settings (الإعدادات) ================= */
