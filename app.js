@@ -1239,6 +1239,20 @@ function openSubWalletStep(t){
 }
 
 /* ================= Settings (الإعدادات) ================= */
+/* Visit counts: aggregate totals only, read from GoatCounter's public counter. */
+function gcCount(path){
+  const url = 'https://empire-king-eg.goatcounter.com/counter/' + encodeURIComponent(path) + '.json';
+  return fetch(url, {mode:'cors', cache:'no-cache'}).then(r => {
+    if(r.status === 404) return 0;
+    if(!r.ok) return null;
+    return r.json().then(d => { const n = parseInt(d && d.count, 10); return isNaN(n) ? null : n; });
+  }).catch(() => null);
+}
+function loadVisitCounts(){
+  gcCount('TOTAL').then(n => { const el = $('#visit-total'); if(el && n !== null) el.innerHTML = '<bdi dir="ltr">' + n.toLocaleString('en-US') + '</bdi>'; });
+  gcCount('game-start').then(n => { const el = $('#visit-starts'); if(el && n !== null) el.innerHTML = '<bdi dir="ltr">' + n.toLocaleString('en-US') + '</bdi>'; });
+}
+
 function viewSettings(){
   const lvl = level();
   const buys = S.log.slice(0,8).map(e => {
@@ -1261,6 +1275,13 @@ function viewSettings(){
       <div class="set-title">الحساب</div>
       <div class="set-row"><span>البريد</span><span class="set-sub">غير مربوط · بيتا محلية</span></div>
       <div class="set-row"><span>كود الحساب</span><span class="code-line"><bdi class="acc-code">${S.accCode}</bdi><button class="chip-btn sm" id="copy-code" type="button">نسخ</button></span></div>
+    </div>
+
+    <div class="set-card">
+      <div class="set-title">الإحصائيات</div>
+      <div class="set-row"><span>زيارات اللعبة</span><span class="set-sub" id="visit-total"><bdi dir="ltr">…</bdi></span></div>
+      <div class="set-row"><span>مرات بدء اللعب</span><span class="set-sub" id="visit-starts"><bdi dir="ltr">…</bdi></span></div>
+      <div class="set-row"><span>صفحة الإحصائيات</span><a class="chip-btn sm" href="stats.html" target="_blank" rel="noopener" style="text-decoration:none">افتح</a></div>
     </div>
 
     <div class="set-card">
@@ -3134,6 +3155,7 @@ function bind(route){
   if(route === 'home') maybeShowMarketEvent();
   if(route === 'settings'){
     const cc = $('#copy-code'); if(cc) cc.onclick = () => { try{ navigator.clipboard.writeText(S.accCode); }catch(e){} toast('الكود اتنسخ'); };
+    loadVisitCounts();
     document.querySelectorAll('[data-notif]').forEach(b => b.onclick = () => { S.notif[b.dataset.notif] = !S.notif[b.dataset.notif]; save(); render(); });
     const kc = $('#kp-code'); if(kc) kc.onclick = openKingCode;
     document.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => openSubFlow(b.dataset.sub));

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#05080c">
+<meta name="robots" content="noindex">
+<title>EMPIRE — إحصائيات اللعبة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Noto+Kufi+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#05080c; --panel:#0b1117; --line:rgba(243,216,148,.18);
+    --gold:#f3d894; --gold2:#c8993c; --text:#e9eef5; --muted:#8e9aab;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    min-height:100dvh;background:var(--bg);color:var(--text);
+    font-family:'Noto Kufi Arabic',system-ui,sans-serif;
+    background-image:radial-gradient(120% 70% at 50% -10%,rgba(243,216,148,.13),transparent 60%);
+    padding:28px 16px 40px;
+  }
+  .wrap{max-width:520px;margin:0 auto}
+  header{text-align:center;margin-bottom:22px}
+  .brand{font-family:Cinzel,serif;font-weight:900;font-size:30px;letter-spacing:.14em;color:var(--gold);line-height:1}
+  .brand-sub{margin-top:8px;font-size:13px;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .stat{
+    background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:16px 14px;text-align:center;
+    box-shadow:inset 0 1px 0 rgba(255,240,200,.06);
+  }
+  .stat-label{font-size:12px;color:var(--muted);margin-bottom:8px}
+  .stat-value{font-size:30px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1.1}
+  .stat-value bdi{unicode-bidi:isolate}
+  .stat-note{font-size:10px;color:var(--muted);margin-top:6px}
+  .bar{display:flex;gap:10px;margin-top:18px}
+  .btn{
+    flex:1;display:flex;align-items:center;justify-content:center;gap:6px;
+    padding:12px 10px;border-radius:12px;font-size:13px;font-weight:700;
+    text-decoration:none;border:0;cursor:pointer;font-family:inherit;
+  }
+  .btn-gold{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#2b1e05;
+    box-shadow:inset 0 1px 0 rgba(255,240,200,.6),0 2px 0 rgba(0,0,0,.45)}
+  .btn-dark{background:#0e151d;color:var(--text);border:1px solid rgba(148,161,180,.25)}
+  .btn:active{transform:translateY(1px)}
+  .status{margin-top:14px;font-size:11px;color:var(--muted);text-align:center;min-height:16px}
+  footer{margin-top:22px;font-size:11px;color:var(--muted);text-align:center;line-height:1.9}
+  footer b{color:#c6d0dd;font-weight:600}
+  @media (max-width:360px){
+    .brand{font-size:25px}
+    .stat-value{font-size:25px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">EMPIRE</div>
+    <div class="brand-sub">إحصائيات اللعبة · أرقام مجمّعة بس</div>
+  </header>
+
+  <div class="grid">
+    <div class="stat">
+      <div class="stat-label">إجمالي الزيارات</div>
+      <div class="stat-value" id="v-total"><bdi dir="ltr">—</bdi></div>
+      <div class="stat-note">من أول التشغيل</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">زيارات النهاردة</div>
+      <div class="stat-value" id="v-today"><bdi dir="ltr">—</bdi></div>
+      <div class="stat-note">بتوقيت خدمة العدّ</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">مرات بدء اللعب</div>
+      <div class="stat-value" id="v-starts"><bdi dir="ltr">—</bdi></div>
+      <div class="stat-note">لاعب بدأ فعلًا</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">بدء اللعب النهاردة</div>
+      <div class="stat-value" id="v-starts-today"><bdi dir="ltr">—</bdi></div>
+      <div class="stat-note">بتوقيت خدمة العدّ</div>
+    </div>
+  </div>
+
+  <div class="bar">
+    <button class="btn btn-dark" id="refresh" type="button">تحديث الأرقام</button>
+    <a class="btn btn-gold" href="./">العب Empire</a>
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <footer>
+    الأرقام دي إجمالية بس — <b>مفيش أي بيانات شخصية</b> بتتجمع.<br>
+    العدّ شغال بخدمة <b>GoatCounter</b> المجانية، والأرقام ممكن تتأخر كام ساعة قبل ما تظهر.
+  </footer>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var BASE = 'https://empire-king-eg.goatcounter.com/counter/';
+  function isoDate(d){
+    var m = d.getMonth() + 1, day = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
+  }
+  function count(path, params){
+    var url = BASE + encodeURIComponent(path) + '.json';
+    if(params) url += '?' + params;
+    return fetch(url, {mode:'cors', cache:'no-cache'}).then(function(r){
+      if(r.status === 404) return 0;
+      if(!r.ok) return null;
+      return r.json().then(function(d){
+        var n = parseInt(d && d.count, 10);
+        return isNaN(n) ? null : n;
+      });
+    }).catch(function(){ return null; });
+  }
+  function paint(id, n){
+    var el = document.getElementById(id);
+    if(!el) return false;
+    if(n === null){ el.innerHTML = '<bdi dir="ltr">—</bdi>'; return false; }
+    el.innerHTML = '<bdi dir="ltr">' + n.toLocaleString('en-US') + '</bdi>';
+    return true;
+  }
+  function load(){
+    var status = document.getElementById('status');
+    var today = isoDate(new Date());
+    var range = 'start=' + today + '&end=' + today;
+    status.textContent = 'بنجيب الأرقام…';
+    var jobs = [
+      count('TOTAL').then(function(n){ return paint('v-total', n); }),
+      count('TOTAL', range).then(function(n){ return paint('v-today', n); }),
+      count('game-start').then(function(n){ return paint('v-starts', n); }),
+      count('game-start', range).then(function(n){ return paint('v-starts-today', n); })
+    ];
+    Promise.all(jobs).then(function(ok){
+      var good = ok.filter(Boolean).length;
+      status.textContent = good === ok.length
+        ? 'آخر تحديث: ' + new Date().toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'})
+        : 'بعض الأرقام مش ظاهرة دلوقتي — جرّب تحديث تاني بعد شوية.';
+    });
+  }
+  document.getElementById('refresh').addEventListener('click', load);
+  load();
+})();
+</script>
+</body>
+</html>
